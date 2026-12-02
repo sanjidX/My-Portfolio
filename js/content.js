@@ -1,99 +1,176 @@
-/* ALL site content lives here. To add a project: add it to a field's "items" (pick a visual: video, transcript, noise, voice, moderation, dataset). A field card becomes a link automatically once it has items. */
+/* ALL site content lives here.
+   To add a project: add it to a field's "items" (pick a visual: video, transcript, noise, voice, moderation, context, dataset).
+   Project pages use: brief, steps ("How I worked"), edges (optional list), insight (optional highlighted note), metrics, tags.
+   Company logos: add the image to assets/logos/ and an entry to "orgs" below, keyed by the exact org name used in projects and roles. */
 window.PORTFOLIO = {
   profile: {
     name: "Md. Sanjid Jaman Himel",
     short: "Sanjid",
     title: "Data Annotation Analyst | Annotation QA | Computer Vision Training Data",
-    status: "Open to remote data annotation roles",
-    roles: ["Data Annotation Analyst", "AI Trainer", "Quality Assurance Specialist", "Bengali–English Annotator"],
+    roles: ["Data Annotation Analyst", "AI Trainer", "Quality Assurance Specialist", "Professional Bengali Linguist (EN↔BN)"],
     tagline: "Accurate, consistent data work across video, audio, text and images, delivered to guideline and on deadline.",
-    location: "Dhaka, Bangladesh"
+    location: "Dhaka, Bangladesh",
+    /* Portrait: to change it, replace assets/profile-480, -800 and -1024 (.jpg and .webp) with new files of the same names. Set photo to null to hide it everywhere. */
+    heroPhoto: false, /* true shows the portrait in the hero, surrounded by the floating cards (hidden by request) */
+    photo: { base: "assets/profile", sizes: [480, 800, 1024], alt: "Black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie", position: "50% 16%" }
+  },
+  orgs: {
+    "Rooya Bangladesh": { logo: "assets/logos/rooya.png", alt: "Rooya logo", wide: true },
+    "Sigma AI": { logo: "assets/logos/sigma-ai.png", alt: "Sigma AI logo" },
+    "Innodata": { logo: "assets/logos/innodata.png", alt: "Innodata logo", wide: true },
+    "Babel Audio": { logo: "assets/logos/babel-audio.png", alt: "Babel Audio logo" },
+    "DataKothon Research Lab": { logo: "assets/logos/datakothon.png", alt: "DataKothon Research Lab logo", short: "DataKothon" },
+    "Excelerate": { logo: "assets/logos/excelerate.png", alt: "Excelerate logo", wide: true },
+    "Aman Graphics & Designs Limited": { logo: "assets/logos/unifill-group.png", alt: "Unifill Group logo (Aman Graphics & Designs Limited)", wide: true, short: "Aman Graphics & Designs" },
+    "United Youth Network (UYN)": { mono: "UYN" }
   },
   nav: [
-    { id: "work", label: "Work" },
-    { id: "focus", label: "Focus" },
-    { id: "process", label: "Process" },
-    { id: "path", label: "Path" },
-    { id: "contact", label: "Contact" }
+    { label: "See my work", href: "work.html", dynamic: "projects" },
+    { label: "Education", href: "education.html" },
+    { label: "Work Experience", href: "experience.html" },
+    { label: "Skills", href: "skills.html" },
+    { label: "Certifications", href: "certifications.html" },
+    { label: "Contact me", href: "index.html#contact", cta: true }
   ],
   ctas: [
     { label: "See my work", href: "#work", primary: true },
-    { label: "Contact me", href: "#contact" },
-    { label: "Download CV", href: "assets/Sanjid_Jaman_Himel_CV.pdf" }
+    { label: "Education", href: "education.html" },
+    { label: "Work Experience", href: "experience.html" },
+    { label: "Skills", href: "skills.html" },
+    { label: "Certifications", href: "certifications.html" },
+    { label: "Contact me", href: "#contact", accent: true }
   ],
-  hero: { caption: "Illustrative: data work across video, audio, text and images" },
+  hero: {
+    caption: "Illustrative: data work across video, audio, text and images",
+    cards: [
+      { visual: "video", label: "Video" },
+      { visual: "transcript", label: "Audio" },
+      { visual: "moderation", label: "Text" },
+      { visual: "dataset", label: "Images" }
+    ]
+  },
+  clients: { heading: "Worked with", items: ["Rooya Bangladesh", "Sigma AI", "Innodata", "Babel Audio", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
   impact: {
     heading: "Results in numbers",
+    eyebrow: "01 · Results",
     items: [
-      { value: "99%+", label: "accuracy on Bengali audio transcription", pct: 99 },
+      { value: "100%", label: "accuracy on Bengali audio transcription", pct: 100 },
       { value: "100%", label: "guideline adherence across 100+ SoT evaluations", pct: 100 },
       { value: "4,000+", label: "Bengali audio segments transcribed" },
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
   },
+  about: {
+    heading: "About",
+    eyebrow: "03 · About",
+    lead: "Bengali–English data annotation and QA specialist for AI training data.",
+    paragraphs: [
+      "I label, transcribe and review video, audio and text to the guidelines, and self-check every submission before it goes out."
+    ],
+    topLabel: "Top skills",
+    top: ["Data Annotation", "Quality Assurance", "Data Validation", "Analytical Skills", "Data Maintenance"],
+    facts: [{ k: "Based in", v: "Dhaka, Bangladesh" }, { k: "Languages", v: "Bengali (native), English (fluent)" }, { k: "Works with", v: "Video, audio, text and images" }]
+  },
   work: {
     heading: "Explore my work",
-    intro: "Choose a field and hover to preview its projects.",
+    eyebrow: "02 · Selected work",
+    intro: "Choose a project to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     categories: [
       {
         id: "annotation", label: "Data Annotation", tagline: "Video, audio and text data, annotated and quality-checked against the guidelines.",
         items: [
           { visual: "video", id: "dashcam", title: "Dashcam Video Event Tagging", org: "Rooya Bangladesh", period: "Sep 2026 – Present", type: "Video annotation",
-            summary: "Annotating dashcam footage of moving vehicles as part of an AI Operations team.",
-            highlights: [
-              "Tagged safety-critical events: harsh braking, acceleration and cornering.",
-              "Compared road-view and driver-facing footage with AI-captured output to judge each event.",
-              "Assigned the correct driver to every captured event."
+            role: "Data Annotation Analyst", engagement: "Full-time", badge: "Current · Full-time",
+            summary: "My current full-time role: annotating dashcam footage of moving vehicles within an AI Operations team.",
+            brief: "Dashcams record moving vehicles from the road and from inside the cabin, and an AI system captures driving events from that footage. As part of Rooya's AI Operations team, I review the footage and make sure every captured event is labeled correctly and linked to the right driver.",
+            steps: [
+              "Review each clip from both the road-view and the driver-facing camera.",
+              "Compare what is visible on the road and in the cabin with the AI-captured output.",
+              "Tag safety-critical driving events such as harsh braking, acceleration and cornering.",
+              "Assign the correct driver to each captured event, so every record stays accurate and attributable.",
+              "Apply the same annotation rules consistently across every clip."
             ],
-            metrics: [{ v: "Ongoing", l: "since Sep 2026" }],
-            tags: ["Video annotation", "Driver behavior analysis", "Event tagging"] },
-          { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Present", type: "Audio annotation",
-            summary: "Contract transcription of Bengali audio for AI training data.",
-            highlights: [
-              "Handled overlapping speech, background noise and nonverbal cues.",
-              "Followed speaker-label, timestamp and DTMF tagging standards.",
-              "Rated audio on a structured framework across a 180-task batch."
+            edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?"] },
+            metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
+            tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
+          { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Jun 2026", type: "Audio annotation",
+            role: "AI Data Annotator (Speech & Audio)", engagement: "Contract · Remote",
+            summary: "Contract transcription of high-volume Bengali audio for AI training data.",
+            brief: "Speech models learn from transcripts, so every word, speaker label and timestamp has to be right. On Sigma AI's Bengali language project I turned high-volume audio into accurate, well-formatted, submission-ready text.",
+            steps: [
+              "Transcribed each Bengali audio segment, strictly following the project guidelines.",
+              "Labeled speakers using the project's speaker-label conventions and added timestamps.",
+              "Applied punctuation and tagging standards, including DTMF tones.",
+              "Met daily productivity and quality benchmarks on large-scale audio.",
+              "Delivered submission-ready transcripts within deadlines."
             ],
-            metrics: [{ v: "4,000+", l: "segments" }, { v: "99%+", l: "accuracy" }, { v: "98–100%", l: "formatting compliance" }],
-            tags: ["Transcription", "Bengali", "Edge cases"] },
-          { visual: "moderation", id: "toxicity", title: "Toxicity & Hate Speech Evaluation", org: "Innodata", period: "Dec 2025 – Jan 2026", type: "Content moderation",
-            summary: "Reviewed high-volume Bengali text for risk and sensitive content.",
-            highlights: [
-              "Classified items across hate speech, PII and medical misinformation using SoT guidelines.",
-              "Applied cultural context with self-review and self-QA.",
-              "Tracked handling time and completion rates in spreadsheets."
+            edges: { title: "Edge cases I handled", list: ["Difficult utterances", "Overlapping speech", "Background noise", "Non-verbal cues"] },
+            insight: { title: "Extra assignment", text: "Took on a supplementary audio dimension evaluation: rating audio against a structured evaluation framework across a 180-task batch, with a 40-tasks-per-hour throughput target." },
+            metrics: [{ v: "4,000+", l: "segments" }, { v: "100%", l: "accuracy" }, { v: "98–100%", l: "formatting compliance" }, { v: "180", l: "evaluation tasks" }],
+            tags: ["Transcription", "Bengali", "Speaker labeling", "Timestamps", "Edge cases"] },
+          { visual: "context", id: "toxicity", title: "Toxicity & Hate Speech Evaluation", org: "Innodata", period: "Dec 2025 – Jan 2026", type: "Content moderation",
+            role: "Content Specialist", engagement: "Part-time · Remote",
+            summary: "Reviewed high-volume Bengali text for toxicity and risk, reading every item in its cultural context.",
+            brief: "Harmful content is rarely just a list of bad words. On this Bengali-language project I evaluated high-volume text for hate speech, harassment and sensitive content, following Source of Truth (SoT) guidelines and judging each item in its full conversational and cultural context.",
+            insight: { title: "Why cultural context matters", text: "In Bangladesh, a word that looks harmless on its own, such as an animal name, can be used in an angry exchange to insult the person it is aimed at. I broke down that context for every item: who the words were aimed at, the tone of the conversation and what the word really meant there. That is how I separated a neutral mention from targeted abuse." },
+            steps: [
+              "Read each item within the whole conversation, not word by word.",
+              "Applied Bangladeshi cultural context to separate neutral wording from targeted insults.",
+              "Classified items across risk categories, including hate speech, PII and medical misinformation, using SoT guidelines.",
+              "Self-reviewed and self-QA'd every decision before submitting feedback.",
+              "Tracked average handling time, task volume and completion rates in spreadsheets."
             ],
-            metrics: [{ v: "3,700+", l: "items reviewed" }],
-            tags: ["Toxicity review", "PII identification", "Self-QA"] },
+            metrics: [{ v: "3,700+", l: "items reviewed" }, { v: "Near-complete", l: "accuracy on SoT guidelines" }],
+            tags: ["Toxicity review", "Hate speech", "Cultural context", "PII identification", "Self-QA"] },
           { visual: "voice", id: "voiceover", title: "Bengali Voiceover Evaluation", org: "Innodata", period: "Jan 2026", type: "Audio quality evaluation",
+            role: "Voiceover Evaluator", engagement: "Part-time · Remote",
             summary: "Evaluated Bengali voiceovers against reference materials on the Data Compute platform.",
-            highlights: [
-              "Assessed pronunciation, clarity, tone and overall audio quality.",
-              "Completed training-led review cycles before full-scale assignments."
+            brief: "Voice data is only as good as its delivery. I evaluated Bengali voiceover recordings against reference materials on the Data Compute platform, scoring each one against standardized quality benchmarks.",
+            steps: [
+              "Completed training-led evaluation tasks before moving on to full-scale assignments.",
+              "Compared each recording with its reference material.",
+              "Scored every recording on the four criteria below.",
+              "Applied Source of Truth (SoT) guidelines and standardized quality benchmarks.",
+              "Followed structured feedback and review protocols across multiple review cycles."
             ],
+            edges: { title: "What I assessed", list: ["Pronunciation", "Clarity", "Tone", "Overall audio quality"] },
             metrics: [{ v: "100+", l: "recordings" }, { v: "100%", l: "guideline adherence" }],
-            tags: ["Audio QA", "SoT guidelines", "Data Compute"] },
-          { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026", type: "Audio annotation",
-            summary: "Part-time audio annotation for AI training data.",
-            highlights: ["Tagged speech and noise and transcribed audio using structured labeling conventions."],
-            tags: ["Noise tagging", "Transcription"] },
-          { visual: "dataset", id: "image-datasets", title: "Image Dataset Preparation", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", type: "Computer vision data",
-            summary: "Python tooling to prepare and protect image datasets.",
-            highlights: [
-              "Automated image-composition scripts with Pillow and OpenCV.",
-              "Applied data-masking across three datasets with Pandas and NumPy."
+            tags: ["Audio QA", "SoT guidelines", "Data Compute", "Reference-based evaluation"] },
+          { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026 – Present", type: "Audio annotation",
+            role: "Audio Annotator", engagement: "Part-time · Remote",
+            summary: "Ongoing part-time audio annotation for AI training data: speech tagging, noise tagging and transcription.",
+            brief: "Clean training data starts with knowing exactly what is in each recording. For Babel Audio I annotate audio for AI training data, separating speech from noise and transcribing what is said, using structured labeling conventions.",
+            steps: [
+              "Tag the parts of each recording that contain speech.",
+              "Tag background noise separately from speech.",
+              "Transcribe the speech.",
+              "Apply the project's structured labeling conventions consistently across all audio."
             ],
-            metrics: [{ v: "1,000+", l: "samples / week" }, { v: "30%", l: "faster prep" }, { v: "40%", l: "lower re-ID risk" }],
-            tags: ["Python", "OpenCV", "Pillow", "Data privacy"] }
+            metrics: [{ v: "Ongoing", l: "since Jul 2026" }],
+            tags: ["Speech tagging", "Noise tagging", "Transcription"] },
+          { visual: "dataset", id: "image-datasets", title: "Image Dataset Preparation", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", type: "Computer vision data",
+            role: "Research Intern", engagement: "Internship · Remote",
+            summary: "Python tooling to prepare and protect image datasets for research.",
+            brief: "Research teams need large, well-structured image datasets, and those datasets have to protect people's privacy. As a Research Intern I built Python scripts that produced composite image samples at scale and applied data-masking protocols to reduce re-identification risk.",
+            steps: [
+              "Engineered automated image-composition scripts in Python with Pillow and OpenCV.",
+              "Assembled 1,000+ composite image dataset samples every week.",
+              "Applied data-masking protocols across three datasets with Pandas and NumPy.",
+              "Kept the work in line with data privacy KPIs.",
+              "Authored 4 methodology blueprints with peer-validated theoretical frameworks."
+            ],
+            metrics: [{ v: "1,000+", l: "samples / week" }, { v: "30%", l: "faster prep" }, { v: "40%", l: "lower re-ID risk" }, { v: "3", l: "datasets masked" }],
+            tags: ["Python", "OpenCV", "Pillow", "Pandas", "Data privacy"] }
         ]
-      },
-      { id: "analysis", label: "Data Analysis", tagline: "", items: [] },
-      { id: "ml", label: "ML & AI", tagline: "", items: [] }
+      }
+      /* Data Analysis and ML & AI fields are hidden until projects exist. To bring one back, add after the object above:
+         , { id: "analysis", label: "Data Analysis", tagline: "...", items: [ ...projects ] } */
     ]
   },
   focus: {
     heading: "What I annotate",
+    eyebrow: "04 · Focus",
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -104,6 +181,7 @@ window.PORTFOLIO = {
   },
   process: {
     heading: "How I keep quality high",
+    eyebrow: "05 · Process",
     steps: [
       { title: "Study the guidelines", text: "Read the Source of Truth (SoT) rules before the first task." },
       { title: "Annotate consistently", text: "Apply the same rules to every clip, segment and item." },
@@ -112,44 +190,119 @@ window.PORTFOLIO = {
       { title: "Track and report", text: "Monitor volume, handling time and quality, and give accurate feedback." }
     ]
   },
-  path: {
-    heading: "Path so far",
+  explore: {
+    heading: "More about me",
+    eyebrow: "06 · Explore",
+    intro: "Open a page for the full story.",
+    items: [
+      { n: "01", title: "Education", text: "My degree and academic research projects.", href: "education.html" },
+      { n: "02", title: "Work Experience", text: "My full-time role at Rooya and earlier work in data validation, research and operations.", href: "experience.html" },
+      { n: "03", title: "Skills", text: "Annotation, quality, tools, data and language skills in one place.", href: "skills.html" },
+      { n: "04", title: "Certifications", text: "Microsoft, LinkedIn Learning and DisasterReady credentials.", href: "certifications.html" }
+    ]
+  },
+  education: {
+    heading: "Education",
+    tagline: "My degree and schooling, plus the academic research that shaped how I work with data.",
+    degrees: [
+      { name: "BSS in Sociology", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
+      { name: "Higher Secondary Certificate (Science)", org: "Cantonment Public School & College, Mymensingh" },
+      { name: "Secondary School Certificate (Science)", org: "Islami Academy School & College, Trishal, Mymensingh" }
+    ],
+    projectsHeading: "Academic projects",
+    projects: [
+      { title: "Field Study on Fishermen’s Livelihood & Migration Dynamics", org: "BUP · Cox’s Bazar", period: "2025",
+        summary: "Designed a 25-item survey and interview guides, then surveyed 35 households and held 32 interviews.",
+        highlights: ["Reached an 85% survey response rate.", "Produced 6 dashboards and a 15-page policy report."],
+        tags: ["SPSS", "NVivo", "Survey design", "Field research"] },
+      { title: "Male Engagement in Maternal Health in Rural Bangladesh", org: "BARD · Comilla", period: "2024",
+        summary: "Led a 5-member team collecting 20+ hours of qualitative data through focus group discussions and interviews.",
+        highlights: ["Analyzed 40+ transcripts in NVivo and uncovered three core barriers.", "Authored a policy brief and six dashboards, rated 4.7/5 by BARD."],
+        tags: ["NVivo", "Qualitative research", "Team leadership"] }
+    ],
+    activitiesHeading: "Activities",
+    activities: [{ title: "BUP Cultural Forum", role: "Executive Member" }]
+  },
+  experience: {
+    heading: "Work Experience",
+    tagline: "My full-time role and earlier work in data validation, research and operations, newest first.",
+    note: "My annotation contract work with Sigma AI, Innodata and Babel Audio is shown as projects in",
+    noteLink: { label: "See my work", href: "work.html" },
+    filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
+    items: [
+      { group: "ai", current: true, role: "Data Annotation Analyst", org: "Rooya Bangladesh", place: "Full-time · Bangladesh", period: "Sep 2026 – Present",
+        points: ["Annotate dashcam footage of moving vehicles, tagging safety-critical events (harsh braking, acceleration, cornering) within an AI Operations team.", "Review road-view and driver-facing footage and analyze how each AI-captured event relates to what is visible.", "Assign the correct driver to captured events to keep records accurate and attributable."],
+        tags: ["Video annotation", "Driver behavior analysis", "Event tagging"] },
+      { group: "data", role: "Junior Executive", org: "Aman Graphics & Designs Limited", place: "Dhaka, Bangladesh", period: "Sep 2025 – Aug 2026",
+        points: ["Performed daily QA and data validation on export-related records for accuracy, legitimacy and compliance in cash incentive claims (Commercial, RMG section).", "Resolved audit observations through targeted data verification, improving submission approval rates.", "Cross-verified multi-source datasets (bank records, internal documents, submissions) across 20+ weekly assignments under strict SOP compliance.", "Worked with 3–5 internal stakeholders to resolve data inconsistencies and reduce rework."],
+        tags: ["Data validation", "Compliance", "Auditing", "SOP"] },
+      { group: "data", role: "Research Intern", org: "DataKothon Research Lab", place: "Remote", period: "May 2024 – Aug 2025",
+        points: ["Wrote Python scripts (Pillow, OpenCV) that assemble 1,000+ composite image dataset samples weekly, speeding visual data preparation by 30%.", "Applied data-masking protocols across three datasets, reducing re-identification risk by 40%.", "Performed exploratory data analysis and visualization in Python and authored 4 methodology blueprints."],
+        tags: ["Python", "OpenCV", "Data privacy", "EDA"] },
+      { group: "data", role: "Data Analyst Associate (Early Intern)", org: "Excelerate", place: "Remote", period: "Mar 2025 – Apr 2025",
+        points: ["Built a PostgreSQL database with 100% data integrity and created 8 Looker Studio dashboards to identify key user trends.", "Overlaid time-series data across 8 dashboards during a 12-week campaign, improving anomaly detection by 25%.", "Earned a 4-star rating for fostering a respectful, inclusive team environment."],
+        tags: ["PostgreSQL", "Looker Studio", "ETL"] },
+      { group: "ops", role: "Project Management Associate (Early Intern)", org: "Excelerate", place: "Remote", period: "Mar 2025 – Apr 2025",
+        points: ["Managed a Jira Kanban framework for a 5-member team across 20+ tasks.", "Directed scheduling across three international teams and wrote guidelines in Jira and Confluence, reducing turnaround time by 22% for 50+ deliverables."],
+        tags: ["Jira", "Confluence", "Kanban"] },
+      { group: "ops", role: "Program & Operations Associate", org: "United Youth Network (UYN)", place: "Dhaka, Bangladesh · Part-time", period: "Jan 2023 – Feb 2025",
+        points: ["Reviewed 50–80 participant records per cycle for eligibility compliance.", "Maintained auditable Excel records for 100+ beneficiaries, including distribution lists, consent forms and monitoring logs."],
+        tags: ["Excel", "Data verification", "Documentation"] }
+    ]
+  },
+  skills: {
+    heading: "Skills",
+    tagline: "Everything in one place, grouped by area.",
     groups: [
-      { label: "Annotation & AI data", items: [
-        { role: "Data Annotation Analyst", org: "Rooya Bangladesh", period: "Sep 2026 – Present", line: "Dashcam event tagging and driver behavior analysis." },
-        { role: "AI Data Annotator", org: "Sigma AI", period: "Feb 2026 – Present", line: "Bengali speech and audio transcription." },
-        { role: "Audio Annotator", org: "Babel Audio", period: "Jul 2026", line: "Speech and noise tagging." },
-        { role: "Content Specialist & Voiceover Evaluator", org: "Innodata", period: "Dec 2025 – Jan 2026", line: "Toxicity review and voiceover evaluation in Bengali." }
-      ]},
-      { label: "Data, research & QA", items: [
-        { role: "Junior Executive", org: "Aman Graphics & Designs Limited", period: "Sep 2025 – Aug 2026", line: "Daily QA and data validation on export-related records." },
-        { role: "Research Intern", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", line: "Image dataset scripts and data masking in Python." },
-        { role: "Data Analyst Associate", org: "Excelerate", period: "Mar – Apr 2025", line: "PostgreSQL database and 8 Looker Studio dashboards." }
-      ]},
-      { label: "Operations & programs", items: [
-        { role: "Project Management Associate", org: "Excelerate", period: "Mar – Apr 2025", line: "Jira Kanban framework for a 5-member team." },
-        { role: "Program & Operations Associate", org: "United Youth Network (UYN)", period: "Jan 2023 – Feb 2025", line: "Participant record checks and auditable Excel records." }
-      ]},
-      { label: "Education & certifications", items: [
-        { role: "BSS in Sociology", org: "Bangladesh University of Professionals (BUP)", period: "2025", line: "GPA 3.39/4.00." },
-        { role: "Career Essentials in Generative AI, Data Analysis and Administrative Assistance", org: "Microsoft & LinkedIn Learning", period: "2025", line: "Three professional certificates." }
-      ]}
+      { id: "annotation", label: "Annotation", list: ["Data Annotation", "Video Annotation", "Dashcam Event Tagging", "Driver Behavior Analysis", "Audio Transcription", "Speech & Noise Tagging", "Voiceover / Audio Quality Evaluation", "Content Moderation", "Toxicity & Hate Speech Review", "PII Identification", "Image Dataset Preparation", "Object & Content Tagging", "Data Labeling", "Reference-Based Quality Evaluation", "Bengali–English Annotation"] },
+      { id: "quality", label: "Quality & Review", list: ["Quality Assurance", "Annotation Quality Assurance", "Quality Control", "Data Validation", "Data Maintenance", "Guideline Adherence (SoT)", "Edge-Case Handling", "Inter-Annotator Consistency", "Discrepancy & Root-Cause Analysis", "Compliance Review", "Self-QA", "Auditing", "Productivity / AHT Tracking"] },
+      { id: "tools", label: "Tools & Platforms", list: ["Labelbox", "Data Compute Platform", "Python", "OpenCV", "Pillow", "Pandas", "NumPy", "Matplotlib", "Seaborn", "SQL", "PostgreSQL", "Google Looker Studio", "SPSS", "NVivo", "Kobo Toolbox", "Jira", "Confluence", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)", "Canva"] },
+      { id: "data", label: "Data & Analytics", list: ["Analytical Skills", "Data Visualization", "Exploratory Data Analysis", "ETL", "Data Management", "Data Masking & Privacy Protocols", "Research Methods", "Survey & Questionnaire Design", "Artificial Intelligence (AI)"] },
+      { id: "professional", label: "Professional", list: ["Independent Remote Work", "Cross-Functional Collaboration", "Adaptability", "Multitasking", "Project Management", "Documentation & Reporting", "Presentation Skills", "Public Speaking", "Fast Typing (60 WPM)"] },
+      { id: "languages", label: "Languages", list: ["Bengali: Native", "English: Fluent", "Hindi: Conversational", "Urdu: Conversational"] }
+    ]
+  },
+  certs: {
+    heading: "Certifications",
+    tagline: "Credentials from Microsoft, LinkedIn Learning and DisasterReady.",
+    /* Credential links Sanjid sent, not yet matched to certificates. Paste the right one into each "url" below:
+       https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/
+       https://www.linkedin.com/learning/certificates/1c7415fcbbf25324304f9c2cd792c7a4227f5dd0a3a0530536968922b96f4019/
+       https://www.linkedin.com/learning/certificates/f7ebb322d321b4fe0b242e2ea8f79a4d77e677f786c0d5646aa6762dd569839e/
+       The "View credential" button stays hidden while a url is empty. */
+    items: [
+      { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025",
+        about: "Beginner learning path on how generative AI works, how to write effective prompts, how to use Microsoft Copilot to streamline work, and the ethical risks of these tools.",
+        skills: ["Artificial Intelligence (AI)", "Multitasking", "Generative AI", "Prompt Writing", "Microsoft Copilot", "AI Ethics"], url: "" },
+      { title: "Career Essentials in Data Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "2025",
+        about: "Three-course learning path covering core data analysis concepts, hands-on practice with analytics and visualization tools, and how to produce quality data sets and accurate visualizations.",
+        skills: ["Data Analysis", "Data Analytics", "Data Visualization", "Data Quality"], url: "" },
+      { title: "Career Essentials in Administrative Assistance", issuer: "Microsoft & LinkedIn Learning", issued: "2025",
+        about: "Learning path on what it takes to succeed as an administrative professional: communication, writing, time management and collaboration with Microsoft 365.",
+        skills: ["Communication", "Writing Skills", "Time Management", "Microsoft 365"], url: "" },
+      { title: "Project Management Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
+        about: "Free, assessment-based program aligned to the Project DPro Guide and built for humanitarian and development professionals, covering how to design, plan, implement and close projects.",
+        skills: ["Data Management", "Project Management", "Project Design", "Project Planning", "Project Implementation", "Project Closure"], url: "" }
     ]
   },
   tools: {
     heading: "Toolbox",
+    eyebrow: "07 · Toolbox",
     groups: [
-      { name: "Platforms", list: ["Labelbox", "Prodigy", "Data Compute Platform"] },
-      { name: "Data & code", list: ["Python", "OpenCV", "Pillow", "Pandas", "NumPy", "SQL"] },
-      { name: "Work tools", list: ["Jira", "Confluence", "Microsoft Excel", "Google Workspace"] },
+      { name: "Platforms", list: ["Labelbox", "Data Compute Platform"] },
+      { name: "Data & code", list: ["Python", "Pandas", "NumPy", "SQL"] },
+      { name: "Work tools", list: ["Jira", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)"] },
       { name: "Languages", list: ["English (Fluent)", "Bengali (Native)", "Hindi", "Urdu"] }
     ]
   },
   contact: {
     heading: "Let's work together",
+    eyebrow: "08 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
+    note: "Dhaka, Bangladesh · GMT+6",
     linkedin: "https://www.linkedin.com/in/sanjidjamanhimel",
     github: "" /* PLACEHOLDER: add your GitHub profile URL here, e.g. "https://github.com/yourname". Hidden while empty. */
-  }
+  },
+  footer: { year: 2027 }
 };
