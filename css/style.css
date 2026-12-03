@@ -262,7 +262,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pc-viz{position:relative;margin:8px 8px 0;border:1px solid var(--ln);border-radius:calc(var(--r-lg) - 8px);overflow:hidden}
 .pc-viz svg{transition:transform .9s var(--ease)}
 .pc:hover .pc-viz svg{transform:scale(1.04)}
-.pc-viz .bb{inset:10px;--s:14px;opacity:0;transform:scale(1.05);transition:opacity .35s,transform .5s var(--ease)}
+.pc-viz .bb{inset:5px;--s:14px;opacity:0;transform:scale(1.05);transition:opacity .35s,transform .5s var(--ease)} /* close to the edge, clear of the chips inside the pictures */
 .pc:hover .pc-viz .bb,.pc:focus-visible .pc-viz .bb{opacity:1;transform:none}
 .pc-body{display:flex;flex:1;flex-direction:column;padding:18px 20px 18px}
 .pc-k{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
