@@ -16,6 +16,11 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* the last word of a multi-word heading is set as an italic accent; the text itself stays identical */
+  function accent(t) {
+    var m = /^(.*\s)(\S+)$/.exec(String(t));
+    return m ? esc(m[1]) + '<span class="acc">' + esc(m[2]) + "</span>" : esc(t);
+  }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function put(id, html, cls) { var e = doc.getElementById(id); if (e) { e.innerHTML = html; if (cls) { e.className = cls; } } }
   function wrap(html) { return '<div class="wrap">' + html + "</div>"; }
@@ -57,62 +62,122 @@
 
   /* ---------- illustrative visuals (generated SVG, never real client data) ---------- */
   var vgc = 0;
-  function W(inner, label) {
-    var g = "vg" + (++vgc);
-    return '<svg viewBox="0 0 320 180" role="img" aria-label="' + esc(label) + '" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="1" y2="1"><stop class="v-g0" offset="0"/><stop class="v-g1" offset="1"/></linearGradient></defs><rect class="v-bg" width="320" height="180"/><rect width="320" height="180" fill="url(#' + g + ')"/>' + inner + "</svg>";
+  function gid() { return "vg" + (++vgc); } /* gradient and pattern ids must be unique on the page */
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function rect(cls, x, y, w, h, rx) { return '<rect class="' + cls + '" x="' + n1(x) + '" y="' + n1(y) + '" width="' + n1(w) + '" height="' + n1(h) + '"' + (rx ? ' rx="' + rx + '"' : "") + "/>"; }
+  function txt(cls, x, y, t, mid) { return '<text class="' + cls + '" x="' + n1(x) + '" y="' + y + '"' + (mid ? ' text-anchor="middle"' : "") + ">" + t + "</text>"; }
+  function chip(x, y, w, t) { return rect("v-chip", x, y, w, 16, 8) + txt("v-tb", x + w / 2, y + 11, t, true); }
+  function stops(a, b) { return '<stop class="' + a + '" offset="0"/><stop class="' + b + '" offset="1"/>'; }
+  function linear(id, a, b, x2, y2) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' + stops(a, b) + "</linearGradient>"; }
+  function frame(inner, alt) {
+    return '<svg viewBox="0 0 320 180" role="img" aria-label="' + esc(alt) + '" xmlns="http://www.w3.org/2000/svg">' + inner + "</svg>";
   }
-  function chip(x, y, w, t) {
-    return '<rect class="v-chip" x="' + x + '" y="' + y + '" width="' + w + '" height="16" rx="4"/><text class="v-tb" x="' + (x + w / 2) + '" y="' + (y + 11) + '" text-anchor="middle">' + t + "</text>";
+  /* the standard canvas: flat background with a faint accent wash */
+  function W(inner, alt) {
+    var g = gid();
+    return frame("<defs>" + linear(g, "v-g0", "v-g1", 1, 1) + '</defs><rect class="v-bg" width="320" height="180"/><rect width="320" height="180" fill="url(#' + g + ')"/>' + inner, alt);
   }
-  function wave(segs, lines) {
-    var o = "", i, h, c, k;
+  /* segs: [first bar, end bar, colour class, label] · rows: [speaker colour, word widths, highlighted word] */
+  function wave(segs, rows) {
+    var tint = { "v-a": "v-band", "v-b": "v-band2", "v-m": "v-band0" }, o = "", i, k, c, h;
+    segs.forEach(function (g) {
+      var x1 = 14 + g[0] * 6.4, x2 = 14 + g[1] * 6.4 - 2.8;
+      o += rect(tint[g[2]], x1 - 1.5, 32, x2 - x1 + 3, 68, 7) + '<path class="v-ln" d="M' + n1(x1 + 3) + " 101H" + n1(x2 - 3) + '"/>' + txt("v-t", (x1 + x2) / 2, 113, g[3], true);
+    });
     for (i = 0; i < 46; i++) {
       c = "v-a";
       for (k = 0; k < segs.length; k++) { if (i >= segs[k][0] && i < segs[k][1]) { c = segs[k][2]; } }
-      h = 6 + Math.abs(Math.sin(i * 0.55) * 20 + Math.cos(i * 1.7) * 9);
-      o += '<rect class="' + c + ' eq" style="--k:' + i + '" x="' + (12 + i * 6.6) + '" y="' + (62 - h / 2) + '" width="4" height="' + h + '" rx="2"/>';
+      h = Math.min(56, 5 + Math.abs(Math.sin(i * 0.55) * 28 + Math.cos(i * 1.7) * 13));
+      o += '<rect class="' + c + ' eq" style="--k:' + i + '" x="' + n1(14 + i * 6.4) + '" y="' + n1(66 - h / 2) + '" width="3.6" height="' + n1(h) + '" rx="1.8"/>';
     }
-    segs.forEach(function (g) {
-      var x1 = 12 + g[0] * 6.6, x2 = 12 + g[1] * 6.6 - 3;
-      o += '<path class="v-ln" d="M' + x1 + " 100H" + x2 + '"/><text class="v-t" x="' + (x1 + x2) / 2 + '" y="113" text-anchor="middle">' + g[3] + "</text>";
+    o += '<path class="v-head" d="M104 26V99"/><circle class="v-headf" cx="104" cy="26" r="3"/>'; /* playhead */
+    rows.forEach(function (row, n) { /* transcript lines under the waveform */
+      var x = 28, y = 128 + n * 16;
+      o += '<circle class="' + row[0] + '" cx="18" cy="' + (y + 3) + '" r="3.5"/>';
+      row[1].forEach(function (w, j) {
+        if (j === row[2]) { o += rect("v-hl", x - 3, y - 3, w + 6, 12, 4); }
+        o += rect("v-m", x, y, w, 6, 3);
+        x += w + 8;
+      });
     });
-    lines.forEach(function (w, n) { o += '<rect class="v-m" x="14" y="' + (128 + n * 15) + '" width="' + w + '" height="7" rx="3.5"/>'; });
     return o;
   }
   var V = {
     video: function (sweep) {
-      var m = [[48, "acceleration"], [160, "harsh braking"], [262, "cornering"]], o =
-        '<polygon class="v-m" points="145,50 175,50 290,124 30,124" opacity=".55"/><path class="v-ln" d="M160 50V124" stroke-dasharray="5 5"/>' +
-        '<rect class="v-b" x="143" y="68" width="34" height="24" rx="4"/><rect class="v-box" x="136" y="62" width="48" height="36"/>' + chip(118, 40, 84, "harsh braking") +
-        '<rect class="v-m" x="238" y="10" width="72" height="44" rx="6" opacity=".6"/><circle class="v-a" cx="274" cy="28" r="9"/><text class="v-t" x="274" y="49" text-anchor="middle">driver cam</text>' +
-        '<text class="v-t" x="12" y="20">road view</text><path class="v-ln" d="M16 150H304"/>';
-      m.forEach(function (e) { o += '<rect class="v-b" x="' + (e[0] - 3) + '" y="143" width="6" height="14" rx="2"/><text class="v-t" x="' + e[0] + '" y="172" text-anchor="middle">' + e[1] + "</text>"; });
-      return W(o + '<g class="' + (sweep ? "sweep" : "") + '"><rect class="v-a" x="45" y="136" width="2" height="28"/></g>', "Dashcam frame with an event tag and timeline");
+      var id = gid(), px = sweep ? 48 : 160, ticks = "", o, x;
+      /* sky, skyline and road */
+      o = "<defs>" + linear(id + "s", "v-sky0", "v-sky1", 0, 1) + linear(id + "r", "v-road0", "v-road1", 0, 1) +
+        '<radialGradient id="' + id + 'g">' + stops("v-glow0", "v-glow1") + '</radialGradient><radialGradient id="' + id + 't">' + stops("v-tail0", "v-tail1") + "</radialGradient></defs>" +
+        '<rect width="320" height="136" fill="url(#' + id + 's)"/><ellipse cx="160" cy="68" rx="140" ry="30" fill="url(#' + id + 'g)"/>';
+      [[6, 14, 12], [22, 10, 20], [36, 18, 9], [60, 9, 15], [74, 22, 7], [102, 11, 11], [118, 16, 6], [188, 13, 8], [206, 9, 17], [219, 21, 10], [246, 12, 22], [262, 17, 11], [284, 10, 16], [298, 18, 8]].forEach(function (b) {
+        o += rect("v-city", b[0], 68 - b[2], b[1], b[2], 1);
+      });
+      o += '<rect class="v-ground" y="68" width="320" height="68"/><path fill="url(#' + id + 'r)" d="M146 68H174L322 136H-2Z"/><path class="v-edge" d="M146 68L-2 136M174 68L322 136"/>';
+      /* lane markings, wider as they get closer */
+      [[155.4, 105], [164.6, 215]].forEach(function (lane) {
+        [[0.05, 0.1], [0.18, 0.27], [0.4, 0.55], [0.7, 0.95]].forEach(function (d) {
+          var ax = lane[0] + (lane[1] - lane[0]) * d[0], bx = lane[0] + (lane[1] - lane[0]) * d[1],
+            ay = n1(68 + 68 * d[0]), by = n1(68 + 68 * d[1]), aw = 0.25 + 1.5 * d[0], bw = 0.25 + 1.5 * d[1];
+          o += '<path class="v-dash" d="M' + n1(ax - aw) + " " + ay + "H" + n1(ax + aw) + "L" + n1(bx + bw) + " " + by + "H" + n1(bx - bw) + 'Z"/>';
+        });
+      });
+      /* farther vehicle, then the lead vehicle with its box and event tag */
+      o += '<ellipse class="v-shadow" cx="124" cy="87" rx="13" ry="2"/>' + rect("v-wheel", 114, 82, 4, 5, 1) + rect("v-wheel", 130, 82, 4, 5, 1) +
+        '<path class="v-car2" d="M114 85v-6l4-1 2-5h8l2 5 4 1v6z"/><path class="v-glass" d="M119.5 77.5l1.4-3h6.2l1.4 3z"/>' + rect("v-tail", 115, 79.5, 3.5, 1.8) + rect("v-tail", 129.5, 79.5, 3.5, 1.8) + rect("v-box2", 110, 69, 28, 21, 1) +
+        '<ellipse class="v-shadow" cx="163" cy="105" rx="28" ry="4"/>' + rect("v-wheel", 143, 97, 8, 8, 2) + rect("v-wheel", 175, 97, 8, 8, 2) +
+        '<path class="v-car" d="M141 101V91q0-5 6-6l5-11q1-2 4-2h14q3 0 4 2l5 11q6 1 6 6v10z"/><path class="v-glass" d="M150.5 84l4-8.5q.5-1 2-1h13q1.5 0 2 1l4 8.5z"/>' +
+        '<circle cx="148" cy="92" r="9" fill="url(#' + id + 't)"/><circle cx="178" cy="92" r="9" fill="url(#' + id + 't)"/>' + rect("v-tail", 143.5, 90, 9, 3.6, 1.5) + rect("v-tail", 173.5, 90, 9, 3.6, 1.5) + rect("v-plate", 157, 94, 12, 4.5, 1) +
+        '<rect class="v-box" x="136" y="68" width="54" height="42" opacity=".55"/><path class="v-corner" d="M136 76v-8h8M182 68h8v8M190 102v8h-8M144 110h-8v-8"/>' +
+        rect("v-tag", 135, 53, 72, 13, 3) + txt("v-tagt", 171, 62.4, "harsh braking", true);
+      /* on-screen text and driver camera */
+      o += '<circle class="v-rec" cx="14" cy="14" r="3"/>' + txt("v-t", 21, 17, "road view") + txt("v-tm", 11, 30, "00:14:08") +
+        rect("v-inset", 238, 8, 74, 48, 6) + '<circle class="v-sil" cx="275" cy="23" r="7"/><path class="v-sil" d="M262 42q2-11 13-11t13 11z"/><path class="v-corner v-thin" d="M264 17v-4h4M282 13h4v4M286 29v4h-4M268 33h-4v-4"/>' + txt("v-tm", 275, 52, "driver cam", true);
+      /* event timeline */
+      for (x = 16; x <= 304; x += 8) { ticks += "M" + x + " 142v" + ((x - 16) % 48 ? 2.5 : 5); }
+      o += '<rect class="v-tl" y="136" width="320" height="44"/><path class="v-sep" d="M0 136H320"/><path class="v-tick" d="' + ticks + '"/>' +
+        rect("v-track", 16, 153, 288, 2, 1) + rect("v-ev", 36, 151, 24, 6, 3) + rect("v-on", 140, 151, 40, 6, 3) + rect("v-ev", 250, 151, 24, 6, 3) +
+        txt("v-t", 48, 171, "acceleration", true) + txt("v-tb", 160, 171, "harsh braking", true) + txt("v-t", 262, 171, "cornering", true) +
+        '<g class="' + (sweep ? "sweep" : "") + '"><path class="v-head" d="M' + px + ' 142v19"/><path class="v-headf" d="M' + (px - 3.5) + ' 139h7l-3.5 4.5z"/></g>';
+      return frame(o, "Dashcam frame with an event tag and timeline");
     },
     transcript: function () {
-      return W(wave([[0, 17, "v-a", "speaker 1"], [17, 31, "v-b", "speaker 2"], [31, 38, "v-b", "overlap"], [38, 46, "v-m", "[noise]"]], [250, 210, 170]) + chip(236, 8, 72, "DTMF tone"), "Audio waveform with speaker, overlap and noise tags");
+      return W(wave([[0, 17, "v-a", "speaker 1"], [17, 31, "v-b", "speaker 2"], [31, 38, "v-b", "overlap"], [38, 46, "v-m", "[noise]"]],
+        [["v-a", [38, 26, 52, 30, 44], 2], ["v-b", [24, 48, 34, 58]], ["v-a", [46, 30, 40]]]) + chip(236, 8, 72, "DTMF tone"), "Audio waveform with speaker, overlap and noise tags");
     },
     noise: function () {
-      return W(wave([[0, 22, "v-a", "speech"], [22, 34, "v-m", "noise"], [34, 46, "v-a", "speech"]], [250, 190]), "Audio waveform with speech and noise tags");
+      return W(wave([[0, 22, "v-a", "speech"], [22, 34, "v-m", "noise"], [34, 46, "v-a", "speech"]],
+        [["v-a", [38, 26, 52, 30, 44], 2], ["v-a", [46, 30, 40]]]), "Audio waveform with speech and noise tags");
     },
     moderation: function () {
-      var r = [[18, "hate speech", 80], [60, "PII", 40], [102, "med. misinfo", 80]], o = "";
-      r.forEach(function (e, n) {
-        o += '<rect class="v-m" x="16" y="' + e[0] + '" width="' + (190 - n * 14) + '" height="7" rx="3.5"/><rect class="v-m" x="16" y="' + (e[0] + 15) + '" width="' + (140 + n * 10) + '" height="7" rx="3.5"/>' + chip(224, e[0] + 2, e[2] + 4, e[1]) + '<path class="v-ln" d="M16 ' + (e[0] + 34) + "H304" + '"/>';
+      /* [label, colour, first line width, second line width, flagged phrase start, flagged phrase width] */
+      var items = [["hate speech", "v-r", 150, 118, 60, 46], ["PII", "v-b", 132, 140, 8, 40], ["med. misinfo", "v-p", 158, 104, 34, 52]], o = "";
+      items.forEach(function (e, n) {
+        var y = 12 + n * 46;
+        o += rect("v-card", 12, y, 296, 40, 9) + '<circle class="v-av" cx="28" cy="' + (y + 20) + '" r="8"/>' +
+          '<rect class="' + e[1] + '" x="' + (42 + e[4]) + '" y="' + (y + 9) + '" width="' + (e[5] + 4) + '" height="11" rx="3" opacity=".32"/>' +
+          rect("v-m", 44, y + 12, e[2], 5, 2.5) + rect("v-m", 44, y + 23, e[3], 5, 2.5) +
+          rect("v-chip", 212, y + 12, 88, 16, 8) + '<circle class="' + e[1] + '" cx="222" cy="' + (y + 20) + '" r="3"/>' + txt("v-tb", 261, y + 23, e[0], true);
       });
-      return W(o + '<text class="v-tb" x="16" y="166">3,700+ items reviewed</text>', "Text items with risk category labels");
+      return W(o + txt("v-tb", 16, 166, "3,700+ items reviewed"), "Text items with risk category labels");
     },
     voice: function () {
-      var r = ["pronunciation", "clarity", "tone", "overall quality"], o = "";
-      r.forEach(function (t, n) {
-        var y = 34 + n * 30;
-        o += '<circle class="v-a" cx="26" cy="' + (y - 3) + '" r="8"/><path class="v-ck" d="M22 ' + (y - 3) + 'l3 3 6-6"/><text class="v-tb" x="42" y="' + y + '">' + t + "</text>";
+      var id = gid(), o = "<defs>" + linear(id, "v-s0", "v-s1", 1, 1) + "</defs>";
+      ["pronunciation", "clarity", "tone", "overall quality"].forEach(function (t, n) {
+        var y = 20 + n * 36, j, h;
+        o += rect("v-card", 14, y, 170, 28, 14) + '<circle class="v-a" cx="28" cy="' + (y + 14) + '" r="8"/><path class="v-ck" d="M24 ' + (y + 14) + 'l3 3 6-6"/>' + txt("v-tb", 42, y + 17, t);
+        for (j = 0; j < 8; j++) {
+          h = 4 + Math.abs(Math.sin((n * 8 + j) * 1.3)) * 11;
+          o += '<rect class="v-m eq" style="--k:' + (n * 8 + j) + '" x="' + (134 + j * 5) + '" y="' + n1(y + 14 - h / 2) + '" width="2.4" height="' + n1(h) + '" rx="1.2"/>';
+        }
       });
-      return W(o + '<circle class="v-ring" cx="252" cy="82" r="38"/><text x="252" y="88" text-anchor="middle" class="v-tb" style="font-size:18px">100%</text><text class="v-t" x="252" y="140" text-anchor="middle">guideline</text><text class="v-t" x="252" y="152" text-anchor="middle">adherence</text>', "Voiceover criteria checklist");
+      o += '<circle class="v-ring2" cx="252" cy="82" r="38"/><circle cx="252" cy="82" r="38" fill="none" stroke="url(#' + id + ')" stroke-width="7" stroke-linecap="round" transform="rotate(-90 252 82)"/>' +
+        '<text x="252" y="88" text-anchor="middle" class="v-tb" style="font-size:18px">100%</text>' + txt("v-t", 252, 140, "guideline", true) + txt("v-t", 252, 152, "adherence", true);
+      return W(o, "Voiceover criteria checklist");
     },
     context: function () {
       var o = "", P = function (x, lab) { return '<rect class="ctx-p" x="' + x + '" y="8" width="146" height="164" rx="10"/><text class="v-t" x="' + (x + 10) + '" y="24">' + lab + "</text>"; };
       o += P(10, "A · everyday talk") + P(164, "B · said in anger");
+      o += '<path class="ctx-tone" d="M120 21q3-3 6.5 0t6.5 0t6.5 0t6.5 0"/><path class="ctx-tone ctx-hot" d="M272 21l3-5 4 10 4-9 3 7 4-8 3 9 3-4"/>'; /* calm and raised tone */
       o += '<rect class="ctx-b" x="20" y="34" width="92" height="22" rx="9"/><rect class="v-m" x="29" y="42" width="66" height="6" rx="3"/>';
       o += '<rect class="ctx-b" x="40" y="64" width="108" height="30" rx="9"/><rect class="v-m" x="48" y="76" width="30" height="6" rx="3"/>' +
         '<g class="ctx-wA"><rect class="ctx-chip" x="84" y="70" width="58" height="16" rx="8"/><text class="v-tc" x="113" y="81" text-anchor="middle">animal word</text></g>';
@@ -127,13 +192,19 @@
       return W(o, "The same word labeled neutral in an everyday conversation and an insult when said in anger at a person");
     },
     dataset: function () {
-      var o = "", i, x, y;
+      var id = gid(), hue = ["v-a", "v-b", "v-p", "v-b", "v-a", "v-p", "v-p", "v-a", "v-b"], i, x, y, o;
+      o = '<defs><pattern id="' + id + '" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="v-hatch" d="M1 0V5"/></pattern></defs>';
       for (i = 0; i < 9; i++) {
         x = 16 + (i % 3) * 58; y = 18 + Math.floor(i / 3) * 46;
-        o += '<rect class="v-m" x="' + x + '" y="' + y + '" width="52" height="40" rx="5" opacity=".7"/><circle class="' + (i % 2 ? "v-b" : "v-a") + '" cx="' + (x + 14 + (i % 3) * 8) + '" cy="' + (y + 20) + '" r="9" opacity=".9"/>';
-        if (i === 2 || i === 4 || i === 6) { o += '<rect class="v-m" x="' + (x + 24) + '" y="' + (y + 8) + '" width="22" height="24" rx="3"/><rect class="v-box" x="' + (x + 22) + '" y="' + (y + 6) + '" width="26" height="28"/>'; }
+        o += rect("v-card", x, y, 52, 40, 6) + '<circle class="' + hue[i] + '" cx="' + (x + 11 + (i % 3) * 3) + '" cy="' + (y + 12) + '" r="5" opacity=".9"/>' +
+          '<path class="' + hue[i] + '" d="M' + (x + 3) + " " + (y + 37) + 'l13-15 10 9 8-8 15 14z" opacity=".4"/>';
+        if (i === 2 || i === 4 || i === 6) {
+          o += rect("v-mark", x + 24, y + 8, 22, 24, 3) + '<rect x="' + (x + 24) + '" y="' + (y + 8) + '" width="22" height="24" rx="3" fill="url(#' + id + ')"/>' + rect("v-box", x + 22, y + 6, 26, 28);
+        }
       }
-      return W(o + '<path class="v-ln" d="M196 80H226M220 74l6 6-6 6"/><text class="v-tb" x="262" y="82" text-anchor="middle" style="font-size:18px">1,000+</text><text class="v-t" x="262" y="96" text-anchor="middle">samples / week</text><text class="v-t" x="16" y="170">composited and masked</text>', "Grid of composite image tiles with masked regions");
+      o += '<path class="v-ln" d="M196 80H226M220 74l6 6-6 6"/><text class="v-tb" x="262" y="82" text-anchor="middle" style="font-size:18px">1,000+</text>' +
+        txt("v-t", 262, 96, "samples / week", true) + txt("v-t", 16, 170, "composited and masked");
+      return W(o, "Grid of composite image tiles with masked regions");
     }
   };
 
@@ -157,7 +228,7 @@
     return '<p class="shead-k k"><b>' + esc(m[1]) + "</b>" + (same ? "" : '<span class="sr"> · </span><span>' + esc(m[2]) + "</span>") + "</p>";
   }
   function secHead(eb, h, sub) {
-    return '<header class="shead reveal">' + kicker(eb, h) + "<div><h2>" + esc(h) + "</h2>" + (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div></header>";
+    return '<header class="shead reveal">' + kicker(eb, h) + "<div><h2>" + accent(h) + "</h2>" +(sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div></header>";
   }
   function photoH(sz, eager, decor) {
     var ph = p.photo;
@@ -319,7 +390,7 @@
     if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
     if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
     var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-    put("contact", wrap('<div class="contact reveal' + (p.photo ? " has-photo" : "") + '"><div>' + kicker(K.eyebrow || "Contact", K.heading) + "<h2>" + esc(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+    put("contact", wrap('<div class="contact reveal' + (p.photo ? " has-photo" : "") + '"><div>' + kicker(K.eyebrow || "Contact", K.heading) + "<h2>" + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
       (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
       '<div class="ct-btns">' + btns.join("") + "</div>" +
       (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
@@ -342,7 +413,7 @@
 
   /* ---------- inner pages ---------- */
   function pHead(k, t, sub, extra) {
-    return '<header class="phead"><p class="k">' + esc(k) + '</p><h1 class="ptitle">' + esc(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
+    return '<header class="phead"><p class="k">' + esc(k) + '</p><h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
   }
   function filtersH(list, label) {
     return '<div class="filters" role="group" aria-label="' + esc(label) + '">' + list.map(function (f, n) {
@@ -417,9 +488,9 @@
     put("pg", '<div class="wrap page">' + pHead("Education", Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
       return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h"><div><h3>' + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
-    }).join("") + '</ol><h2 class="sech">' + esc(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
+    }).join("") + '</ol><h2 class="sech">' + accent(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
       return '<article class="card reveal"><p class="k">' + esc(x.period) + " · " + esc(x.org) + "</p><h3>" + esc(x.title) + "</h3><p>" + esc(x.summary) + "</p>" + ptsH(x.highlights) + tagsH(x.tags) + "</article>";
-    }).join("") + '</div><h2 class="sech">' + esc(Ed.activitiesHeading) + '</h2><ul class="acts">' + Ed.activities.map(function (a) {
+    }).join("") + '</div><h2 class="sech">' + accent(Ed.activitiesHeading) + '</h2><ul class="acts">' + Ed.activities.map(function (a) {
       return '<li class="reveal"><b>' + esc(a.title) + '</b><span class="k">' + esc(a.role) + (a.period ? " · " + esc(a.period) : "") + "</span></li>";
     }).join("") + "</ul></div>");
   }
@@ -474,7 +545,7 @@
   function setTheme(t) {
     root.setAttribute("data-theme", t);
     tb.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
-    if (tcm) { tcm.setAttribute("content", t === "dark" ? "#0b0c0e" : "#f5f4ef"); }
+    if (tcm) { tcm.setAttribute("content", t === "dark" ? "#07080a" : "#f3f1ea"); }
     try { localStorage.setItem("theme", t); } catch (e) {}
   }
   var saved = null;
@@ -494,6 +565,17 @@
   menu.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a")) { setMenu(false); } });
   window.addEventListener("resize", function () { if (window.innerWidth > 980 && menu.classList.contains("open")) { setMenu(false); } });
   doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); bg.focus(); } });
+
+  /* ---------- light that follows the cursor across project, education and certificate cards ---------- */
+  if (window.matchMedia("(hover: hover)").matches) {
+    doc.addEventListener("pointermove", function (e) {
+      var el = e.target.closest && e.target.closest(".pc,.card,.cert");
+      if (!el) { return; }
+      var r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", (e.clientX - r.left) + "px");
+      el.style.setProperty("--my", (e.clientY - r.top) + "px");
+    }, { passive: true });
+  }
 
   /* ---------- nav state, reveal-on-scroll, deep links ---------- */
   var navEl = $("#nav");
