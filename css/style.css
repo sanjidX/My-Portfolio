@@ -633,7 +633,7 @@ main{animation:pagein .6s var(--ease) backwards}
 }
 /* gradient-filled text falls back to plain text on paper and in high-contrast mode */
 @media print,(forced-colors:active){.hero-name,.acc,.stat-v,.mets b{background:none;color:inherit}}
-@media print{.reveal{opacity:1;transform:none}.aurora{display:none}}
+@media print{.reveal{opacity:1!important;transform:none!important;transition:none!important}.stat-bar i,.steps::after{transform:none!important;transition:none!important}.aurora{display:none}}
 
 /* 9 · RESPONSIVE -------------------------------------------------------- */
 @media(min-width:1000px){.hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
