@@ -11,7 +11,7 @@ window.PORTFOLIO = {
     tagline: "Accurate, consistent data work across video, audio, text and images, delivered to guideline and on deadline.",
     location: "Dhaka, Bangladesh",
     /* Portrait: to change it, replace assets/profile-480, -800 and -1024 (.jpg and .webp) with new files of the same names. Set photo to null to hide it everywhere. */
-    heroPhoto: false, /* true shows the portrait in the hero, surrounded by the floating cards (hidden by request) */
+    heroPhoto: false, /* true also shows the portrait in the hero, with the annotation workspace overlapping it (hidden by request) */
     photo: { base: "assets/profile", sizes: [480, 800, 1024], alt: "Black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie", position: "50% 16%" }
   },
   orgs: {
