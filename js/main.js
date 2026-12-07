@@ -333,6 +333,108 @@
     })(performance.now());
   }
 
+  /* "What I annotate" bento: card borders light up near the cursor (neighbouring cards too), a spotlight follows it
+     inside the card (the shared --mx/--my effect), and a click sends a ring of light across the grid.
+     Light needs a mouse; taps still send the ring; reduced motion turns the ring off. */
+  function bento() {
+    var b = $(".bento"), sec = $("#focus");
+    if (!b || !sec) { return; }
+    var cards = $$(".focus > li", b), fx = $(".bento-fx", b), R = 260, px = 0, py = 0, raf = 0;
+    function paint() {
+      raf = 0;
+      cards.forEach(function (c) {
+        var r = c.getBoundingClientRect(), dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+        c.style.setProperty("--mx", (px - r.left).toFixed(1) + "px");
+        c.style.setProperty("--my", (py - r.top).toFixed(1) + "px");
+        c.style.setProperty("--o", Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / R).toFixed(3));
+      });
+    }
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      sec.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; if (!raf) { raf = requestAnimationFrame(paint); } }, { passive: true });
+      sec.addEventListener("pointerleave", function () { cancelAnimationFrame(raf); raf = 0; cards.forEach(function (c) { c.style.setProperty("--o", "0"); }); });
+    }
+    if (reduce || !fx) { return; }
+    b.addEventListener("click", function (e) {
+      var r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, h = r.height;
+      var d = 2 * Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
+      var ring = doc.createElement("i");
+      ring.style.cssText = "left:" + x.toFixed(1) + "px;top:" + y.toFixed(1) + "px;--d:" + Math.round(d) + "px";
+      fx.appendChild(ring);
+      setTimeout(function () { if (ring.parentNode) { ring.parentNode.removeChild(ring); } }, 1600);
+    });
+  }
+
+  /* About: the 3D ID card on a lanyard. js/lanyard.js and the card photo load only when About is close to the screen,
+     the card drops in when the section is visible, and the framed portrait stays for reduced motion, data saver, no WebGL or any error. */
+  function lanyard() {
+    var st = $("#ly"), LY = p.lanyard;
+    if (!st || !LY) { return; }
+    function glOK() {
+      try {
+        var c = doc.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl"), lose = gl && gl.getExtension("WEBGL_lose_context");
+        if (lose) { lose.loseContext(); }
+        return !!gl;
+      } catch (e) { return false; }
+    }
+    var cn = navigator.connection;
+    if (reduce || (cn && cn.saveData) || !("IntersectionObserver" in window) || !("ResizeObserver" in window) || !window.Promise || !glOK()) { return; }
+    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
+    st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
+    var cs = window.getComputedStyle(root), F = { serif: cs.getPropertyValue("--serif").trim(), sans: cs.getPropertyValue("--sans").trim(), mono: cs.getPropertyValue("--mono").trim() };
+    function script(src) {
+      return new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = no; doc.head.appendChild(s); });
+    }
+    function load() {
+      return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : script("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : script("assets/lanyard-photo.js")]));
+    }
+    function fonts() {
+      if (!doc.fonts || !doc.fonts.load) { return Promise.resolve(); }
+      var all = Promise.all([doc.fonts.load("400 88px " + F.serif), doc.fonts.load("500 38px " + F.sans), doc.fonts.load("600 56px " + F.sans), doc.fonts.load("500 40px " + F.mono)]).then(function () { return doc.fonts.ready; });
+      return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {});
+    }
+    function photo() {
+      return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = window.LANYARD_PHOTO; });
+    }
+    function fallback() {
+      dead = true;
+      if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
+      st.classList.remove("is-3d", "ly--on");
+      box.removeAttribute("role");
+      box.removeAttribute("aria-label");
+    }
+    function go() {
+      load().then(function () {
+        if (!window.SanjidLanyard || !window.LANYARD_PHOTO) { throw new Error("lanyard files missing"); }
+        return Promise.all([photo(), fonts()]);
+      }).then(function (r) {
+        if (dead) { return; }
+        var S = LY.settings || {};
+        var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
+          band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
+          onReady: function () {
+            if (dead) { return; }
+            box.setAttribute("role", "img");
+            box.setAttribute("aria-label", LY.alt);
+            st.classList.add("is-3d");
+          },
+          onFlip: function (back) { btn.setAttribute("aria-pressed", back ? "true" : "false"); },
+          onError: fallback
+        });
+        if (!ctl) { fallback(); }
+      }).catch(fallback);
+    }
+    btn.addEventListener("click", function () { if (ctl) { ctl.flip(); } });
+    var near = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { near.disconnect(); load().catch(function () {}); }
+    }, { rootMargin: "600px 0px" });
+    var seen = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { seen.disconnect(); go(); }
+    }, { threshold: 0.3 });
+    near.observe(st);
+    seen.observe(st);
+  }
+
   if (page === "home") {
     var roleCols = ["var(--ac)", "var(--l2)", "var(--l3)", "var(--l4)"];
     var heroPhoto = p.heroPhoto && p.photo;
@@ -362,19 +464,31 @@
         '</div><div class="pc-foot"><span class="pc-org">' + logoTile(x.org, "sm") + "<span><b>" + esc(x.org) + "</b><small>" + esc(x.period) + '</small></span></span><span class="pc-go"><span class="sr">View project</span>' + icon(IC.arrow) + "</span></div></div></a></div>";
     }).join("") + '</div><p class="note">' + esc(C.work.note) + "</p>"), "sec");
 
-    var A = C.about;
-    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about' + (p.photo ? "" : " about--solo") + '">' +
-      (p.photo ? '<div class="reveal">' + portraitH("(min-width:960px) 380px, 80vw", { decor: true, label: p.short }) + "</div>" : "") +
-      '<div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" + A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+    var A = C.about, LY = p.photo && p.lanyard && p.lanyard.enabled ? p.lanyard : null;
+    var aboutTxt = '<div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" + A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
       (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
+      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div>";
+    if (LY) {
+      /* heading, card, text: the card takes the left column on desktop; the framed portrait shows until the 3D card is ready */
+      put("about", wrap('<div class="about about--ly">' + secHead(A.eyebrow, A.heading) +
+        '<div class="ly reveal" id="ly"><div class="ly-view">' + portraitH("(min-width:900px) 380px, 300px", { label: p.short }) +
+        '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' + esc(LY.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LY.flipLabel) + "</button></div></div>" +
+        aboutTxt + "</div>"), "sec");
+    } else {
+      put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about' + (p.photo ? "" : " about--solo") + '">' +
+        (p.photo ? '<div class="reveal">' + portraitH("(min-width:960px) 380px, 80vw", { label: p.short }) + "</div>" : "") + aboutTxt + "</div>"), "sec");
+    }
   }
 
   if (page === "home") {
     var F = C.focus, P = C.process, E = C.explore, T = C.tools, K = C.contact;
-    put("focus", wrap(secHead(F.eyebrow, F.heading) + '<ul class="focus">' + F.items.map(function (i) {
-      return '<li class="reveal"><span class="fi">' + icon(IC[i.icon] || IC.qa) + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p></li>";
-    }).join("") + "</ul>"), "sec");
+    /* bento grid; the large card's outline icon (.fi-bg) is decoration only */
+    put("focus", wrap(secHead(F.eyebrow, F.heading) + '<div class="bento"><ul class="focus">' + F.items.map(function (i) {
+      var ic = icon(IC[i.icon] || IC.qa);
+      return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p></li>";
+    }).join("") + '</ul><span class="bento-fx" aria-hidden="true"></span></div>'), "sec");
+    bento();
+    lanyard();
     put("process", wrap(secHead(P.eyebrow, P.heading) + '<ol class="steps reveal">' + P.steps.map(function (s, n) {
       return '<li class="step"><span class="k">' + pad2(n + 1) + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
     }).join("") + "</ol>"), "sec");

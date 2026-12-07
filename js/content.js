@@ -12,7 +12,20 @@ window.PORTFOLIO = {
     location: "Dhaka, Bangladesh",
     /* Portrait: to change it, replace assets/profile-480, -800 and -1024 (.jpg and .webp) with new files of the same names. Set photo to null to hide it everywhere. */
     heroPhoto: false, /* true also shows the portrait in the hero, with the annotation workspace overlapping it (hidden by request) */
-    photo: { base: "assets/profile", sizes: [480, 800, 1024], alt: "Black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie", position: "50% 16%" }
+    photo: { base: "assets/profile", sizes: [480, 800, 1024], alt: "Black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie", position: "50% 16%" },
+    /* About section: a 3D ID card on a lanyard (js/lanyard.js), drawn from the text below once the fonts load.
+       The framed portrait shows first and stays for reduced motion, data saver, no WebGL or any error. Set enabled to false to keep only the portrait.
+       The card photo is assets/lanyard-photo.js (assets/profile-800.jpg as a data URL); replace it when the portrait changes. */
+    lanyard: {
+      enabled: true,
+      alt: "3D ID card on a lanyard. Front: black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie, with the name Md. Sanjid Jaman Himel and the title Data Annotation Analyst. Back: Sanjid., sanjidjamanhimel@gmail.com and linkedin.com/in/sanjidjamanhimel.",
+      hint: "Drag me or click to flip",
+      flipLabel: "Flip card",
+      front: { name: "Md. Sanjid Jaman Himel", title: "Data Annotation Analyst" },
+      back: { wordmark: "Sanjid.", rows: [{ k: "Email", v: "sanjidjamanhimel@gmail.com" }, { k: "LinkedIn", v: "linkedin.com/in/sanjidjamanhimel" }] },
+      band: { text: "Sanjid.", colors: ["#6366f1", "#22d3ee"] },
+      settings: { orientation: "portrait", cardColor: "#0b0d1c", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.62, strapLength: 0.4, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
+    }
   },
   orgs: {
     "Rooya Bangladesh": { logo: "assets/logos/rooya.png", alt: "Rooya logo", wide: true },
