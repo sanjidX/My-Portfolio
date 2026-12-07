@@ -168,12 +168,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .icon-btn{display:grid;place-items:center;width:40px;height:40px;margin-left:6px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);color:var(--tx);transition:border-color .2s}
 .icon-btn:hover{border-color:var(--ln2);background:var(--sf2)}
 .icon-btn svg{width:18px;height:18px;transition:transform .5s var(--ease)}
-#theme:hover svg{transform:rotate(30deg)}
 #burger .i-close,#burger[aria-expanded=true] .i-menu{display:none}
 #burger[aria-expanded=true] .i-close{display:block}
-.i-moon{display:none}
-:root[data-theme=light] .i-sun{display:none}
-:root[data-theme=light] .i-moon{display:block}
 .menu-btn{display:none}
 /* project dropdown */
 .dd{position:relative}
@@ -189,51 +185,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dd-i small{display:block;margin-top:2px;color:var(--mu);font-size:.78rem;line-height:1.3}
 
 /* 5 · HOME -------------------------------------------------------------- */
-/* hero: an annotation canvas (js/main.js). It has its own accent, --hac, picked from five swatches; it recolours the hero only.
-   --hac-d / --hac-l (dark and light theme) are set by the accent tool; Indigo is the default. */
-@property --hac{syntax:"<color>";inherits:true;initial-value:#818cf8}
-#hero{--hac:var(--hac-d,#818cf8);--ac:var(--hac);--ac2:color-mix(in srgb,var(--hac) 45%,#22d3ee);--glow:color-mix(in srgb,var(--hac) 24%,transparent);--acs:color-mix(in srgb,var(--hac) 11%,transparent);--ac-ink:#0b0d1c;position:relative;transition:--hac .6s var(--ease)}
-:root[data-theme=light] #hero{--hac:var(--hac-l,#4f46e5);--ac2:color-mix(in srgb,var(--hac) 55%,#0e7490);--glow:color-mix(in srgb,var(--hac) 16%,transparent);--acs:color-mix(in srgb,var(--hac) 8%,transparent);--ac-ink:#fff}
+/* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. It has its own indigo accent, which recolours the hero only. */
+#hero{--ac:#818cf8;--ac2:color-mix(in srgb,var(--ac) 45%,#22d3ee);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d1c;position:relative}
+:root[data-theme=light] #hero{--ac:#4f46e5;--ac2:color-mix(in srgb,var(--ac) 55%,#0e7490);--glow:color-mix(in srgb,var(--ac) 16%,transparent);--acs:color-mix(in srgb,var(--ac) 8%,transparent);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
 /* a fine grid; the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
 .hx::before,.hx-cells{-webkit-mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%);mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%)}
 .hx::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px}
 .hx-cells{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
-.hx-shell{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
-/* status bar */
-.hx-top{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-.hx-status{display:inline-flex;align-items:center;gap:10px;min-width:0;padding:7px 14px 7px 12px;border:1px solid var(--ln);border-radius:999px;background:color-mix(in srgb,var(--sf) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 var(--edge);color:var(--mu);font:500 .72rem/1.35 var(--mono);letter-spacing:.03em}
-.hx-status b{flex:none;color:var(--tx);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.hx-st-m{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hx-st-m:not(:empty)::before{content:"·";margin-right:10px;color:var(--fa)}
-.hx-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
-.hx-tgl{display:none;flex:none;gap:8px;min-height:38px;padding:0 15px;font-size:.84rem}
-.hx-tgl svg{width:17px;height:17px}
-.hx-tgl[aria-expanded=true]{--b:color-mix(in srgb,var(--ac) 60%,transparent)}
-/* toolbar */
-.hx-tb{position:relative;z-index:7;display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--ln2);border-radius:16px;background:color-mix(in srgb,var(--sf) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
-.hx-t{position:relative;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:11px;background:none;color:var(--mu);transition:color .2s,background .2s,box-shadow .2s}
-.hx-t svg{width:19px;height:19px}
-.hx-t:hover{color:var(--tx);background:var(--sf2)}
-.hx-t[aria-pressed=true]{color:var(--ac-ink);background:var(--ac);box-shadow:0 6px 18px -8px var(--ac)}
-.hx-t[data-t=reset],.hx-acw{margin-top:5px}
-.hx-acw{position:relative;padding-top:5px;border-top:1px solid var(--ln)}
-.hx-t[data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;z-index:8;padding:6px 10px;border:1px solid var(--ln2);border-radius:8px;background:var(--sf);color:var(--tx);font:500 .72rem/1 var(--mono);letter-spacing:.02em;white-space:nowrap;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translate(-4px,-50%);pointer-events:none;transition:opacity .15s,transform .2s var(--ease),visibility 0s .15s}
-.hx-t:hover::after,.hx-t:focus-visible::after{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .15s .2s,transform .2s var(--ease) .2s,visibility 0s .2s}
-.hx-t[aria-expanded=true]::after{display:none}
-.hx-sw{position:absolute;left:calc(100% + 14px);top:50%;z-index:9;display:flex;gap:6px;padding:8px;border:1px solid var(--ln2);border-radius:14px;background:var(--sf);box-shadow:var(--shadow);transform:translateY(-50%)}
-.hx-sw[hidden]{display:none}
-.hx-sw button{display:grid;place-items:center;width:32px;height:32px;padding:0;border:2px solid transparent;border-radius:50%;background:none}
-.hx-sw i{width:20px;height:20px;border-radius:50%;background:var(--sd);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
-:root[data-theme=light] .hx-sw i{background:var(--sl)}
-.hx-sw [aria-checked=true]{border-color:var(--tx)}
-/* stage: the text and the portrait; Zoom scales it, the toolbar and status bar stay put */
-.hx-view{position:relative;min-width:0}
-.hx.is-zoomed .hx-view{overflow:clip;border-radius:var(--r-lg)}
-.hx-stage{position:relative;display:grid;gap:44px;transform-origin:0 0;transition:transform .6s var(--ease)}
-.hx[data-tool=box] .hx-stage,.hx[data-tool=zoom] .hx-stage,.hx[data-tool=highlight] .hx-stage{cursor:crosshair;-webkit-user-select:none;user-select:none;touch-action:none}
-.hx.is-zoomed[data-tool=select] .hx-stage{cursor:zoom-out}
-.hx-stage a,.hx-stage button{cursor:pointer}
+.hx-shell{position:relative;display:grid;grid-template-columns:minmax(0,1fr);max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
+.hx-stage{position:relative;display:grid;gap:44px}
 .hx-main{position:relative;z-index:4;min-width:0}
 .hx-main nav{position:relative;z-index:5}
 .hero-k{display:inline-flex;align-items:center;gap:10px;padding:8px 15px 8px 13px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge)}
@@ -250,9 +211,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hero-links a:hover{color:var(--tx);border-bottom-color:var(--ac)}
 .hero-links a span{font-size:.8em;transition:transform .3s var(--ease)}
 .hero-links a:hover span{transform:translateX(3px)}
-/* portrait card: the glowing frame turns slowly, the card floats and tilts toward the mouse (js/main.js sets --rx, --ry and the glare's --gx, --gy) */
-.hx-fig{--pw:min(100%,420px);position:relative;display:grid;justify-items:center;min-width:0}
+.hx-fig{--pw:min(100%,420px);position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
 .hx-fig::before{content:"";position:absolute;left:50%;top:42%;z-index:-1;width:min(150%,680px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent 72%);transform:translate(-50%,-50%);pointer-events:none}
+/* the ID card (js/lanyard.js) hangs from the top of its area. Until it drops in, a dashed outline of the same size holds its place
+   (top 19.5% and height 70% follow the card's size and strapLength settings in content.js) */
+.hx-id{display:flex;flex-direction:column;width:100%}
+.hx-id .ly-view{height:clamp(420px,118vw,540px);container-type:size}
+.ly-ph{position:absolute;left:50%;top:19.5%;width:min(49.8cqh,72cqw);aspect-ratio:1.6/2.25;border:1.5px dashed color-mix(in srgb,var(--ac) 55%,transparent);border-radius:16px;background:radial-gradient(70% 60% at 50% 40%,var(--acs),transparent);transform:translateX(-50%);animation:lyph 1.6s ease-in-out infinite alternate;transition:opacity .5s var(--ease)}
+@keyframes lyph{from{opacity:.45}to{opacity:1}}
+.ly.is-3d .ly-ph{opacity:0;animation:none}
+/* framed portrait: it stands in for the card when the card cannot run. The frame turns slowly, the card floats and tilts toward the mouse */
 .hx-float{position:relative;width:var(--pw);animation:hxfloat 7s ease-in-out infinite alternate}
 @keyframes hxfloat{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
 .hx-card{position:relative;transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
@@ -266,62 +234,38 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(hover:hover){.hx:hover .hx-glare{opacity:1}}
 .hx-hi{position:absolute;right:6px;top:-40px;padding:5px 10px;border-radius:6px 6px 0 6px;background:var(--ac);color:var(--ac-ink);font:600 .7rem/1.3 var(--mono);letter-spacing:.05em;white-space:nowrap;box-shadow:0 10px 24px -10px var(--ac);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .35s var(--ease)}
 .hx-card:hover .hx-hi{opacity:1;transform:none}
-/* fact cards: they overlap the frame's bottom edge only, well below the face */
+/* fact cards: under the ID card; with the framed portrait they overlap only its bottom edge, well below the face */
 .hx-facts{position:relative;z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,500px);margin-top:-44px}
+.hx-fig--ly .hx-facts{margin-top:14px}
 .hx-facts li{padding:14px 14px 13px;border:1px solid var(--ln2);border-radius:16px;background:color-mix(in srgb,var(--sf) 76%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);box-shadow:inset 0 1px 0 var(--edge),0 20px 40px -22px rgba(0,0,0,.7)}
 .hx-facts b{display:block;padding-bottom:.04em;font:400 2.3rem/1 var(--serif);font-variant-numeric:tabular-nums;background:linear-gradient(180deg,var(--tx) 30%,color-mix(in srgb,var(--ac) 70%,var(--tx)));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hx-facts span{display:block;margin-top:6px;color:var(--mu);font-size:.76rem;line-height:1.35}
 :root[data-theme=light] .hx-facts li{background:color-mix(in srgb,var(--sf) 86%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 18px 34px -22px rgba(60,50,30,.45)}
-/* overlay: boxes, selection frame, highlight strokes, zoom area */
+/* hovering the name: an annotation frame with its tag and size */
 .hx-ov{position:absolute;inset:0;z-index:3;pointer-events:none}
-.hx-ink{position:absolute;inset:0;width:100%;height:100%}
-.hx-box,.hx-sel,.hx-zr{position:absolute}
-.hx-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.hx-ants{fill:color-mix(in srgb,var(--ac) 6%,transparent);stroke:var(--ac);stroke-width:1.5;stroke-dasharray:6 4;animation:hxants 1s linear infinite;transition:opacity .4s}
-@keyframes hxants{to{stroke-dashoffset:-20}}
-.hx-draw{fill:none;stroke:var(--ac);stroke-width:2;stroke-dasharray:100;stroke-dashoffset:100;filter:drop-shadow(0 0 4px var(--ac));animation:hxdraw 1.2s var(--ease) .45s forwards}
-@keyframes hxdraw{to{stroke-dashoffset:0}}
-.hx-box.is-drawing .hx-ants{opacity:0}
-.hx-tag{position:absolute;left:-1px;bottom:calc(100% + 6px);padding:3px 8px;border-radius:5px 5px 5px 0;background:var(--ac);color:var(--ac-ink);font:600 .68rem/1.35 var(--mono);letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 20px -10px var(--ac);transition:opacity .3s,transform .3s var(--ease)}
-.hx-tag:empty{display:none}
-.hx-box.is-drawing .hx-tag{opacity:0;transform:translateY(4px)}
-.hx-box.is-draft .hx-tag{border:1px solid var(--ln2);background:var(--sf);color:var(--tx);font-weight:500}
-.hx-sel{border:1.5px solid var(--ac);border-radius:2px;box-shadow:0 0 0 4px var(--acs);animation:hxsnap .22s var(--ease)}
+.hx-sel{position:absolute;border:1.5px solid var(--ac);border-radius:2px;box-shadow:0 0 0 4px var(--acs);animation:hxsnap .22s var(--ease)}
 @keyframes hxsnap{from{opacity:0;transform:scale(1.03)}}
 .hx-sel i{position:absolute;width:8px;height:8px;border:1.5px solid var(--ac);background:var(--bg)}
 .hx-sel i:nth-child(1){left:-5px;top:-5px}.hx-sel i:nth-child(2){right:-5px;top:-5px}.hx-sel i:nth-child(3){left:-5px;bottom:-5px}.hx-sel i:nth-child(4){right:-5px;bottom:-5px}
+.hx-tag{position:absolute;left:-1px;bottom:calc(100% + 6px);padding:3px 8px;border-radius:5px 5px 5px 0;background:var(--ac);color:var(--ac-ink);font:600 .68rem/1.35 var(--mono);letter-spacing:.04em;white-space:nowrap;box-shadow:0 8px 20px -10px var(--ac)}
 .hx-sz{position:absolute;right:-1px;top:calc(100% + 8px);padding:3px 8px;border:1px solid var(--ln2);border-radius:5px;background:var(--sf);color:var(--tx);font:500 .68rem/1.35 var(--mono);white-space:nowrap}
-.hx-zr{border:1.5px dashed var(--ac);border-radius:4px;background:color-mix(in srgb,var(--ac) 7%,transparent)}
-.hx-pick{position:absolute;z-index:6;display:flex;flex-wrap:wrap;gap:3px;padding:5px;border:1px solid var(--ln2);border-radius:12px;background:color-mix(in srgb,var(--sf) 90%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--shadow);animation:fadeup .25s var(--ease) both}
-.hx-pick button{min-height:32px;padding:0 11px;border:0;border-radius:8px;background:none;color:var(--tx);font:500 .76rem/1 var(--mono)}
-.hx-pick button:hover,.hx-pick button:focus-visible{background:var(--ac);color:var(--ac-ink);outline-offset:1px}
-.hx-done{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:45;min-width:140px;transform:translateX(-50%);box-shadow:0 0 0 4px var(--acs),0 18px 40px -12px rgba(0,0,0,.6)}
-.hx-done:hover{transform:translateX(-50%) translateY(-2px)}
-.hx-done[hidden]{display:none}
 /* off screen every hero animation stops */
 .hx.is-idle *,.hx.is-idle *::before,.hx.is-idle *::after{animation-play-state:paused!important}
 #hero .clients{margin-top:8px}
 @media(min-width:1000px){
   .hx{display:flex;flex-direction:column;min-height:calc(100svh - var(--nav-h))}
-  .hx-shell{flex:1;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:clamp(18px,2.6vw,40px);width:100%}
-  .hx-top{grid-column:2}
-  .hx-tb{grid-column:1;grid-row:2;align-self:center}
-  .hx-view{grid-column:2;grid-row:2;align-self:center}
+  .hx-shell{flex:1;grid-template-rows:minmax(0,1fr);width:100%}
   .hx-stage{grid-template-columns:minmax(0,1fr) minmax(0,460px);align-items:center;column-gap:clamp(32px,4vw,72px)}
   .hx-fig{--pw:min(100%,420px,calc((100svh - var(--nav-h) - 196px) * .8))}
+  /* the card's area runs from the top of the hero, so the band comes down from just under the menu */
+  .hx-fig--ly{align-self:stretch}
+  .hx-fig--ly .hx-id{flex:1}
+  .hx-id .ly-view{flex:1;height:auto;min-height:380px;margin-top:-14px}
 }
 @media(max-width:999px){
-  .hx-tgl{display:inline-flex}
-  .hx-tb{position:absolute;top:52px;right:var(--gut);flex-direction:row;flex-wrap:wrap;max-width:calc(100% - 2 * var(--gut));visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .3s var(--ease),visibility 0s .3s}
-  .hx.hx-open .hx-tb{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .3s var(--ease)}
-  .hx-t[data-tip]::after{display:none}
-  .hx-t[data-t=reset],.hx-acw{margin-top:0}
-  .hx-acw{padding:0 0 0 5px;border-top:0;border-left:1px solid var(--ln)}
-  .hx-sw{left:auto;right:-6px;top:calc(100% + 12px);transform:none}
-  .hx-st-m{white-space:normal}
-  .hx-status{border-radius:16px}
   .hx-fig{--pw:min(84vw,380px)}
   .hx-stage{gap:56px}
+  .hx-fig--ly{margin-top:-24px}
   .hx-facts{margin-top:-30px}
 }
 @media(max-width:560px){
@@ -329,7 +273,6 @@ button{font:inherit;color:inherit;cursor:pointer}
   .hx-facts li{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;padding:12px 16px}
   .hx-facts span{margin:0;font-size:.84rem}
   .hx-role{min-height:2.9em}
-  .hx-tgl span{display:none}
 }
 /* worked-with strip */
 .clients{display:grid;gap:20px 40px;align-items:center;margin-top:clamp(56px,7.4vw,96px);padding-block:30px;border-top:1px solid var(--ln)}
@@ -360,8 +303,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .stat-l{margin-top:16px;max-width:24ch;color:var(--mu);font-size:.98rem;line-height:1.45}
 .stat-bar+.stat-l{margin-top:14px}
 /* project showcase ("Explore my work"): picking a project swaps the plate, the tint and the text.
-   Each text block stacks every project in one grid cell (.sc-stack), so its height never changes. --tint is set per project by js/main.js. */
-@property --tint{syntax:"<color>";inherits:true;initial-value:#6366f1}
+   Each text block stacks every project in one grid cell (.sc-stack), so its height never changes. All six use one colour, --tint (the site accent). */
+.sc,.gal{--tint:var(--ac)}
 .sc{position:relative;isolation:isolate;display:grid;gap:26px;padding:clamp(20px,2.6vw,34px);overflow:hidden;border:1px solid var(--ln);border-radius:28px;background:radial-gradient(55% 75% at 50% 46%,color-mix(in srgb,var(--tint) 17%,transparent),transparent 76%) padding-box,radial-gradient(40% 60% at 100% 0,color-mix(in srgb,var(--tint) 8%,transparent),transparent 70%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow);transition:--tint .7s var(--ease)}
 :root[data-theme=light] .sc{background:radial-gradient(55% 75% at 50% 46%,color-mix(in srgb,var(--tint) 14%,transparent),transparent 76%) padding-box,radial-gradient(40% 60% at 100% 0,color-mix(in srgb,var(--tint) 7%,transparent),transparent 70%) padding-box,var(--surf)}
 .sc-col{display:flex;flex-direction:column;gap:20px;min-width:0}
@@ -491,12 +434,7 @@ body.gal-open{overflow:hidden}
 .about .facts{grid-template-columns:minmax(0,1fr)}
 @media(max-width:899px){.about{padding-top:14px}}
 @media(min-width:900px){.about{grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:start}.about--solo .about-txt{grid-column:2}}
-/* about with the 3D ID card on a lanyard (js/lanyard.js). Phones: heading, card, text. Desktop: the card fills the left column,
-   heading and text sit on the right. A soft light holds the place while the card loads; if it cannot run, .about--lyoff shows the text alone. */
-.about--ly{grid-template-areas:"head" "ly" "txt";row-gap:0}
-.about--ly>.shead{grid-area:head;grid-template-columns:minmax(0,1fr)}
-.about--ly>.about-txt{grid-area:txt}
-.ly{grid-area:ly;margin:6px 0 44px}
+/* the 3D ID card on a lanyard (js/lanyard.js), in the hero. A soft light and a dashed outline hold its place while it loads */
 .ly-view{position:relative;display:grid;place-items:center;height:440px;isolation:isolate}
 .ly-view::before{content:"";position:absolute;inset:20% 4% 2%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.45;transition:opacity .8s var(--ease)}
 /* the canvas fades out at every edge, so the card and band never meet a hard line */
@@ -511,15 +449,6 @@ body.gal-open{overflow:hidden}
 .ly.is-3d .ly-ui{visibility:visible}
 .ly-hint{color:var(--fa)}
 .ly-flip{min-height:38px;padding:0 16px;font-size:.84rem}
-@media(min-width:900px){
-  .about--ly{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-areas:"ly head" "ly txt";grid-template-rows:auto 1fr;column-gap:clamp(32px,4.4vw,64px)}
-  .ly{margin:0}
-  .ly-view{height:580px}
-  .about--ly.about--lyoff{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"head head" ". txt"}
-  .about--lyoff>.shead{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
-}
-.about--lyoff{grid-template-areas:"head" "txt"}
-.about--lyoff .ly{display:none}
 /* focus: a bento grid. Four cards and one large card, no empty cells; 2 columns on tablets, 1 on phones.
    The border light (::before) follows the cursor across neighbouring cards and the spotlight (::after) lights the card under it;
    both read --mx, --my and --o, set by js/main.js. A click adds a ring of light to .bento-fx. */

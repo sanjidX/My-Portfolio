@@ -50,8 +50,6 @@
     text: '<path d="M4 6h16M4 12h16M4 18h10"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/>',
     qa: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-    moon: '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>',
     menu: '<path d="M4 8h16M4 16h16"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     chev: '<path d="M6 9l6 6 6-6"/>',
@@ -260,38 +258,26 @@
   }
   $("#logo").innerHTML = logoInner;
   $("#logo").setAttribute("href", base + "#hero");
-  $("#theme").innerHTML = icon(IC.sun, "i-sun") + icon(IC.moon, "i-moon");
   $("#burger").innerHTML = icon(IC.menu, "i-menu") + icon(IC.close, "i-close");
   buildMenu();
 
   /* ---------- home ---------- */
-  /* ---------- home hero: an annotation canvas ----------
-     Text on the left, the portrait card on the right, a slim toolbar (Select, Box, Highlight, Zoom, accent colour, Reset) and a status bar.
-     The grid lights up near the cursor. Nothing a visitor draws is saved or sent anywhere. */
+  /* ---------- home hero ----------
+     Text on the left. On the right the 3D ID card on a lanyard (js/lanyard.js): drag it or click to flip it. It is the only photo on the
+     home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
+     The grid lights up near the cursor; hovering the name shows an annotation frame around it. */
   var HX = C.hero || {};
-  var TI = {
-    select: '<path d="M6 3.5l12 6.8-5.4 1.6-2.5 5.4z"/>',
-    box: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path d="M9 9h6v6H9z" stroke-dasharray="2 2"/>',
-    highlight: '<path d="M14.5 4.5l5 5L11 18H6v-5z"/><path d="M4 21h9"/>',
-    zoom: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8M10.5 7.5v6M7.5 10.5h6"/>',
-    accent: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/>',
-    reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4v4h4"/>',
-    tools: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
-  };
+  var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
+  var hxGrab = function () {};
+  function portraitH() {
+    return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
+      '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>";
+  }
   function heroH() {
-    var tools = HX.tools || [], AC = HX.accents || [], roles = p.roles || [], nProj = 0, t0 = tools[0] || {};
+    var roles = p.roles || [], nProj = 0;
     cats.forEach(function (f) { nProj += f.items.length; });
     var mainCtas = C.ctas.filter(function (c) { return c.primary || c.accent; });
     var linkCtas = C.ctas.filter(function (c) { return !(c.primary || c.accent); });
-    var bar = '<div class="hx-tb" id="hxtb" role="toolbar" aria-label="' + esc(HX.toolbar) + '" aria-orientation="vertical">' + tools.map(function (t, n) {
-      var a = ' class="hx-t" type="button" data-t="' + esc(t.id) + '" aria-label="' + esc(t.label) + '" data-tip="' + esc(t.label + (t.key ? " (" + t.key + ")" : "")) + '" tabindex="' + (n ? "-1" : "0") + '"' + (t.key ? ' aria-keyshortcuts="' + esc(t.key) + '"' : "");
-      if (t.id === "accent") {
-        return '<div class="hx-acw"><button' + a + ' aria-haspopup="true" aria-expanded="false">' + icon(TI.accent) + '</button><div class="hx-sw" role="radiogroup" aria-label="' + esc(t.label) + '" hidden>' + AC.map(function (c, k) {
-          return '<button type="button" role="radio" aria-checked="' + (k === 0) + '" aria-label="' + esc(c.name) + '" data-a="' + k + '" tabindex="' + (k ? "-1" : "0") + '" style="--sd:' + esc(c.dark) + ";--sl:" + esc(c.light) + '"><i></i></button>';
-        }).join("") + "</div></div>";
-      }
-      return '<button' + a + (t.id === "reset" ? "" : ' aria-pressed="' + (t.id === "select") + '"') + ">" + icon(TI[t.id] || TI.select) + "</button>";
-    }).join("") + "</div>";
     var main = '<div class="hx-main"><p class="hero-k k">' + esc(p.location) + '</p><h1 class="hero-name">' + esc(p.name) + "</h1>" +
       (roles.length ? '<p class="hx-role"><span class="sr">' + esc(roles.join(", ")) + '</span><span class="hx-type" aria-hidden="true">' + esc(reduce ? roles.join(" · ") : roles[0]) + "</span></p>" : "") +
       '<p class="hero-tag">' + esc(p.tagline) + '</p><nav aria-label="Explore"><div class="hero-cta">' + mainCtas.map(function (c) {
@@ -299,122 +285,33 @@
       }).join("") + '</div><div class="hero-links">' + linkCtas.map(function (c) {
         return '<a href="' + esc(c.href) + '">' + esc(c.label) + '<span aria-hidden="true">→</span></a>';
       }).join("") + "</div></nav></div>";
-    var fig = '<div class="hx-fig">' + (p.photo ? '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
-      '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>" : "") +
-      '<ul class="hx-facts">' + (HX.facts || []).map(function (f) {
-        var v = f.value === "projects" ? String(nProj) : String(f.value);
-        return '<li><b data-v="' + esc(v) + '">' + esc(v) + "</b><span>" + esc(f.label) + "</span></li>";
-      }).join("") + "</ul></div>";
-    return '<div class="hx" id="hx" data-tool="select"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell">' +
-      '<div class="hx-top"><p class="hx-status"><span class="hx-dot" aria-hidden="true"></span><b class="hx-st-t">' + esc(t0.label || "") + '</b><span class="hx-st-m">' + esc(t0.hint || "") + "</span></p>" +
-      '<button class="btn hx-tgl" type="button" aria-expanded="false" aria-controls="hxtb">' + icon(TI.tools) + esc(HX.toolsButton) + "</button></div>" + bar +
-      '<div class="hx-view"><div class="hx-stage">' + main + fig + '<div class="hx-ov" aria-hidden="true"><canvas class="hx-ink"></canvas></div></div></div></div>' +
-      '<button class="btn btn--pri hx-done" type="button" hidden>' + esc(HX.done) + "</button></div>";
+    /* the card's place: a dashed outline the size of the card holds it until the card drops in */
+    var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
+      esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
+    var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + '<ul class="hx-facts">' + (HX.facts || []).map(function (f) {
+      var v = f.value === "projects" ? String(nProj) : String(f.value);
+      return '<li><b data-v="' + esc(v) + '">' + esc(v) + "</b><span>" + esc(f.label) + "</span></li>";
+    }).join("") + "</ul></div>";
+    return '<div class="hx" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+      '<div class="hx-ov" aria-hidden="true"></div></div></div></div>';
   }
   function heroCanvas() {
     var hx = $("#hx");
     if (!hx) { return; }
-    var sec = $("#hero"), stage = $(".hx-stage", hx), view = $(".hx-view", hx), ov = $(".hx-ov", hx), ink = $(".hx-ink", hx), cells = $(".hx-cells", hx),
-      name = $(".hero-name", hx), flt = $(".hx-float", hx), card = $(".hx-card", hx), frame = $(".hx-frame", hx),
-      stT = $(".hx-st-t", hx), stM = $(".hx-st-m", hx), tb = $(".hx-tb", hx), tgl = $(".hx-tgl", hx), done = $(".hx-done", hx),
-      sw = $(".hx-sw", hx), accBtn = $('[data-t="accent"]', hx), tbtns = $$(".hx-t", hx), AC = HX.accents || [];
-    var T = {};
-    (HX.tools || []).forEach(function (t) { T[t.id] = t; });
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, MAX = 8;
-    var tool = "select", boxes = [], pick = null, drag = null, zoom = null, sel = null, inside = false, seen = true, msgT = 0, zoomT = 0, acc = 0;
-
-    /* status bar: the active tool, then a hint or a live measurement */
-    function status(t, m) { stT.textContent = t || ""; stM.textContent = m || ""; }
-    function idle() { clearTimeout(msgT); if (T[tool]) { status(T[tool].label, zoom ? HX.zoomed : T[tool].hint); } }
-    function flash(t, m) { status(t, m); clearTimeout(msgT); msgT = setTimeout(idle, 2600); }
+    var stage = $(".hx-stage", hx), ov = $(".hx-ov", hx), cells = $(".hx-cells", hx), name = $(".hero-name", hx), card = null, frame = null;
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, sel = null, seen = true;
+    hxGrab = function () { card = $(".hx-card", hx); frame = $(".hx-frame", hx); };
+    hxGrab();
     function sz(w, h) { return Math.round(w) + " × " + Math.round(h) + " px"; }
-
-    /* geometry in the stage's own (unzoomed) pixels; offsets ignore the float and tilt transforms */
-    function zs() { return zoom ? zoom.s : 1; }
-    function local(e) { var r = stage.getBoundingClientRect(), s = zs(); return { x: (e.clientX - r.left) / s, y: (e.clientY - r.top) / s }; }
     function offRect(el) {
       var x = 0, y = 0, e = el;
       while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
       return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
     }
-    function W() { return stage.offsetWidth || 1; }
-    function Hh() { return stage.offsetHeight || 1; }
     function pos(el, r) { var st = el.style; st.left = r.x.toFixed(1) + "px"; st.top = r.y.toFixed(1) + "px"; st.width = r.w.toFixed(1) + "px"; st.height = r.h.toFixed(1) + "px"; }
-    function norm(a, b) {
-      var x = Math.max(0, Math.min(a.x, b.x)), y = Math.max(0, Math.min(a.y, b.y));
-      return { x: x, y: y, w: Math.min(W(), Math.max(a.x, b.x)) - x, h: Math.min(Hh(), Math.max(a.y, b.y)) - y };
-    }
 
-    /* boxes: user boxes are stored as fractions of the stage, the self-drawn one follows the portrait */
-    function boxEl(draft) {
-      var d = doc.createElement("div");
-      d.className = "hx-box" + (draft ? " is-draft" : "");
-      d.innerHTML = '<svg><rect class="hx-ants" x="0" y="0" width="100%" height="100%" rx="3"/></svg><span class="hx-tag"></span>';
-      ov.appendChild(d);
-      return d;
-    }
-    function rectOf(b) {
-      if (b.anchor) { var r = offRect(flt), m = 10; return { x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m }; }
-      return { x: b.fx * W(), y: b.fy * Hh(), w: b.fw * W(), h: b.fh * Hh() };
-    }
-    function place() { boxes.forEach(function (b) { pos(b.el, rectOf(b)); }); }
-    function drop(b) { if (b.el.parentNode) { b.el.parentNode.removeChild(b.el); } boxes = boxes.filter(function (o) { return o !== b; }); }
-    function addAuto(animate) {
-      if (!flt) { return; }
-      var b = { anchor: true, el: boxEl(false), label: HX.autoBox };
-      boxes.unshift(b);
-      pos(b.el, rectOf(b));
-      $(".hx-tag", b.el).textContent = HX.autoBox || "";
-      if (animate && !reduce) {
-        b.el.classList.add("is-drawing");
-        $("svg", b.el).insertAdjacentHTML("beforeend", '<rect class="hx-draw" x="0" y="0" width="100%" height="100%" rx="3" pathLength="100"/>');
-        setTimeout(function () {
-          b.el.classList.remove("is-drawing");
-          var d = $(".hx-draw", b.el);
-          if (d) { d.parentNode.removeChild(d); }
-          if (tool === "select" && !drag) { status(T.select && T.select.label, HX.tryIt); clearTimeout(msgT); }
-        }, 1900);
-      } else if (animate) { status(T.select && T.select.label, HX.tryIt); }
-    }
-
-    /* label picker under a new box; a box left without a label is removed */
-    function closePick(keep) {
-      if (!pick) { return; }
-      var pk = pick;
-      pick = null;
-      if (pk.el.parentNode) { pk.el.parentNode.removeChild(pk.el); }
-      if (!keep && !pk.box.label) { drop(pk.box); }
-    }
-    function openPick(b) {
-      closePick();
-      var el = doc.createElement("div"), r = rectOf(b);
-      el.className = "hx-pick";
-      el.setAttribute("role", "group");
-      el.setAttribute("aria-label", HX.labelPrompt || "");
-      el.innerHTML = (HX.labels || []).map(function (l) { return '<button type="button">' + esc(l) + "</button>"; }).join("");
-      stage.appendChild(el);
-      var pw = el.offsetWidth, ph = el.offsetHeight, top = r.y + r.h + 8;
-      if (top + ph > Hh()) { top = Math.max(0, r.y - ph - 30); }
-      el.style.left = Math.max(0, Math.min(W() - pw, r.x)).toFixed(1) + "px";
-      el.style.top = top.toFixed(1) + "px";
-      pick = { el: el, box: b };
-      el.addEventListener("click", function (e) {
-        var btn = e.target.closest("button");
-        if (!btn) { return; }
-        b.label = btn.textContent;
-        $(".hx-tag", b.el).textContent = b.label;
-        b.el.classList.remove("is-draft");
-        closePick(true);
-        flash(T.box.label, b.label + " · " + sz(rectOf(b).w, rectOf(b).h));
-      });
-      var f = $("button", el);
-      if (f) { f.focus({ preventScroll: true }); }
-      status(T.box && T.box.label, HX.labelPrompt);
-    }
-
-    /* select: hovering the name snaps a selection frame around it with its live size */
+    /* hovering the name snaps an annotation frame around it, with its tag and live size */
     function showSel() {
-      if (tool !== "select" || drag) { return; }
       var r = offRect(name);
       if (!sel) {
         sel = doc.createElement("div");
@@ -424,238 +321,16 @@
       }
       pos(sel, r);
       $(".hx-sz", sel).textContent = sz(r.w, r.h);
-      status(HX.nameTag, sz(r.w, r.h));
     }
-    function hideSel() { if (sel) { sel.parentNode.removeChild(sel); sel = null; idle(); } }
-
-    /* highlight: glowing strokes on a canvas that fade by themselves in about 2 seconds */
-    var ictx = ink.getContext && ink.getContext("2d"), strokes = [], iraf = 0, dpr = 1, LIFE = 2000;
-    function sizeInk() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      ink.width = Math.round(W() * dpr);
-      ink.height = Math.round(Hh() * dpr);
-    }
-    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#818cf8"; }
-    function drawInk() {
-      iraf = 0;
-      if (!ictx) { return; }
-      var now = performance.now(), c = accent();
-      ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ictx.clearRect(0, 0, W(), Hh());
-      ictx.lineCap = "round";
-      ictx.lineJoin = "round";
-      ictx.strokeStyle = c;
-      ictx.shadowColor = c;
-      strokes = strokes.filter(function (s) { return s.live || now - s.pts[s.pts.length - 1].t < LIFE; });
-      strokes.forEach(function (s) {
-        for (var i = 1; i < s.pts.length; i++) {
-          var a = s.pts[i - 1], b = s.pts[i], k = 1 - (now - b.t) / LIFE;
-          if (k <= 0) { continue; }
-          ictx.globalAlpha = Math.min(1, k * 1.4) * 0.85;
-          ictx.lineWidth = 12;
-          ictx.shadowBlur = 16;
-          ictx.beginPath(); ictx.moveTo(a.x, a.y); ictx.lineTo(b.x, b.y); ictx.stroke();
-        }
-      });
-      if (strokes.length) { iraf = requestAnimationFrame(drawInk); } else { ictx.clearRect(0, 0, W(), Hh()); }
-    }
-    function kickInk() { if (!iraf) { iraf = requestAnimationFrame(drawInk); } }
-
-    /* zoom: the stage scales into the dragged area, up to 3x; the toolbar, status bar and menu stay as they are */
-    function zoomTo(r) {
-      var w = W(), h = Hh(), s = Math.min(3, w / Math.max(r.w, 1), h / Math.max(r.h, 1));
-      if (s < 1.1) { return; }
-      var tx = Math.min(0, Math.max(w - s * w, w / 2 - s * (r.x + r.w / 2))), ty = Math.min(0, Math.max(h - s * h, h / 2 - s * (r.y + r.h / 2)));
-      clearTimeout(zoomT);
-      closePick();
-      hideSel();
-      zoom = { s: s };
-      hx.classList.add("is-zoomed");
-      stage.style.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + s.toFixed(3) + ")";
-      flash(T.zoom && T.zoom.label, Math.round(s * 10) / 10 + "x · " + HX.zoomed);
-    }
-    function unzoom() {
-      if (!zoom) { return; }
-      zoom = null;
-      stage.style.transform = "";
-      clearTimeout(zoomT);
-      zoomT = setTimeout(function () { if (!zoom) { hx.classList.remove("is-zoomed"); } }, reduce ? 0 : 650);
-      idle();
-    }
-
-    /* tools */
-    function setTool(t) {
-      if (!T[t] || t === "accent" || t === "reset") { return; }
-      endDrag(true);
-      closePick();
-      hideSel();
-      tool = t;
-      hx.setAttribute("data-tool", t);
-      tbtns.forEach(function (b) { if (b.hasAttribute("aria-pressed")) { b.setAttribute("aria-pressed", b.getAttribute("data-t") === t ? "true" : "false"); } });
-      done.hidden = fine || t === "select";
-      idle();
-    }
-    function setAccent(i) {
-      var a = AC[i];
-      if (!a) { return; }
-      acc = i;
-      sec.style.setProperty("--hac-d", a.dark);
-      sec.style.setProperty("--hac-l", a.light);
-      $$("[role=radio]", sw).forEach(function (r, k) { r.setAttribute("aria-checked", k === i ? "true" : "false"); r.tabIndex = k === i ? 0 : -1; });
-    }
-    function swatches(open, focus) {
-      if (!sw) { return; }
-      sw.hidden = !open;
-      accBtn.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open && focus) { $$("[role=radio]", sw)[acc].focus(); }
-    }
-    function reset() {
-      endDrag(true);
-      closePick();
-      hideSel();
-      boxes.slice().forEach(drop);
-      strokes = [];
-      kickInk();
-      unzoom();
-      swatches(false);
-      setAccent(0);
-      setTool("select");
-      addAuto(false);
-      flash(T.reset && T.reset.label, T.reset && T.reset.hint);
-    }
-
-    /* drawing on the stage; links, buttons and the label picker keep working with every tool */
-    function interactive(t) { return t.closest && t.closest("a,button,input,select,textarea,label,.hx-pick"); }
-    stage.addEventListener("pointerdown", function (e) {
-      if (e.button !== 0 || drag || interactive(e.target)) { return; }
-      var pt = local(e);
-      if (tool === "select" || (tool === "box" && boxes.length >= MAX)) {
-        if (tool === "box") { flash(T.box.label, HX.boxLimit); }
-        drag = { kind: "click", id: e.pointerId, cx: e.clientX, cy: e.clientY };
-        return;
-      }
-      e.preventDefault();
-      closePick();
-      try { stage.setPointerCapture(e.pointerId); } catch (er) {}
-      drag = { kind: tool, id: e.pointerId, p0: pt, cx: e.clientX, cy: e.clientY, moved: false };
-      if (tool === "highlight") { drag.s = { live: true, pts: [{ x: pt.x, y: pt.y, t: performance.now() }] }; strokes.push(drag.s); kickInk(); }
-      if (tool === "box") { drag.el = boxEl(true); pos(drag.el, { x: pt.x, y: pt.y, w: 0, h: 0 }); }
-      if (tool === "zoom") { drag.el = doc.createElement("div"); drag.el.className = "hx-zr"; ov.appendChild(drag.el); pos(drag.el, { x: pt.x, y: pt.y, w: 0, h: 0 }); }
-    });
-    stage.addEventListener("pointermove", function (e) {
-      if (!drag || e.pointerId !== drag.id) { return; }
-      if (Math.abs(e.clientX - drag.cx) + Math.abs(e.clientY - drag.cy) > 5) { drag.moved = true; }
-      if (drag.kind === "click") { return; }
-      var pt = local(e);
-      if (drag.kind === "highlight") { drag.s.pts.push({ x: pt.x, y: pt.y, t: performance.now() }); kickInk(); return; }
-      var r = norm(drag.p0, pt);
-      pos(drag.el, r);
-      if (drag.kind === "box") { $(".hx-tag", drag.el).textContent = sz(r.w, r.h); }
-      status(T[drag.kind].label, sz(r.w, r.h));
-    });
-    function endDrag(cancel, e) {
-      var d = drag;
-      if (!d) { return; }
-      drag = null;
-      try { stage.releasePointerCapture(d.id); } catch (er) {}
-      if (d.kind === "click") {
-        if (!cancel && !d.moved && zoom) { unzoom(); }
-        return;
-      }
-      if (d.kind === "highlight") { d.s.live = false; kickInk(); idle(); return; }
-      var r = e ? norm(d.p0, local(e)) : null;
-      if (d.el.parentNode) { d.el.parentNode.removeChild(d.el); }
-      if (cancel || !r || r.w < 12 || r.h < 12) {
-        if (!cancel && !d.moved && zoom) { unzoom(); } else { idle(); }
-        return;
-      }
-      if (d.kind === "zoom") { zoomTo(r); return; }
-      var b = { fx: r.x / W(), fy: r.y / Hh(), fw: r.w / W(), fh: r.h / Hh(), el: boxEl(true), label: null };
-      boxes.push(b);
-      pos(b.el, r);
-      $(".hx-tag", b.el).textContent = sz(r.w, r.h);
-      openPick(b);
-    }
-    stage.addEventListener("pointerup", function (e) { if (drag && e.pointerId === drag.id) { endDrag(false, e); } });
-    stage.addEventListener("pointercancel", function (e) { if (drag && e.pointerId === drag.id) { endDrag(true); } });
-    if (name) {
+    function hideSel() { if (sel) { sel.parentNode.removeChild(sel); sel = null; } }
+    if (name && HX.nameTag) {
       name.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { showSel(); } });
-      name.addEventListener("pointerleave", function () { hideSel(); });
+      name.addEventListener("pointerleave", hideSel);
     }
 
-    /* toolbar: one tab stop, arrow keys move between tools; on phones it opens from the Tools button */
-    tb.addEventListener("click", function (e) {
-      var b = e.target.closest("button");
-      if (!b) { return; }
-      if (b.getAttribute("role") === "radio") {
-        setAccent(+b.getAttribute("data-a"));
-        swatches(false);
-        accBtn.focus();
-        return;
-      }
-      var t = b.getAttribute("data-t");
-      tbtns.forEach(function (o) { o.tabIndex = o === b ? 0 : -1; });
-      if (t === "accent") { swatches(sw.hidden, true); return; }
-      swatches(false);
-      if (t === "reset") { reset(); } else { setTool(t); }
-    });
-    tb.addEventListener("keydown", function (e) {
-      var radios = $$("[role=radio]", sw), ri = radios.indexOf(doc.activeElement), list = tbtns, i = list.indexOf(doc.activeElement), d;
-      if (ri > -1) {
-        d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-        if (d) { e.preventDefault(); var k = (ri + d + radios.length) % radios.length; setAccent(k); radios[k].focus(); }
-        else if (e.key === "Escape") { e.stopPropagation(); swatches(false); accBtn.focus(); }
-        return;
-      }
-      if (i < 0) { return; }
-      d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      var to = d ? (i + d + list.length) % list.length : e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : -1;
-      if (to < 0) { return; }
-      e.preventDefault();
-      list.forEach(function (o, n) { o.tabIndex = n === to ? 0 : -1; });
-      list[to].focus();
-    });
-    function openTools(o) {
-      hx.classList.toggle("hx-open", o);
-      tgl.setAttribute("aria-expanded", o ? "true" : "false");
-      if (!o) { swatches(false); }
-    }
-    tgl.addEventListener("click", function () { openTools(!hx.classList.contains("hx-open")); });
-    done.addEventListener("click", function () { setTool("select"); openTools(false); tgl.focus({ preventScroll: true }); });
-    doc.addEventListener("pointerdown", function (e) {
-      if (sw && !sw.hidden && !e.target.closest(".hx-acw")) { swatches(false); }
-      if (hx.classList.contains("hx-open") && !e.target.closest(".hx-tb,.hx-tgl,.hx-done") && tool === "select") { openTools(false); }
-    });
-
-    /* shortcuts work only while the mouse or focus is in the hero, and never while typing */
-    hx.addEventListener("pointerenter", function () { inside = true; });
-    hx.addEventListener("pointerleave", function () { inside = false; });
-    doc.addEventListener("keydown", function (e) {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) { return; }
-      var t = e.target, focusIn = hx.contains(doc.activeElement);
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) { return; }
-      if (t && t.closest && t.closest("dialog")) { return; }
-      if (e.key === "Escape") {
-        if (!inside && !focusIn && !zoom && !pick) { return; }
-        if (sw && !sw.hidden) { swatches(false); return; }
-        if (drag) { endDrag(true); return; }
-        if (pick) { var pb = pick.box; closePick(); if (!pb.label) { idle(); } return; }
-        if (zoom) { unzoom(); return; }
-        if (tool !== "select") { setTool("select"); }
-        return;
-      }
-      if (!inside && !focusIn) { return; }
-      var k = e.key.length === 1 ? e.key.toUpperCase() : "";
-      (HX.tools || []).forEach(function (o) {
-        if (o.key && o.key === k) {
-          e.preventDefault();
-          if (o.id === "reset") { reset(); } else { setTool(o.id); }
-        }
-      });
-    });
-
-    /* the grid lights up near the cursor and fades; the portrait card tilts toward the mouse */
+    /* the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
     var cctx = cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
+    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#818cf8"; }
     function sizeCells() {
       cdpr = Math.min(2, window.devicePixelRatio || 1);
       cells.width = Math.round(hx.offsetWidth * cdpr);
@@ -697,6 +372,7 @@
     var rx = 0, ry = 0, trx = 0, try2 = 0, traf = 0;
     function tilt() {
       traf = 0;
+      if (!card) { return; }
       rx += (trx - rx) * 0.1;
       ry += (try2 - ry) * 0.1;
       card.style.setProperty("--rx", rx.toFixed(2) + "deg");
@@ -731,7 +407,7 @@
     }
     function typing() { if (typeEl && !reduce && roles.length > 1 && !tt) { tt = setTimeout(typeStep, 900); } }
 
-    /* animation stops off screen and in hidden tabs */
+    /* animation stops off screen and in hidden tabs (the card pauses itself) */
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
         seen = en[0].isIntersecting;
@@ -748,28 +424,9 @@
     }
     doc.addEventListener("visibilitychange", function () { if (!doc.hidden) { typing(); } });
 
-    function layout() {
-      sizeInk();
-      if (cctx) { sizeCells(); }
-      place();
-      if (sel) { showSel(); }
-      closePick();
-      if (zoom) { zoom = null; stage.style.transform = ""; hx.classList.remove("is-zoomed"); idle(); }
-    }
-    if ("ResizeObserver" in window) {
-      var lw = 0, lh = 0;
-      new ResizeObserver(function () {
-        var w = hx.offsetWidth, h = hx.offsetHeight;
-        if (w === lw) { if (Math.abs(h - lh) > 1) { lh = h; sizeInk(); if (cctx) { sizeCells(); } } place(); return; }
-        lw = w; lh = h;
-        layout();
-      }).observe(hx);
-    } else {
-      window.addEventListener("resize", layout);
-    }
+    function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
+    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
     layout();
-    setAccent(0);
-    addAuto(true);
     typing();
   }
   function clientsH() {
@@ -821,7 +478,6 @@
     return {
       label: x.label || x.title,
       word: String(x.word || (x.type || x.title || "").split(" ")[0]).toUpperCase(),
-      tint: x.tint || "",
       shots: [0, 1, 2].map(function (k) {
         var c = cl[k];
         return { crop: crops[k], name: c && c.name ? c.name : (SC.closeup || "Close-up") + " " + (k + 1), line: (c && lineFrom(x, c.from)) || st[k] || x.summary || "" };
@@ -869,7 +525,7 @@
       }).join("") + "</div>" +
       '<div class="sc-btns"><a class="btn btn--pri sc-go" href="work.html#' + esc(list[start].f.id) + "/" + esc(list[start].x.id) + '">' + esc(SC.view) + ARROW + "</a>" +
       (location.protocol === "file:" ? "" : '<button class="btn sc-copy" type="button"><span class="sc-ci">' + icon(IC.link) + "</span><span>" + esc(SC.copy) + "</span></button>") + "</div></div>";
-    return '<div class="sc" id="sc" style="--tint:' + esc(info[start].tint || "var(--ac)") + '"><p class="sr" id="sclive" aria-live="polite"></p>' + left + mid + right + "</div>";
+    return '<div class="sc" id="sc"><p class="sr" id="sclive" aria-live="polite"></p>' + left + mid + right + "</div>";
   }
   var toastEl = null, toastT = 0;
   function toast(msg) {
@@ -896,7 +552,6 @@
       stacks.forEach(function (st) { [].forEach.call(st.children, function (l, k) { l.classList.toggle("on", k === i); }); });
       words.forEach(function (w, k) { w.className = k === i ? "on" : ""; });
       plates.forEach(function (pl, k) { pl.hidden = k !== i; });
-      sc.style.setProperty("--tint", info[i].tint || "var(--ac)");
       go.setAttribute("href", url(i));
       pbtn.setAttribute("aria-label", (SC.openGallery || "") + ": " + list[i].x.title);
     }
@@ -1106,7 +761,6 @@
       opener = from || doc.activeElement;
       gp = cur;
       var x = list[gp].x, s = slides();
-      gal.style.setProperty("--tint", info[gp].tint || "var(--ac)");
       $(".gal-k", gal).textContent = x.type + " · " + (SC.illustrative || "");
       $(".gal-t", gal).textContent = x.title;
       $(".gal-ds", gal).innerHTML = s.map(function (q, j) { return '<button class="gal-d" type="button" data-j="' + j + '" aria-label="' + esc(q.name) + '"></button>'; }).join("");
@@ -1148,8 +802,8 @@
     });
   }
 
-  /* About: the 3D ID card on a lanyard. js/lanyard.js and the card photo load only when About is close to the screen and
-     the card drops in when the section is visible. With reduced motion, data saver, no WebGL or any error, About shows its text alone. */
+  /* Hero: the 3D ID card on a lanyard. js/lanyard.js and the card photo start loading straight away and the card drops in when the
+     hero is on screen. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
   function lanyardOK() {
     function glOK() {
       try {
@@ -1181,13 +835,17 @@
     function photo() {
       return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = window.LANYARD_PHOTO; });
     }
+    /* the card cannot run: the framed portrait takes its place, so there is still exactly one photo */
     function fallback() {
+      if (dead) { return; }
       dead = true;
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
-      st.classList.remove("is-3d", "ly--on");
-      if (st.parentNode) { st.parentNode.classList.add("about--lyoff"); }
-      box.removeAttribute("role");
-      box.removeAttribute("aria-label");
+      var fig = st.parentNode;
+      if (!fig) { return; }
+      fig.classList.remove("hx-fig--ly");
+      st.insertAdjacentHTML("afterend", p.photo ? portraitH() : "");
+      fig.removeChild(st);
+      hxGrab();
     }
     function go() {
       load().then(function () {
@@ -1212,19 +870,17 @@
       }).catch(fallback);
     }
     btn.addEventListener("click", function () { if (ctl) { ctl.flip(); } });
-    var near = new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting) { near.disconnect(); load().catch(function () {}); }
-    }, { rootMargin: "600px 0px" });
+    load().catch(function () {});
     var seen = new IntersectionObserver(function (en) {
       if (en[0].isIntersecting) { seen.disconnect(); go(); }
-    }, { threshold: 0.3 });
-    near.observe(st);
+    }, { threshold: 0.2 });
     seen.observe(st);
   }
 
   if (page === "home") {
     put("hero", heroH() + clientsH());
     heroCanvas();
+    lanyard();
 
     var allP = [];
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
@@ -1240,18 +896,12 @@
       showcase(allP, scStart);
     }
 
-    var A = C.about, LY = p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
-    var aboutTxt = '<div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" + A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+    var A = C.about;
+    /* About is text only: the photo is on the ID card in the hero */
+    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" +
+      A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
       (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div>";
-    if (LY) {
-      /* heading, card, text: the card takes the left column on desktop. The portrait itself is in the hero, so nothing stands in for the card while it loads */
-      put("about", wrap('<div class="about about--ly">' + secHead(A.eyebrow, A.heading) +
-        '<div class="ly reveal" id="ly"><div class="ly-view"><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' + esc(LY.hint) +
-        '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LY.flipLabel) + "</button></div></div>" + aboutTxt + "</div>"), "sec");
-    } else {
-      put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo">' + aboutTxt + "</div>"), "sec");
-    }
+      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
   }
 
   if (page === "home") {
@@ -1262,7 +912,6 @@
       return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p></li>";
     }).join("") + '</ul><span class="bento-fx" aria-hidden="true"></span></div>'), "sec");
     bento();
-    lanyard();
     put("process", wrap(secHead(P.eyebrow, P.heading) + '<ol class="steps reveal">' + P.steps.map(function (s, n) {
       return '<li class="step"><span class="k">' + pad2(n + 1) + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
     }).join("") + "</ol>"), "sec");
@@ -1428,18 +1077,10 @@
   $("#footer").innerHTML = '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
   $(".totop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); $("#logo").focus({ preventScroll: true }); });
 
-  /* ---------- theme ---------- */
-  var tb = $("#theme"), tcm = $('meta[name="theme-color"]');
-  function setTheme(t) {
-    root.setAttribute("data-theme", t);
-    tb.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
-    if (tcm) { tcm.setAttribute("content", t === "dark" ? "#07080a" : "#f3f1ea"); }
-    try { localStorage.setItem("theme", t); } catch (e) {}
-  }
-  var saved = null;
-  try { saved = localStorage.getItem("theme"); } catch (e) {}
-  setTheme(saved === "light" ? "light" : "dark");
-  tb.addEventListener("click", function () { setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
+  /* ---------- theme: dark only for now. The light colours stay in css/style.css; to bring the toggle back, restore the
+     button in the page headers and a setTheme function here. A choice saved by the old toggle is cleared. ---------- */
+  root.setAttribute("data-theme", "dark");
+  try { localStorage.removeItem("theme"); } catch (e) {}
 
   /* ---------- mobile menu ---------- */
   var bg = $("#burger"), menu = $("#menu");

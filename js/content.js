@@ -11,11 +11,12 @@ window.PORTFOLIO = {
     tagline: "Accurate, consistent data work across video, audio, text and images, delivered to guideline and on deadline.",
     location: "Dhaka, Bangladesh",
     /* Portrait: to change it, replace assets/profile-480, -800 and -1024 (.jpg and .webp) with new files of the same names. Set photo to null to hide it everywhere.
-       It is the main figure of the hero. About shows it only on the 3D ID card below, and Contact has no portrait. */
+       It appears once on the site: on the 3D ID card in the hero, or in a framed card when the 3D card cannot run. About and Contact have no portrait. */
     photo: { base: "assets/profile", sizes: [480, 800, 1024], alt: "Black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie", position: "50% 16%" },
-    /* About section: a 3D ID card on a lanyard (js/lanyard.js), drawn from the text below once the fonts load.
-       With reduced motion, data saver, no WebGL or any error, About shows its text alone (the portrait is already in the hero). Set enabled to false to turn the card off.
-       The card photo is assets/lanyard-photo.js (assets/profile-800.jpg as a data URL); replace it when the portrait changes. */
+    /* Hero: a 3D ID card on a lanyard (js/lanyard.js), drawn from the text below once the fonts load. Visitors can drag it or flip it.
+       With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. Set enabled to false to always show the framed portrait.
+       The card photo is assets/lanyard-photo.js (assets/profile-800.jpg as a data URL); replace it when the portrait changes.
+       If you change size or strapLength, also change the dashed placeholder (.ly-ph) in css/style.css to match. */
     lanyard: {
       enabled: true,
       alt: "3D ID card on a lanyard. Front: black-and-white portrait of Md. Sanjid Jaman Himel in a dark suit and tie, with the name Md. Sanjid Jaman Himel and the title Data Annotation Analyst. Back: Sanjid., sanjidjamanhimel@gmail.com and linkedin.com/in/sanjidjamanhimel.",
@@ -24,7 +25,7 @@ window.PORTFOLIO = {
       front: { name: "Md. Sanjid Jaman Himel", title: "Data Annotation Analyst" },
       back: { wordmark: "Sanjid.", rows: [{ k: "Email", v: "sanjidjamanhimel@gmail.com" }, { k: "LinkedIn", v: "linkedin.com/in/sanjidjamanhimel" }] },
       band: { text: "Sanjid.", colors: ["#6366f1", "#22d3ee"] },
-      settings: { orientation: "portrait", cardColor: "#0b0d1c", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.62, strapLength: 0.4, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
+      settings: { orientation: "portrait", cardColor: "#0b0d1c", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.7, strapLength: 0.25, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
     }
   },
   orgs: {
@@ -53,36 +54,11 @@ window.PORTFOLIO = {
     { label: "Certifications", href: "certifications.html" },
     { label: "Contact me", href: "#contact", accent: true }
   ],
-  /* Home hero: an "annotation canvas". The portrait card is the main figure; visitors can try the tools. Nothing they draw is saved or sent anywhere.
-     Tools: "key" is the keyboard shortcut (it works while the mouse or focus is in the hero). Accents recolour the hero only: "dark" and "light" are the colours per theme.
-     Facts: value "projects" counts every project in work.categories automatically. */
+  /* Home hero: the text is in profile above; the ID card is profile.lanyard. hello is the label over the framed portrait (when it stands in for the card),
+     nameTag the tag on the frame that appears when the mouse is over the name. Facts: value "projects" counts every project in work.categories automatically. */
   hero: {
     hello: "Hi, I'm Sanjid",
-    autoBox: "Person ✓",
     nameTag: "Name",
-    tryIt: "Try it: pick Box and label something",
-    toolbar: "Annotation tools",
-    toolsButton: "Tools",
-    done: "Done",
-    tools: [
-      { id: "select", label: "Select", key: "V", hint: "Hover my name to select it" },
-      { id: "box", label: "Box", key: "B", hint: "Drag to draw a box, then pick a label" },
-      { id: "highlight", label: "Highlight", key: "H", hint: "Paint a stroke; it fades by itself" },
-      { id: "zoom", label: "Zoom", key: "Z", hint: "Drag an area to zoom in, up to 3x" },
-      { id: "accent", label: "Accent colour" },
-      { id: "reset", label: "Reset", key: "R", hint: "Cleared and back to the start" }
-    ],
-    labels: ["Person", "Text", "Logo", "Other"],
-    labelPrompt: "Pick a label for this box",
-    boxLimit: "8 boxes is the most. Press Reset to start again",
-    zoomed: "Zoomed in. Click or press Esc to return",
-    accents: [
-      { name: "Indigo", dark: "#818cf8", light: "#4f46e5" },
-      { name: "Cyan", dark: "#22d3ee", light: "#0e7490" },
-      { name: "Violet", dark: "#a78bfa", light: "#6d28d9" },
-      { name: "Sky", dark: "#38bdf8", light: "#0369a1" },
-      { name: "Teal", dark: "#2dd4bf", light: "#0f766e" }
-    ],
     facts: [
       { value: "projects", label: "annotation projects" },
       { value: "4", label: "data types: video, audio, text, images" },
@@ -116,15 +92,15 @@ window.PORTFOLIO = {
     eyebrow: "02 · Selected work",
     intro: "Choose a project to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
-    /* The home page shows the projects as a showcase. Per project (all optional): label (selector button), word (the large faded word),
-       tint (background wash colour) and closeups: three close-ups of the visual, each with a caption taken from the project's
+    /* The home page shows the projects as a showcase, all in the site's accent colour. Per project (all optional): label (selector button), word (the large faded word),
+       and closeups: three close-ups of the visual, each with a caption taken from the project's
        "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole edges list). */
     showcase: {
       selector: "Choose a project",
       results: "Results",
       role: "Role",
       period: "Period",
-      view: "View case study",
+      view: "View details",
       copy: "Copy project link",
       copied: "Link copied",
       copiedShort: "Copied",
@@ -140,7 +116,7 @@ window.PORTFOLIO = {
         id: "annotation", label: "Data Annotation", tagline: "Video, audio and text data, annotated and quality-checked against the guidelines.",
         items: [
           { visual: "video", id: "dashcam", title: "Dashcam Video Event Tagging", org: "Rooya Bangladesh", period: "Sep 2026 – Present", type: "Video annotation",
-            label: "Dashcam video", word: "VIDEO", tint: "#22d3ee",
+            label: "Dashcam video", word: "VIDEO",
             closeups: [{ name: "road view", from: "steps.1" }, { name: "driver cam", from: "steps.3" }, { name: "event timeline", from: "steps.2" }],
             role: "Data Annotation Analyst", engagement: "Full-time", badge: "Current · Full-time",
             summary: "My current full-time role: annotating dashcam footage of moving vehicles within an AI Operations team.",
@@ -156,7 +132,7 @@ window.PORTFOLIO = {
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
             tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
           { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Jun 2026", type: "Audio annotation",
-            label: "Bengali transcription", word: "SPEECH", tint: "#6366f1",
+            label: "Bengali transcription", word: "SPEECH",
             closeups: [{ name: "speaker labels", from: "steps.1" }, { name: "overlapping speech", from: "edges.1" }, { name: "noise tag", from: "edges.2" }],
             role: "AI Data Annotator (Speech & Audio)", engagement: "Contract · Remote",
             summary: "Contract transcription of high-volume Bengali audio for AI training data.",
@@ -173,7 +149,7 @@ window.PORTFOLIO = {
             metrics: [{ v: "4,000+", l: "segments" }, { v: "100%", l: "accuracy" }, { v: "98–100%", l: "formatting compliance" }, { v: "180", l: "evaluation tasks" }],
             tags: ["Transcription", "Bengali", "Speaker labeling", "Timestamps", "Edge cases"] },
           { visual: "context", id: "toxicity", title: "Toxicity & Hate Speech Evaluation", org: "Innodata", period: "Dec 2025 – Jan 2026", type: "Content moderation",
-            label: "Toxicity review", word: "CONTEXT", tint: "#fb7185",
+            label: "Toxicity review", word: "CONTEXT",
             closeups: [{ name: "everyday talk", from: "steps.0" }, { name: "said in anger", from: "steps.1" }, { name: "final labels", from: "steps.2" }],
             role: "Content Specialist", engagement: "Part-time · Remote",
             summary: "Reviewed high-volume Bengali text for toxicity and risk, reading every item in its cultural context.",
@@ -189,7 +165,7 @@ window.PORTFOLIO = {
             metrics: [{ v: "3,700+", l: "items reviewed" }, { v: "Near-complete", l: "accuracy on SoT guidelines" }],
             tags: ["Toxicity review", "Hate speech", "Cultural context", "PII identification", "Self-QA"] },
           { visual: "voice", id: "voiceover", title: "Bengali Voiceover Evaluation", org: "Innodata", period: "Jan 2026", type: "Audio quality evaluation",
-            label: "Voiceover evaluation", word: "VOICE", tint: "#a78bfa",
+            label: "Voiceover evaluation", word: "VOICE",
             closeups: [{ name: "criteria list", from: "edges" }, { name: "one criterion", from: "edges.0" }, { name: "guideline adherence", from: "steps.3" }],
             role: "Voiceover Evaluator", engagement: "Part-time · Remote",
             summary: "Evaluated Bengali voiceovers against reference materials on the Data Compute platform.",
@@ -205,7 +181,7 @@ window.PORTFOLIO = {
             metrics: [{ v: "100+", l: "recordings" }, { v: "100%", l: "guideline adherence" }],
             tags: ["Audio QA", "SoT guidelines", "Data Compute", "Reference-based evaluation"] },
           { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026 – Present", type: "Audio annotation",
-            label: "Noise tagging", word: "SOUND", tint: "#38bdf8",
+            label: "Noise tagging", word: "SOUND",
             closeups: [{ name: "speech", from: "steps.0" }, { name: "noise", from: "steps.1" }, { name: "transcript lines", from: "steps.2" }],
             role: "Audio Annotator", engagement: "Part-time · Remote",
             summary: "Ongoing part-time audio annotation for AI training data: speech tagging, noise tagging and transcription.",
@@ -219,7 +195,7 @@ window.PORTFOLIO = {
             metrics: [{ v: "Ongoing", l: "since Jul 2026" }],
             tags: ["Speech tagging", "Noise tagging", "Transcription"] },
           { visual: "dataset", id: "image-datasets", title: "Image Dataset Preparation", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", type: "Computer vision data",
-            label: "Image datasets", word: "IMAGES", tint: "#2dd4bf",
+            label: "Image datasets", word: "IMAGES",
             closeups: [{ name: "composite tiles", from: "steps.0" }, { name: "masked areas", from: "steps.2" }, { name: "weekly output", from: "steps.1" }],
             role: "Research Intern", engagement: "Internship · Remote",
             summary: "Python tooling to prepare and protect image datasets for research.",
