@@ -274,8 +274,7 @@
       '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>";
   }
   function heroH() {
-    var roles = p.roles || [], nProj = 0;
-    cats.forEach(function (f) { nProj += f.items.length; });
+    var roles = p.roles || [];
     var mainCtas = C.ctas.filter(function (c) { return c.primary || c.accent; });
     var linkCtas = C.ctas.filter(function (c) { return !(c.primary || c.accent); });
     var main = '<div class="hx-main"><p class="hero-k k">' + esc(p.location) + '</p><h1 class="hero-name">' + esc(p.name) + "</h1>" +
@@ -288,10 +287,7 @@
     /* the card's place: a dashed outline the size of the card holds it until the card drops in */
     var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
-    var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + '<ul class="hx-facts">' + (HX.facts || []).map(function (f) {
-      var v = f.value === "projects" ? String(nProj) : String(f.value);
-      return '<li><b data-v="' + esc(v) + '">' + esc(v) + "</b><span>" + esc(f.label) + "</span></li>";
-    }).join("") + "</ul></div>";
+    var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
     return '<div class="hx" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
       '<div class="hx-ov" aria-hidden="true"></div></div></div></div>';
   }
@@ -414,13 +410,6 @@
         hx.classList.toggle("is-idle", !seen);
         if (seen) { typing(); }
       }).observe(hx);
-      var facts = $(".hx-facts", hx);
-      if (facts) {
-        var fo = new IntersectionObserver(function (en) {
-          if (en[0].isIntersecting) { fo.disconnect(); $$("b[data-v]", facts).forEach(countUp); }
-        }, { threshold: 0.4 });
-        fo.observe(facts);
-      }
     }
     doc.addEventListener("visibilitychange", function () { if (!doc.hidden) { typing(); } });
 
@@ -429,13 +418,95 @@
     layout();
     typing();
   }
+  /* "Worked with": the logos scroll slowly in a loop (paused on hover, on focus and while a menu is open; still with reduced motion).
+     Each logo leads to the work done there: one project opens its case study, several projects open a small menu,
+     no project but a role opens that role on the Experience page. The destinations are worked out from work.categories and experience.items. */
+  function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function clientWork(name) {
+    var ps = [], roles = ((C.experience || {}).items || []).filter(function (r) { return r.org === name; });
+    cats.forEach(function (f) { f.items.forEach(function (x) { if (x.org === name) { ps.push({ f: f, x: x }); } }); });
+    return { ps: ps, roles: roles };
+  }
   function clientsH() {
     var c = C.clients;
     if (!c) { return ""; }
-    return wrap('<div class="clients reveal"><span class="k">' + esc(c.heading) + '</span><ul class="logos">' + c.items.map(function (x) {
-      var o = org(x), mark = o.logo ? '<img src="' + esc(o.logo) + '" alt="" loading="lazy" decoding="async">' : '<span class="mono-mark">' + esc(o.mono || x.charAt(0)) + "</span>";
-      return '<li><span class="cl-logo' + (o.wide ? " wide" : "") + '" aria-hidden="true">' + mark + '</span><span class="k">' + esc(orgShort(x)) + "</span></li>";
-    }).join("") + "</ul></div>");
+    function item(x, i, clone) {
+      var o = org(x), w = clientWork(x), mark = o.logo ? '<img src="' + esc(o.logo) + '" alt="" loading="lazy" decoding="async">' : '<span class="mono-mark">' + esc(o.mono || x.charAt(0)) + "</span>";
+      var inner = '<span class="cl-logo' + (o.wide ? " wide" : "") + '" aria-hidden="true">' + mark + '</span><span class="k">' + esc(orgShort(x)) + "</span>", to, lbl, tag;
+      var ti = clone ? ' tabindex="-1"' : "";
+      if (w.ps.length === 1) {
+        to = w.ps[0].x.label || w.ps[0].x.title;
+        tag = '<a class="cl" href="work.html#' + esc(w.ps[0].f.id) + "/" + esc(w.ps[0].x.id) + '"' + ti + ' aria-label="' + esc(x + ": " + w.ps[0].x.title) + '">';
+        return "<li>" + tag + inner + '<span class="cl-to">' + esc(to) + ' <i aria-hidden="true">→</i></span></a></li>';
+      }
+      if (w.ps.length > 1) {
+        lbl = fill(c.projects, { n: w.ps.length });
+        return '<li><button class="cl" type="button" data-o="' + i + '" aria-expanded="false" aria-controls="clpop"' + ti + ' aria-label="' + esc(x + ": " + lbl) + '">' + inner +
+          '<span class="cl-to">' + esc(lbl) + ' <i aria-hidden="true">▾</i></span></button></li>';
+      }
+      if (w.roles.length) {
+        return '<li><a class="cl" href="experience.html#x-' + esc(slug(x)) + '"' + ti + ' aria-label="' + esc(x + ": " + c.experience) + '">' + inner +
+          '<span class="cl-to">' + esc(c.experience) + ' <i aria-hidden="true">→</i></span></a></li>';
+      }
+      return '<li><span class="cl cl--na">' + inner + "</span></li>";
+    }
+    var list = function (clone) { return '<ul class="logos"' + (clone ? ' aria-hidden="true"' : "") + ">" + c.items.map(function (x, i) { return item(x, i, clone); }).join("") + "</ul>"; };
+    return wrap('<div class="clients reveal" id="clients"><div class="cl-head"><span class="k">' + esc(c.heading) + "</span>" + (c.hint ? '<p class="cl-hint">' + esc(c.hint) + "</p>" : "") + "</div>" +
+      '<div class="cl-mq"><div class="cl-run">' + list(false) + list(true) + '</div></div><div class="cl-pop" id="clpop" role="group" hidden></div></div>');
+  }
+  function clients() {
+    var box = $("#clients"), c = C.clients;
+    if (!box) { return; }
+    var mq = $(".cl-mq", box), pop = $(".cl-pop", box), open = null;
+    /* off screen the loop stops */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) { box.classList.toggle("is-off", !en[0].isIntersecting); }).observe(box);
+    }
+    /* keyboard: while focus is in the strip it stands still at its start, so the focused logo is always in view */
+    box.addEventListener("focusin", function (e) {
+      var kbd = true;
+      try { kbd = e.target.matches(":focus-visible"); } catch (er) {}
+      if (kbd && mq.contains(e.target)) { box.classList.add("is-kbd"); }
+    });
+    box.addEventListener("focusout", function (e) {
+      if (!e.relatedTarget || !box.contains(e.relatedTarget)) { box.classList.remove("is-kbd"); mq.scrollLeft = 0; }
+    });
+    function close(focus) {
+      if (!open) { return; }
+      var b = open;
+      open = null;
+      pop.hidden = true;
+      box.classList.remove("is-paused");
+      $$('.cl[aria-expanded="true"]', box).forEach(function (o) { o.setAttribute("aria-expanded", "false"); });
+      if (focus) { (b.tabIndex < 0 ? $('.cl[data-o="' + b.getAttribute("data-o") + '"]', box) : b).focus({ preventScroll: true }); }
+    }
+    function show(b) {
+      var name = c.items[+b.getAttribute("data-o")], w = clientWork(name);
+      open = b;
+      box.classList.add("is-paused");
+      b.setAttribute("aria-expanded", "true");
+      pop.setAttribute("aria-label", fill(c.menu, { org: name }));
+      pop.innerHTML = '<p class="k">' + esc(fill(c.menu, { org: orgShort(name) })) + "</p>" + w.ps.map(function (e) {
+        return '<a href="work.html#' + esc(e.f.id) + "/" + esc(e.x.id) + '"><b>' + esc(e.x.title) + "</b><span>" + esc([e.x.type, e.x.period].filter(Boolean).join(" · ")) + '</span><i aria-hidden="true">→</i></a>';
+      }).join("");
+      pop.hidden = false;
+      var br = b.getBoundingClientRect(), cr = box.getBoundingClientRect(), pw = pop.offsetWidth;
+      pop.style.left = Math.max(0, Math.min(cr.width - pw, br.left - cr.left + br.width / 2 - pw / 2)).toFixed(1) + "px";
+      pop.style.top = (br.bottom - cr.top + 10).toFixed(1) + "px";
+      var f = $("a", pop);
+      if (f && b.tabIndex >= 0) { f.focus({ preventScroll: true }); }
+    }
+    box.addEventListener("click", function (e) {
+      var b = e.target.closest("button.cl");
+      if (!b) { return; }
+      if (open === b) { close(true); return; }
+      close(false);
+      show(b);
+    });
+    doc.addEventListener("pointerdown", function (e) { if (open && !e.target.closest(".cl-pop,button.cl")) { close(false); } });
+    doc.addEventListener("keydown", function (e) { if (open && e.key === "Escape") { close(true); } });
+    pop.addEventListener("focusout", function (e) { if (open && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== open) { close(false); } });
+    window.addEventListener("resize", function () { close(false); });
   }
   function countUp(el) {
     var raw = el.getAttribute("data-v"), m = /^(\D*)([\d,]+)(\D*)$/.exec(raw || "");
@@ -802,6 +873,21 @@
     });
   }
 
+  /* scripts loaded on demand (each once, shared by the ID card and the AI data factory), the site's fonts and waiting for them */
+  var needs = {};
+  function need(src) {
+    return needs[src] || (needs[src] = new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }));
+  }
+  function siteFonts() {
+    var cs = window.getComputedStyle(root);
+    return { serif: cs.getPropertyValue("--serif").trim(), sans: cs.getPropertyValue("--sans").trim(), mono: cs.getPropertyValue("--mono").trim() };
+  }
+  function fontsReady(list) {
+    if (!doc.fonts || !doc.fonts.load) { return Promise.resolve(); }
+    var all = Promise.all(list.map(function (f) { return doc.fonts.load(f); })).then(function () { return doc.fonts.ready; });
+    return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {});
+  }
+
   /* Hero: the 3D ID card on a lanyard. js/lanyard.js and the card photo start loading straight away and the card drops in when the
      hero is on screen. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
   function lanyardOK() {
@@ -820,18 +906,11 @@
     if (!st || !LY) { return; }
     var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
     st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
-    var cs = window.getComputedStyle(root), F = { serif: cs.getPropertyValue("--serif").trim(), sans: cs.getPropertyValue("--sans").trim(), mono: cs.getPropertyValue("--mono").trim() };
-    function script(src) {
-      return new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = no; doc.head.appendChild(s); });
-    }
+    var F = siteFonts();
     function load() {
-      return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : script("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : script("assets/lanyard-photo.js")]));
+      return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js")]));
     }
-    function fonts() {
-      if (!doc.fonts || !doc.fonts.load) { return Promise.resolve(); }
-      var all = Promise.all([doc.fonts.load("400 88px " + F.serif), doc.fonts.load("500 38px " + F.sans), doc.fonts.load("600 56px " + F.sans), doc.fonts.load("500 40px " + F.mono)]).then(function () { return doc.fonts.ready; });
-      return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {});
-    }
+    function fonts() { return fontsReady(["400 88px " + F.serif, "500 38px " + F.sans, "600 56px " + F.sans, "500 40px " + F.mono]); }
     function photo() {
       return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = window.LANYARD_PHOTO; });
     }
@@ -877,9 +956,232 @@
     seen.observe(st);
   }
 
+  /* ---------- AI data factory (home, after Results) ----------
+     The same raw files go through the same machine with good or with bad labels. The cards are the projects in work that have a
+     "factory" entry, the check lights are process.steps and the plate shows hero.facts, so the section follows content.js.
+     The 3D scene (js/factory.js, on the three.js copy in js/lanyard.js) loads when the section comes near. With reduced motion,
+     data saver, no WebGL or any error, a still drawing of the five stations stays, with the same switch and results panel. */
+  var DF_ICON = { road: "video", overlap: "audio", wave: "audio", noise: "audio", chat: "text", face: "image" };
+  function factoryCards() {
+    var out = [];
+    cats.forEach(function (f) {
+      f.items.forEach(function (x) {
+        var y = x.factory;
+        if (y && y.art) { out.push({ id: x.id, title: x.title, label: x.label || x.title, href: "work.html#" + f.id + "/" + x.id, art: y.art, good: y.good, bad: y.bad, right: y.right, wrong: y.wrong }); }
+      });
+    });
+    return out.slice(0, 12); /* the belt holds at most 12 cards */
+  }
+  function dfSvg(L, X, steps) {
+    var S = X.scene || {}, cx = [110, 300, 500, 700, 890], o = "", i;
+    function both(g, b) { return '<g class="df-g">' + g + '</g><g class="df-b">' + b + "</g>"; }
+    function tk(x, y, s) { return '<path class="df-tk" d="M' + n1(x - s * 0.42) + " " + n1(y) + "l" + n1(s * 0.3) + " " + n1(s * 0.3) + "l" + n1(s * 0.57) + " " + n1(-s * 0.64) + '"/>'; }
+    function xx(x, y, s) { var h = s * 0.34; return '<path class="df-xx" d="M' + n1(x - h) + " " + n1(y - h) + "l" + n1(2 * h) + " " + n1(2 * h) + "M" + n1(x + h) + " " + n1(y - h) + "l" + n1(-2 * h) + " " + n1(2 * h) + '"/>'; }
+    o += '<rect class="df-pl" x="16" y="314" width="968" height="70" rx="18"/><rect class="df-pl2" x="24" y="314" width="952" height="8" rx="4"/>';
+    /* the train-test zone under stations 3 and 4 */
+    o += '<rect class="df-zone" x="404" y="30" width="392" height="300" rx="18"/>' + txt("df-zt", 420, 52, esc(String(S.zone || "").toUpperCase()));
+    /* 1 raw data */
+    o += '<path class="df-dark" d="M70 96L82 74H138L150 96Z"/><rect class="df-gr" x="40" y="96" width="140" height="190" rx="10"/><rect class="df-scr" x="52" y="110" width="116" height="150" rx="6"/>';
+    for (i = 0; i < 4; i++) { o += rect("df-r1", 60, 120 + i * 34, 100, 26, 5) + rect("df-nolab", 108, 126 + i * 34, 44, 14, 7); }
+    /* 2 annotation and QA */
+    o += rect("df-gr", 240, 88, 12, 124, 3) + rect("df-gr", 348, 88, 12, 124, 3) + rect("df-gr", 230, 80, 140, 16, 5) + rect("df-dark", 286, 96, 28, 26, 5) +
+      '<path class="df-beam" d="M300 122V262"/>' + rect("df-ivory", 230, 208, 140, 78, 10);
+    var dots = "", off = "";
+    for (i = 0; i < steps; i++) { var lx = steps === 1 ? 300 : 248 + i * 104 / (steps - 1); dots += '<circle class="df-led" cx="' + n1(lx) + '" cy="230" r="6"/>'; off += '<circle class="df-led0" cx="' + n1(lx) + '" cy="230" r="6"/>'; }
+    o += both(dots + rect("df-badge", 236, 36, 128, 32, 16) + tk(258, 52, 18) + txt("df-bt", 312, 57, esc(String((S.badge || {}).good || "").toUpperCase()), true),
+      off + '<rect class="df-badge0" x="237" y="37" width="126" height="30" rx="15"/>' + xx(258, 52, 16) + txt("df-bt0", 312, 57, esc(String((S.badge || {}).bad || "").toUpperCase()), true));
+    /* 3 train */
+    o += rect("df-chr", 497, 142, 6, 66, 3) + rect("df-gr", 432, 206, 136, 80, 10) + rect("df-scr", 444, 218, 112, 56, 5);
+    o += both('<path class="df-crv" d="M450 226C470 258 486 264 506 266S540 268 550 268"/><ellipse class="df-rg" cx="500" cy="128" rx="58" ry="14"/><ellipse class="df-rg2" cx="500" cy="128" rx="44" ry="11"/><ellipse class="df-rg" cx="500" cy="128" rx="30" ry="8"/>',
+      '<path class="df-crv" d="M450 246L458 232L465 258L473 238L480 262L489 228L497 252L505 236L513 264L522 240L530 256L538 230L546 250L552 242"/><ellipse class="df-rg" cx="500" cy="128" rx="58" ry="14" transform="rotate(24 500 128)"/><ellipse class="df-rg2" cx="500" cy="128" rx="44" ry="11" transform="rotate(-38 500 128)"/><ellipse class="df-rg" cx="500" cy="128" rx="30" ry="8" transform="rotate(64 500 128)"/>');
+    o += '<circle class="df-core" cx="500" cy="128" r="12"/>';
+    /* 4 test */
+    o += rect("df-chr", 685, 168, 6, 48, 3) + rect("df-gr", 630, 94, 116, 78, 8) + rect("df-scr", 638, 102, 100, 62, 5) + rect("df-r1", 646, 110, 40, 46, 4) +
+      rect("df-ivory", 632, 212, 136, 74, 10) + rect("df-gr", 740, 170, 40, 44, 6) + rect("df-paper", 746, 112, 28, 60, 2);
+    o += both(tk(712, 134, 34) + tk(760, 128, 12) + tk(760, 146, 12) + tk(760, 164, 12), xx(712, 134, 30) + xx(760, 128, 11) + xx(760, 146, 11) + xx(760, 164, 11));
+    /* 5 AI output: the screen and the AI, built from blocks */
+    o += rect("df-chr", 852, 200, 6, 30, 3) + rect("df-ivory", 800, 104, 112, 100, 8) + rect("df-scr2", 808, 112, 96, 84, 5) + rect("df-r1", 816, 122, 34, 30, 4) +
+      rect("df-ln", 858, 124, 38, 6, 3) + rect("df-ln", 858, 136, 28, 6, 3) + rect("df-gr", 790, 226, 128, 60, 10) + '<ellipse class="df-pod" cx="950" cy="282" rx="30" ry="7"/>';
+    var gb = "", bb = "", k;
+    for (k = 0; k < 6; k++) {
+      var bx = 934 + (k % 2) * 18, by = 262 - Math.floor(k / 2) * 18;
+      gb += rect("df-blk", bx, by, 16, 16, 3);
+      if (k !== 3) { bb += '<rect class="df-blk0" x="' + (bx + [2, -3, 4, 0, -4, 3][k]) + '" y="' + (by - [0, 2, 3, 0, 6, 8][k]) + '" width="16" height="16" rx="3" transform="rotate(' + [8, -14, 18, 0, -22, 12][k] + " " + (bx + 8) + " " + (by + 8) + ')"/>'; }
+    }
+    o += both(tk(870, 176, 22) + gb + '<circle class="df-core" cx="951" cy="198" r="7"/>', xx(870, 176, 20) + bb + '<circle class="df-core0" cx="951" cy="192" r="6"/>');
+    /* the belt with cards: unlabeled before station 2, labelled after it */
+    o += rect("df-belt", 36, 290, 928, 22, 11) + '<path class="df-lit" d="M50 301H950"/>';
+    [210, 400, 600, 800].forEach(function (x, n) { o += '<path class="df-chev" d="M' + (x + 56) + " 296l6 5-6 5" + '"/>'; });
+    [[200, 0], [395, 1], [595, 2], [785, 3]].forEach(function (c) {
+      var x = c[0], raw = c[1] === 0;
+      o += rect("df-card", x, 248, 34, 44, 4) + '<rect class="df-cart" x="' + (x + 4) + '" y="252" width="26" height="22" rx="2"/>' +
+        (raw ? rect("df-nolab", x + 4, 278, 26, 9, 4) : both(rect("df-cl", x + 4, 278, 26, 9, 4) + '<path class="df-cbb" d="M' + (x + 6) + " 258v-4h4M" + (x + 28) + " 258v-4h-4M" + (x + 6) + " 268v4h4M" + (x + 28) + " 268v4h-4" + '"/>',
+          rect("df-cl", x + 4, 278, 26, 9, 4) + '<path class="df-cbb" d="M' + (x + 14) + " 262v-4h4M" + (x + 34) + " 262v-4h-4M" + (x + 14) + " 276v4h4M" + (x + 34) + " 276v4h-4" + '"/>'));
+    });
+    /* station numbers on the plate */
+    cx.forEach(function (x, n) { o += '<g class="df-s" data-i="' + n + '"><rect class="df-glow" x="' + (x - 78) + '" y="282" width="156" height="5" rx="2.5"/><rect class="df-plq" x="' + (x - 26) + '" y="334" width="52" height="28" rx="7"/>' + txt("df-num", x, 354, pad2(n + 1), true) + "</g>"; });
+    return '<svg class="df-svg" viewBox="0 22 1000 368" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + o + "</svg>";
+  }
+  function factoryH(L) {
+    var X = C.factory, R = X.results, St = X.stations, steps = (C.process && C.process.steps || []).length || 5;
+    var sw = '<div class="filters df-sw" role="group" aria-label="' + esc(X.switchLabel) + '">' + ["good", "bad"].map(function (m) {
+      return '<button class="fbtn df-m" type="button" data-m="' + m + '" aria-pressed="' + (m === "good") + '">' + icon(m === "good" ? IC.check : IC.close) + esc(X.modes[m]) + "</button>";
+    }).join("") + "</div>";
+    function row(m) {
+      return '<div class="df-row df-row--' + m + '"><p class="df-rh">' + icon(m === "good" ? IC.check : IC.close) + esc(R[m]) + '</p><dl><div><dt class="k">' + esc(R.label) + '</dt><dd class="df-' + m + '-l"></dd></div><div><dt class="k">' +
+        esc(R.answer) + '</dt><dd class="df-' + m + '-a"></dd></div></dl></div>';
+    }
+    return wrap(secHead(X.eyebrow, X.heading, X.intro) +
+      '<div class="df reveal" id="df" data-mode="good">' +
+        '<div class="df-bar">' + sw + '<p class="df-line"><span class="df-li" aria-hidden="true"></span><span class="df-lt"></span></p>' +
+          '<div class="df-ctl"><button class="btn df-pause" type="button" aria-pressed="false"><span class="df-pi" aria-hidden="true"></span>' + esc(X.pause) + '</button><button class="btn df-ov" type="button">' + esc(X.overview) + "</button></div></div>" +
+        '<div class="df-body"><div class="df-main">' +
+          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div><div class="df-tip" aria-hidden="true" hidden><b></b><span></span></div></div>' +
+          '<ol class="df-sts" aria-label="' + esc(X.stationsLabel) + '">' + St.map(function (s, n) {
+            return '<li><button class="df-st" type="button" data-i="' + n + '" aria-pressed="false" aria-describedby="df-sx' + n + '"><span class="df-sn">' + pad2(n + 1) + '</span><span class="df-sm">' + esc(s.name) + "</span>" + BB +
+              '</button><span class="sr" id="df-sx' + n + '">' + esc(s.text) + "</span></li>";
+          }).join("") + "</ol>" +
+          '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
+          '<aside class="df-res" aria-labelledby="df-rh"><div class="df-rt"><p class="k" id="df-rh">' + esc(R.heading) + '</p><span class="k df-cnt"></span></div>' +
+            '<div class="df-file"><span class="df-fi" aria-hidden="true"></span><div><b class="df-ft"></b><small class="df-fs"></small></div><span class="bb" aria-hidden="true"></span></div>' +
+            row("good") + row("bad") +
+            '<div class="df-foot"><a class="df-link" href="#">' + esc(R.link) + ARROW + '</a><div class="df-nav"><button class="btn df-prev" type="button" aria-label="' + esc(R.prev) + '">' + icon('<path d="M19 12H5M11 6l-6 6 6 6"/>') +
+            '</button><button class="btn df-next" type="button" aria-label="' + esc(R.next) + '">' + icon(IC.arrow) + "</button></div></div></aside></div>" +
+        '<p class="sr df-live" aria-live="polite"></p>' +
+      '</div><p class="note">' + esc(X.note) + "</p>");
+  }
+  function factory(L) {
+    var X = C.factory, el = $("#df");
+    if (!el) { return; }
+    var box = $(".df-3d", el), tip = $(".df-tip", el), live = $(".df-live", el), pauseB = $(".df-pause", el);
+    var stB = $$(".df-st", el), mB = $$(".df-m", el), mode = "good", cur = 0, ctl = null, dead = false, sel = -1, act = -1, started = false;
+    function stText(i) { var s = X.stations[i]; return i === 1 && mode === "bad" && s.bad ? s.bad : s.text; }
+    function caption() {
+      var i = act >= 0 ? act : sel;
+      $(".df-cn", el).textContent = i >= 0 ? pad2(i + 1) + " · " + X.stations[i].name : "";
+      $(".df-ct", el).textContent = i >= 0 ? stText(i) : (ctl ? X.hint : "");
+    }
+    function show(i) {
+      var c = L[i];
+      if (!c) { return; }
+      cur = i;
+      $(".df-fi", el).innerHTML = icon(IC[DF_ICON[c.art] || "image"]);
+      $(".df-ft", el).textContent = c.title;
+      $(".df-fs", el).textContent = X.results.file + ": " + c.label;
+      $(".df-cnt", el).textContent = (i + 1) + " / " + L.length;
+      $(".df-good-l", el).textContent = c.good; $(".df-good-a", el).textContent = c.right;
+      $(".df-bad-l", el).textContent = c.bad; $(".df-bad-a", el).textContent = c.wrong;
+      $(".df-link", el).setAttribute("href", c.href);
+    }
+    function setMode(m, by) {
+      mode = m === "bad" ? "bad" : "good";
+      el.setAttribute("data-mode", mode);
+      mB.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === mode ? "true" : "false"); });
+      $(".df-li", el).innerHTML = icon(mode === "good" ? IC.check : IC.close);
+      $(".df-lt", el).textContent = X.lines[mode];
+      $("#df-sx1").textContent = stText(1);
+      $(".df-row--good", el).classList.toggle("is-now", mode === "good");
+      $(".df-row--bad", el).classList.toggle("is-now", mode === "bad");
+      caption();
+      if (by === "user") {
+        if (ctl) { ctl.setMode(mode, true); }
+        var c = L[cur];
+        live.textContent = fill(X.announce, { mode: X.modes[mode], line: X.lines[mode], file: c.label, answer: mode === "good" ? c.right : c.wrong });
+      }
+    }
+    function select(i) {
+      sel = i;
+      stB.forEach(function (b, n) { b.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+      el.setAttribute("data-sel", i >= 0 ? String(i) : "");
+      caption();
+    }
+    /* the still version: the switch, the station list and the results panel still work, with buttons to step through the files */
+    function still() {
+      if (dead) { return; }
+      dead = true;
+      if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
+      el.classList.remove("is-3d");
+      el.classList.add("is-still");
+      tip.hidden = true;
+      caption();
+    }
+    mB.forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-m"), "user"); }); });
+    stB.forEach(function (b, n) {
+      b.addEventListener("click", function () {
+        if (sel === n) { select(-1); if (ctl) { ctl.overview(); } return; }
+        select(n);
+        if (ctl) { ctl.focus(n); }
+      });
+      function on() { act = n; if (ctl) { ctl.mark(n); } caption(); }
+      function out() { if (act === n) { act = -1; if (ctl) { ctl.mark(-1); } caption(); } }
+      b.addEventListener("mouseenter", on); b.addEventListener("focus", on);
+      b.addEventListener("mouseleave", out); b.addEventListener("blur", out);
+    });
+    $(".df-ov", el).addEventListener("click", function () { select(-1); if (ctl) { ctl.overview(); } });
+    pauseB.addEventListener("click", function () {
+      var paused = pauseB.getAttribute("aria-pressed") !== "true";
+      pauseB.setAttribute("aria-pressed", paused ? "true" : "false");
+      if (ctl) { if (paused) { ctl.pause(); } else { ctl.play(); } }
+    });
+    $(".df-prev", el).addEventListener("click", function () { show((cur - 1 + L.length) % L.length); });
+    $(".df-next", el).addEventListener("click", function () { show((cur + 1) % L.length); });
+    show(0);
+    setMode("good");
+    if (!lanyardOK()) { still(); return; }
+
+    function start() {
+      if (started) { return; }
+      started = true;
+      var F = siteFonts();
+      Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js")]).then(function () {
+        return window.SanjidFactory ? 0 : need("js/factory.js");
+      }).then(function () {
+        if (!window.SanjidFactory || !window.SanjidLanyard || !window.SanjidLanyard.THREE) { throw new Error("factory files missing"); }
+        return fontsReady(["400 64px " + F.serif, "500 24px " + F.sans, "500 20px " + F.mono, "600 20px " + F.mono, "700 20px " + F.mono]);
+      }).then(function () {
+        if (dead) { return; }
+        var cs = window.getComputedStyle(el), v = function (n) { return cs.getPropertyValue(n).trim(); }, nProj = 0;
+        cats.forEach(function (f) { nProj += f.items.length; });
+        var S = X.scene || {};
+        ctl = window.SanjidFactory.mount(box, {
+          cards: L,
+          steps: (C.process && C.process.steps || []).length || 5,
+          plate: ((C.hero && C.hero.facts) || []).map(function (f) { return { value: f.value === "projects" ? String(nProj) : String(f.value), label: f.label }; }),
+          text: { stations: X.stations.map(function (s) { return s.name; }), modes: X.modes, badge: S.badge || {}, zone: S.zone, plateTitle: S.plateTitle, noLabel: S.noLabel, labelWord: S.labelWord,
+            sentBack: S.sentBack, types: S.types || [], curve: S.curve, unseen: S.unseen, rawFile: S.rawFile, answer: S.answer, art: S.art || {} },
+          colors: { good: v("--ac"), good2: v("--ac2"), bad: v("--l4"), fix: v("--l2"), fa: v("--fa"), mu: v("--mu"), goodInk: "#0a6e47", badInk: "#c42d47" },
+          fonts: F,
+          mode: mode,
+          auto: true
+        }, {
+          onReady: function () { if (!dead) { el.classList.add("is-3d"); caption(); } },
+          onError: still,
+          onCard: function (i) { show(i); },
+          onMode: function (m) { setMode(m, "auto"); },
+          onStation: function (i) { select(i); },
+          onHover: function (i, x, y) {
+            if (i < 0) { tip.hidden = true; return; }
+            $("b", tip).textContent = pad2(i + 1) + " · " + X.stations[i].name;
+            $("span", tip).textContent = stText(i);
+            var w = box.clientWidth;
+            tip.style.left = Math.max(130, Math.min(w - 130, x)) + "px";
+            tip.style.top = Math.max(90, y) + "px";
+            tip.hidden = false;
+          }
+        });
+        if (!ctl) { still(); }
+      }).catch(still);
+    }
+    var near = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { near.disconnect(); start(); }
+    }, { rootMargin: "600px 0px" });
+    near.observe(el);
+  }
+
   if (page === "home") {
     put("hero", heroH() + clientsH());
     heroCanvas();
+    clients();
     lanyard();
 
     var allP = [];
@@ -888,6 +1190,12 @@
       return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
         '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
     }).join("") + "</ul>"), "sec");
+
+    var dfL = C.factory ? factoryCards() : [];
+    if (dfL.length) {
+      put("factory", factoryH(dfL), "sec");
+      factory(dfL);
+    }
 
     var scStart = 0;
     allP.forEach(function (e, i) { if (e.x.id === "dashcam") { scStart = i; } });
@@ -1036,8 +1344,11 @@
     var X = C.experience;
     var drawX = function (g) {
       var box = $("#xlist");
+      var seenOrg = {};
       box.innerHTML = X.items.filter(function (i) { return g === "all" || i.group === g; }).map(function (i) {
-        return '<li class="tl-i"><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
+        var aid = seenOrg[i.org] ? "" : ' id="x-' + esc(slug(i.org)) + '"';
+        seenOrg[i.org] = 1;
+        return '<li class="tl-i"' + aid + '><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
           "<div><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div></div>" + ptsH(i.points) + tagsH(i.tags) + "</article></li>";
       }).join("");
       swapIn(box);
@@ -1046,6 +1357,17 @@
       filtersH(X.filters, "Filter roles") + '<h2 class="sr">Roles</h2><ol class="tl" id="xlist"></ol></div>');
     drawX("all");
     bindFilters(drawX);
+    /* experience.html#x-<organisation> (from a logo on the home page): scroll to that role and light it up briefly */
+    var xTarget = function () {
+      var xt = /^#x-[a-z0-9-]+$/.test(location.hash) ? doc.getElementById(location.hash.slice(1)) : null;
+      if (!xt) { return; }
+      $$(".tl-i.is-target").forEach(function (o) { o.classList.remove("is-target"); });
+      void xt.offsetWidth;
+      xt.classList.add("is-target");
+      setTimeout(function () { xt.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }, 80);
+    };
+    xTarget();
+    window.addEventListener("hashchange", xTarget);
   }
 
   if (page === "skills") {

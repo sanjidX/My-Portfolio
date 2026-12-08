@@ -55,7 +55,9 @@ window.PORTFOLIO = {
     { label: "Contact me", href: "#contact", accent: true }
   ],
   /* Home hero: the text is in profile above; the ID card is profile.lanyard. hello is the label over the framed portrait (when it stands in for the card),
-     nameTag the tag on the frame that appears when the mouse is over the name. Facts: value "projects" counts every project in work.categories automatically. */
+     nameTag the tag on the frame that appears when the mouse is over the name.
+     facts are not shown in the hero: they are engraved on the base plate of the AI data factory (block "factory" below).
+     A value of "projects" is replaced by the number of projects in work. */
   hero: {
     hello: "Hi, I'm Sanjid",
     nameTag: "Name",
@@ -65,7 +67,9 @@ window.PORTFOLIO = {
       { value: "2", label: "main languages: Bengali and English" }
     ]
   },
-  clients: { heading: "Worked with", items: ["Rooya Bangladesh", "Sigma AI", "Innodata", "Babel Audio", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
+  /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
+     case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
+  clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Sigma AI", "Innodata", "Babel Audio", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
   impact: {
     heading: "Results in numbers",
     eyebrow: "01 · Results",
@@ -76,9 +80,61 @@ window.PORTFOLIO = {
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
   },
+  /* AI data factory (home page, after Results): an illustrative 3D machine that turns raw files into an AI, once with good data and once with bad.
+     The cards on the belt are the projects in work that have a "factory" entry (see the projects below and README.md); the check lights at
+     station 2 are the steps of process; the plate shows hero.facts. All words of the section, also those painted inside the 3D scene, are here. */
+  factory: {
+    eyebrow: "02 · Why it matters",
+    heading: "AI is only as good as its data",
+    intro: "Same raw files, same AI factory. Switch the data quality and see what the AI learns.",
+    switchLabel: "Data quality",
+    modes: { good: "Good data", bad: "Bad data" },
+    lines: { good: "Good data in, better AI out.", bad: "Bad data in, worse AI out." },
+    stations: [
+      { name: "Raw data", text: "Video, audio, text and images arrive with no labels." },
+      { name: "Annotation & QA", text: "My work. I label each item to the guidelines and check it before it moves on.", bad: "Labels are rushed and nobody checks them." },
+      { name: "Train", text: "The AI learns from the labels it gets, right or wrong." },
+      { name: "Test", text: "The AI is tried on examples it has not seen before." },
+      { name: "AI output", text: "The answer shows what the data taught the AI." }
+    ],
+    stationsLabel: "Stations",
+    pause: "Pause",
+    play: "Play",
+    overview: "Overview",
+    results: {
+      heading: "This file",
+      file: "Raw file",
+      good: "With good data",
+      bad: "With bad data",
+      label: "Label",
+      answer: "AI answer",
+      link: "See this project",
+      prev: "Previous file",
+      next: "Next file"
+    },
+    describe: "Illustration of a machine on a base plate with five stations joined by a conveyor belt. Unlabeled files drop onto the belt at Raw data, are labeled and checked at Annotation & QA, teach the AI at Train, are tried at Test, and build the AI at AI output, one block per file. With good data the labels are right, the AI's answers are right and its blocks lock in straight. With bad data the labels are wrong, its answers are wrong and its blocks sit crooked.",
+    announce: "{mode}. {line} For {file}, the AI now answers: {answer}.",
+    note: "Illustrative animation. No client data or real model results are shown.",
+    hint: "Hover or tap a station to read what it does. Click it to look closer.",
+    /* words painted inside the scene */
+    scene: {
+      badge: { good: "My work", bad: "No QA" },
+      zone: "AI train-test factory",
+      plateTitle: "Sanjid Jaman Himel · data annotation",
+      noLabel: "No label",
+      labelWord: "Label",
+      sentBack: "Sent back",
+      types: ["Video", "Audio", "Text", "Images"],
+      curve: "Learning curve",
+      unseen: "Unseen example",
+      rawFile: "Raw file",
+      answer: "AI answer",
+      art: { chat: "animal word" }
+    }
+  },
   about: {
     heading: "About",
-    eyebrow: "03 · About",
+    eyebrow: "04 · About",
     lead: "Bengali–English data annotation and QA specialist for AI training data.",
     paragraphs: [
       "I label, transcribe and review video, audio and text to the guidelines, and self-check every submission before it goes out."
@@ -89,10 +145,13 @@ window.PORTFOLIO = {
   },
   work: {
     heading: "Explore my work",
-    eyebrow: "02 · Selected work",
+    eyebrow: "03 · Selected work",
     intro: "Choose a project to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
-    /* The home page shows the projects as a showcase, all in the site's accent colour. Per project (all optional): label (selector button), word (the large faded word),
+    /* factory (optional, per project): puts the project on the belt of the AI data factory. art is the raw file drawn on its card:
+       road (road view), overlap (two voices), chat (chat bubble), wave (clear voice), noise (background noise) or face (photo tile).
+       good and bad are the labels it gets with good and with bad data; right and wrong are the AI's answers it leads to.
+       The home page shows the projects as a showcase, all in the site's accent colour. Per project (all optional): label (selector button), word (the large faded word),
        and closeups: three close-ups of the visual, each with a caption taken from the project's
        "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole edges list). */
     showcase: {
@@ -130,6 +189,7 @@ window.PORTFOLIO = {
             ],
             edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?"] },
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
+            factory: { art: "road", good: "harsh braking", bad: "cornering", right: "Harsh braking", wrong: "Cornering" },
             tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
           { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Jun 2026", type: "Audio annotation",
             label: "Bengali transcription", word: "SPEECH",
@@ -147,6 +207,7 @@ window.PORTFOLIO = {
             edges: { title: "Edge cases I handled", list: ["Difficult utterances", "Overlapping speech", "Background noise", "Non-verbal cues"] },
             insight: { title: "Extra assignment", text: "Took on a supplementary audio dimension evaluation: rating audio against a structured evaluation framework across a 180-task batch, with a 40-tasks-per-hour throughput target." },
             metrics: [{ v: "4,000+", l: "segments" }, { v: "100%", l: "accuracy" }, { v: "98–100%", l: "formatting compliance" }, { v: "180", l: "evaluation tasks" }],
+            factory: { art: "overlap", good: "speaker 1 · speaker 2", bad: "speaker 1", right: "Two speakers", wrong: "One speaker" },
             tags: ["Transcription", "Bengali", "Speaker labeling", "Timestamps", "Edge cases"] },
           { visual: "context", id: "toxicity", title: "Toxicity & Hate Speech Evaluation", org: "Innodata", period: "Dec 2025 – Jan 2026", type: "Content moderation",
             label: "Toxicity review", word: "CONTEXT",
@@ -163,6 +224,7 @@ window.PORTFOLIO = {
               "Tracked average handling time, task volume and completion rates in spreadsheets."
             ],
             metrics: [{ v: "3,700+", l: "items reviewed" }, { v: "Near-complete", l: "accuracy on SoT guidelines" }],
+            factory: { art: "chat", good: "insult · targeted", bad: "neutral · literal", right: "Insult", wrong: "Harmless" },
             tags: ["Toxicity review", "Hate speech", "Cultural context", "PII identification", "Self-QA"] },
           { visual: "voice", id: "voiceover", title: "Bengali Voiceover Evaluation", org: "Innodata", period: "Jan 2026", type: "Audio quality evaluation",
             label: "Voiceover evaluation", word: "VOICE",
@@ -179,6 +241,7 @@ window.PORTFOLIO = {
             ],
             edges: { title: "What I assessed", list: ["Pronunciation", "Clarity", "Tone", "Overall audio quality"] },
             metrics: [{ v: "100+", l: "recordings" }, { v: "100%", l: "guideline adherence" }],
+            factory: { art: "wave", good: "clarity · pass", bad: "clarity · fail", right: "Clear voice", wrong: "Unclear voice" },
             tags: ["Audio QA", "SoT guidelines", "Data Compute", "Reference-based evaluation"] },
           { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026 – Present", type: "Audio annotation",
             label: "Noise tagging", word: "SOUND",
@@ -193,6 +256,7 @@ window.PORTFOLIO = {
               "Apply the project's structured labeling conventions consistently across all audio."
             ],
             metrics: [{ v: "Ongoing", l: "since Jul 2026" }],
+            factory: { art: "noise", good: "noise", bad: "speech", right: "Noise", wrong: "Speech" },
             tags: ["Speech tagging", "Noise tagging", "Transcription"] },
           { visual: "dataset", id: "image-datasets", title: "Image Dataset Preparation", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", type: "Computer vision data",
             label: "Image datasets", word: "IMAGES",
@@ -208,6 +272,7 @@ window.PORTFOLIO = {
               "Authored 4 methodology blueprints with peer-validated theoretical frameworks."
             ],
             metrics: [{ v: "1,000+", l: "samples / week" }, { v: "30%", l: "faster prep" }, { v: "40%", l: "lower re-ID risk" }, { v: "3", l: "datasets masked" }],
+            factory: { art: "face", good: "masked", bad: "not masked", right: "Identity hidden", wrong: "Identity exposed" },
             tags: ["Python", "OpenCV", "Pillow", "Pandas", "Data privacy"] }
         ]
       }
@@ -217,7 +282,7 @@ window.PORTFOLIO = {
   },
   focus: {
     heading: "What I annotate",
-    eyebrow: "04 · Focus",
+    eyebrow: "05 · Focus",
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -228,7 +293,7 @@ window.PORTFOLIO = {
   },
   process: {
     heading: "How I keep quality high",
-    eyebrow: "05 · Process",
+    eyebrow: "06 · Process",
     steps: [
       { title: "Study the guidelines", text: "Read the Source of Truth (SoT) rules before the first task." },
       { title: "Annotate consistently", text: "Apply the same rules to every clip, segment and item." },
@@ -239,7 +304,7 @@ window.PORTFOLIO = {
   },
   explore: {
     heading: "More about me",
-    eyebrow: "06 · Explore",
+    eyebrow: "07 · Explore",
     intro: "Open a page for the full story.",
     items: [
       { n: "01", title: "Education", text: "My degree and academic research projects.", href: "education.html" },
@@ -334,7 +399,7 @@ window.PORTFOLIO = {
   },
   tools: {
     heading: "Toolbox",
-    eyebrow: "07 · Toolbox",
+    eyebrow: "08 · Toolbox",
     groups: [
       { name: "Platforms", list: ["Labelbox", "Data Compute Platform"] },
       { name: "Data & code", list: ["Python", "Pandas", "NumPy", "SQL"] },
@@ -344,7 +409,7 @@ window.PORTFOLIO = {
   },
   contact: {
     heading: "Let's work together",
-    eyebrow: "08 · Contact",
+    eyebrow: "09 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
