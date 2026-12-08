@@ -797,16 +797,17 @@ function mount(root, data, hooks) {
     function fit() {
       fitCam.copy(camera);
       var right = new THREE.Vector3(), up = new THREE.Vector3(), mx = phone ? 0.98 : 0.95, my = phone ? 0.96 : 0.92;
+      var inset = 2 * Math.min(phone ? 44 : 54, height * 0.2) / Math.max(1, height); /* room at the bottom for the page's AI meter */
       fitTarget.set(0, 0.7, 0.4);
       for (var it = 0; it < 6; it++) {
         fitCam.position.copy(viewDir).multiplyScalar(baseDistance).add(fitTarget);
         fitCam.lookAt(fitTarget); fitCam.updateMatrixWorld();
         var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         BOUNDS.forEach(function (b) { fitP.copy(b).project(fitCam); x0 = Math.min(x0, fitP.x); x1 = Math.max(x1, fitP.x); y0 = Math.min(y0, fitP.y); y1 = Math.max(y1, fitP.y); });
-        var k = Math.max((x1 - x0) / 2 / mx, (y1 - y0) / 2 / my);
+        var k = Math.max((x1 - x0) / 2 / mx, (y1 - y0) / 2 / (my * (1 - inset / 2)));
         right.setFromMatrixColumn(fitCam.matrixWorld, 0); up.setFromMatrixColumn(fitCam.matrixWorld, 1);
         var hH = Math.tan(THREE.MathUtils.degToRad(fitCam.fov / 2)) * baseDistance, hW = hH * fitCam.aspect;
-        fitTarget.addScaledVector(right, (x0 + x1) / 2 * hW).addScaledVector(up, (y0 + y1) / 2 * hH);
+        fitTarget.addScaledVector(right, (x0 + x1) / 2 * hW).addScaledVector(up, ((y0 + y1) / 2 - inset / 2) * hH);
         baseDistance *= 0.35 + 0.65 * k;
       }
     }
@@ -873,10 +874,15 @@ function mount(root, data, hooks) {
     var placed = [], leaving = [], HOLD = Math.min(1.6, 0.6 * P / Math.max(1, N)), roundStart = 0, readySent = false;
     var tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), aiWorld = new THREE.Vector3(), hopper = new THREE.Vector3(), beltStart = new THREE.Vector3();
     var off = new THREE.Color(0x1a1e24), white = new THREE.Color(0xffffff), colTmp = new THREE.Color(), lastDraw = -1;
+    /* signs for the page: a file passing a station, the fix at station 2, how many blocks the AI has */
+    function pass(st, i) { if (hooks.onPass) { hooks.onPass(st, i); } }
+    function builtSign() { if (hooks.onBuilt) { hooks.onBuilt(built, N, mode); } }
+    var wasFixing = false;
     function dissolve() {
       placed.forEach(function (b) { b.out = sim; leaving.push(b); });
       placed = [];
       built = 0; complete = false; roundStart = sim;
+      builtSign();
     }
     function setModeInt(m) {
       if (m === mode) { return; }
@@ -900,7 +906,9 @@ function mount(root, data, hooks) {
       current = i;
       drawOut();
       if (hooks.onCard) { hooks.onCard(i); }
+      pass(4, i);
       if (built >= N) { complete = true; completeAt = sim; }
+      builtSign();
     }
     function blockPose(b, o) {
       var layer = Math.floor(b.slot / 4), k = b.slot % 4, cr = crooked[b.slot], bad = b.mode === "bad";
@@ -932,7 +940,7 @@ function mount(root, data, hooks) {
     }
     function overview() { camMode = "overview"; selected = -1; lastInteraction = performance.now(); setGoal(); camAnim = true; kick(); }
 
-    var corner = new THREE.Vector3();
+    var corner = new THREE.Vector3(), pins = stations.map(function () { return { x: 0, y: 0, on: false }; });
     function placeBox(i) {
       if (i < 0) { bbEl.hidden = true; return; }
       var s = stations[i].group, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
@@ -997,6 +1005,7 @@ function mount(root, data, hooks) {
             g.position.copy(hopper).lerp(beltStart, ease(f)); g.position.y += Math.sin(f * Math.PI) * 0.45;
             g.rotation.set(0, 0.18 + Math.sin(f * Math.PI) * 0.3, Math.sin(f * Math.PI) * -0.12);
             s = Math.min(1, f * 6 + 0.15);
+            if (co.prev >= 0 && co.prev < DROP * 0.6 && ph >= DROP * 0.6) { pass(0, i); }
           } else if (ph < END) {
             u = (ph - DROP) / (END - DROP) * outU;
             var ue = u, hop = 0;
@@ -1010,8 +1019,9 @@ function mount(root, data, hooks) {
             path.getPointAt(Math.max(0, ue), g.position); g.position.y += 0.43 + hop;
             g.rotation.set(0, 0.18, 0);
             if (co.prevU !== null && co.prevU >= 0) {
-              if (co.prevU < annU && u >= annU) { stampAt = sim; }
-              if (co.prevU < testU && u >= testU) { testCard = i; results.push(mode === "good"); if (results.length > 12) { results.shift(); } drawTest(); drawReceipt(); printAt = sim; }
+              if (co.prevU < annU && u >= annU) { stampAt = sim; pass(1, i); }
+              if (co.prevU < trainU && u >= trainU) { pass(2, i); }
+              if (co.prevU < testU && u >= testU) { pass(3, i); testCard = i; results.push(mode === "good"); if (results.length > 12) { results.shift(); } drawTest(); drawReceipt(); printAt = sim; }
             }
           } else {
             var f2 = (ph - END) / (1 - END);
@@ -1023,6 +1033,7 @@ function mount(root, data, hooks) {
           g.scale.setScalar(s);
         });
         if (complete && sim - completeAt > HOLD) { newRound(); }
+        if (fixing !== wasFixing) { wasFixing = fixing; if (hooks.onFix) { hooks.onFix(fixing); } }
       }
 
       /* station 2: the head stamps each card; with good data every check light turns on (amber while a card is sent back), with bad data they stay off */
@@ -1096,6 +1107,16 @@ function mount(root, data, hooks) {
       orbit.update(dt);
       var hl = hovered >= 0 ? hovered : marked >= 0 ? marked : camMode === "station" ? selected : -1;
       placeBox(hl);
+      if (hooks.onPins && running) {
+        for (var pi = 0; pi < stations.length; pi++) {
+          var sp2 = stations[pi], pin = pins[pi];
+          corner.copy(sp2.group.position); corner.y += sp2.top + 0.2; corner.project(camera);
+          pin.x = (corner.x * 0.5 + 0.5) * width; pin.y = (-corner.y * 0.5 + 0.5) * height;
+          pin.on = corner.z < 1 && pin.x > 16 && pin.x < width - 16 && pin.y > 4 && pin.y < height - 30;
+          pin.y = Math.max(pin.y, 38); /* the pin hangs above its point: keep it inside the scene */
+        }
+        hooks.onPins(pins);
+      }
       renderer.render(scene, camera);
       if (!readySent && sized) { readySent = true; if (hooks.onReady) { hooks.onReady(); } }
       /* on slow devices only the resolution drops */

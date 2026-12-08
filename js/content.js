@@ -24,7 +24,7 @@ window.PORTFOLIO = {
       flipLabel: "Flip card",
       front: { name: "Md. Sanjid Jaman Himel", title: "Data Annotation Analyst" },
       back: { wordmark: "Sanjid.", rows: [{ k: "Email", v: "sanjidjamanhimel@gmail.com" }, { k: "LinkedIn", v: "linkedin.com/in/sanjidjamanhimel" }] },
-      band: { text: "Sanjid.", colors: ["#6366f1", "#22d3ee"] },
+      band: { text: "Sanjid.", colors: ["#6fe3a9", "#53d0c4"], badColors: ["#ff7d8c", "#f2b65e"] }, /* colors with good data, badColors when the Good/Bad data switch is on Bad */
       settings: { orientation: "portrait", cardColor: "#0b0d1c", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.7, strapLength: 0.25, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
     }
   },
@@ -72,7 +72,7 @@ window.PORTFOLIO = {
   clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Sigma AI", "Innodata", "Babel Audio", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
   impact: {
     heading: "Results in numbers",
-    eyebrow: "01 · Results",
+    eyebrow: "02 · Results",
     items: [
       { value: "100%", label: "accuracy on Bengali audio transcription", pct: 100 },
       { value: "100%", label: "guideline adherence across 100+ SoT evaluations", pct: 100 },
@@ -80,24 +80,31 @@ window.PORTFOLIO = {
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
   },
-  /* AI data factory (home page, after Results): an illustrative 3D machine that turns raw files into an AI, once with good data and once with bad.
+  /* AI data factory (home page, right under the hero; its switch also recolours the hero): an illustrative 3D machine that turns raw files into an AI, once with good data and once with bad.
      The cards on the belt are the projects in work that have a "factory" entry (see the projects below and README.md); the check lights at
      station 2 are the steps of process; the plate shows hero.facts. All words of the section, also those painted inside the 3D scene, are here. */
   factory: {
-    eyebrow: "02 · Why it matters",
+    eyebrow: "01 · Why it matters",
     heading: "AI is only as good as its data",
     intro: "Same raw files, same AI factory. Switch the data quality and see what the AI learns.",
     switchLabel: "Data quality",
+    choose: "Choose the data",
     modes: { good: "Good data", bad: "Bad data" },
+    modeHints: { good: "Labeled and checked", bad: "Rushed, never checked" },
+    now: "Now showing",
     lines: { good: "Good data in, better AI out.", bad: "Bad data in, worse AI out." },
+    /* status: the short sign under each step, with good and with bad data */
     stations: [
-      { name: "Raw data", text: "Video, audio, text and images arrive with no labels." },
-      { name: "Annotation & QA", text: "My work. I label each item to the guidelines and check it before it moves on.", bad: "Labels are rushed and nobody checks them." },
-      { name: "Train", text: "The AI learns from the labels it gets, right or wrong." },
-      { name: "Test", text: "The AI is tried on examples it has not seen before." },
-      { name: "AI output", text: "The answer shows what the data taught the AI." }
+      { name: "Raw data", text: "Video, audio, text and images arrive with no labels.", status: { good: "Files arrive unlabeled", bad: "Files arrive unlabeled" } },
+      { name: "Annotation & QA", text: "My work. I label each item to the guidelines and check it before it moves on.", bad: "Labels are rushed and nobody checks them.", status: { good: "Labeled and checked", bad: "Rushed, not checked" } },
+      { name: "Train", text: "The AI learns from the labels it gets, right or wrong.", status: { good: "Learns the right pattern", bad: "Learns the mistakes" } },
+      { name: "Test", text: "The AI is tried on examples it has not seen before.", status: { good: "Passes new examples", bad: "Fails new examples" } },
+      { name: "AI output", text: "The answer shows what the data taught the AI.", status: { good: "Gives the right answer", bad: "Gives the wrong answer" } }
     ],
-    stationsLabel: "Stations",
+    stationsLabel: "How a file moves through the factory",
+    fixing: "Sent back and fixed",
+    legend: { label: "Signs", right: "Right", wrong: "Wrong", fixed: "Sent back and fixed", block: "One AI block per file" },
+    meter: { label: "AI", text: "Built from {n} of {total} files" },
     pause: "Pause",
     play: "Play",
     overview: "Overview",

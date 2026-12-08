@@ -6,6 +6,10 @@
    ========================================================================= */
 
 /* 1 · TOKENS ------------------------------------------------------------ */
+/* --dq is the colour of the data: mint with good data, coral with bad. The Good/Bad data switch of the AI data factory sets
+   data-dq on the page; the hero, its ID card band and the factory follow, and the change fades because the colour is registered. */
+@property --dq{syntax:"<color>";inherits:true;initial-value:#6fe3a9}
+@property --dq2{syntax:"<color>";inherits:true;initial-value:#53d0c4}
 :root{
   --bg:#07080a; --bg2:#0b0d10; --sf:#0f1115; --sf2:#16191e;
   --ln:rgba(255,255,255,.075); --ln2:rgba(255,255,255,.14);
@@ -28,8 +32,11 @@
   --r-sm:8px; --r:14px; --r-lg:22px;
   --ease:cubic-bezier(.2,.75,.2,1);
   --nav-h:68px;
+  --dq:var(--ac); --dq2:var(--ac2);
   color-scheme:dark;
+  transition:--dq .9s var(--ease),--dq2 .9s var(--ease);
 }
+:root[data-dq=bad]{--dq:var(--l4);--dq2:color-mix(in srgb,var(--l4) 62%,var(--l2))}
 :root[data-theme=light]{
   --bg:#f3f1ea; --bg2:#ece9e0; --sf:#fffdf9; --sf2:#f6f4ed;
   --ln:rgba(30,26,18,.09); --ln2:rgba(30,26,18,.17);
@@ -65,7 +72,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* soft light behind the top of every page (it ends well above the logo strip) */
 .aurora{position:absolute;left:0;right:0;top:0;z-index:-1;height:580px;overflow:hidden;pointer-events:none}
 .aurora i{position:absolute;display:block}
-.aurora i:nth-child(1){right:-200px;top:-300px;width:980px;height:660px;background:radial-gradient(closest-side,var(--glow),transparent)}
+.aurora i:nth-child(1){right:-200px;top:-300px;width:980px;height:660px;background:radial-gradient(closest-side,color-mix(in srgb,var(--dq) 20%,transparent),transparent)}
 .aurora i:nth-child(2){left:-300px;top:-240px;width:820px;height:560px;background:radial-gradient(closest-side,var(--glow2),transparent)}
 .aurora i:nth-child(3){display:none}
 
@@ -185,9 +192,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dd-i small{display:block;margin-top:2px;color:var(--mu);font-size:.78rem;line-height:1.3}
 
 /* 5 · HOME -------------------------------------------------------------- */
-/* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. It has its own indigo accent, which recolours the hero only. */
-#hero{--ac:#818cf8;--ac2:color-mix(in srgb,var(--ac) 45%,#22d3ee);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d1c;position:relative}
-:root[data-theme=light] #hero{--ac:#4f46e5;--ac2:color-mix(in srgb,var(--ac) 55%,#0e7490);--glow:color-mix(in srgb,var(--ac) 16%,transparent);--acs:color-mix(in srgb,var(--ac) 8%,transparent);--ac-ink:#fff}
+/* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. Its accent is the colour of the data (--dq),
+   so the AI data factory's Good/Bad data switch right under it recolours it: mint and teal with good data, coral with bad. */
+#hero{--ac:var(--dq);--ac2:var(--dq2);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d10;position:relative}
+:root[data-theme=light] #hero{--glow:color-mix(in srgb,var(--ac) 16%,transparent);--acs:color-mix(in srgb,var(--ac) 8%,transparent);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
 /* a fine grid; the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
 .hx::before,.hx-cells{-webkit-mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%);mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%)}
@@ -244,7 +252,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hx-sz{position:absolute;right:-1px;top:calc(100% + 8px);padding:3px 8px;border:1px solid var(--ln2);border-radius:5px;background:var(--sf);color:var(--tx);font:500 .68rem/1.35 var(--mono);white-space:nowrap}
 /* off screen every hero animation stops */
 .hx.is-idle *,.hx.is-idle *::before,.hx.is-idle *::after{animation-play-state:paused!important}
-#hero .clients{margin-top:8px}
 @media(min-width:1000px){
   .hx{display:flex;flex-direction:column;min-height:calc(100svh - var(--nav-h))}
   .hx-shell{flex:1;grid-template-rows:minmax(0,1fr);width:100%}
@@ -265,7 +272,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 }
 /* worked-with strip: the logos scroll slowly in a loop (two copies of the list, the second hidden from screen readers).
    It pauses on hover, on focus, while a menu is open and off screen; with reduced motion it stands still and wraps. */
-.clients{position:relative;display:grid;gap:20px 40px;align-items:center;margin-top:clamp(56px,7.4vw,96px);padding-block:30px;border-top:1px solid var(--ln)}
+.clients{position:relative;display:grid;gap:20px 40px;align-items:center;padding-block:30px;border-block:1px solid var(--ln)}
 .cl-head{display:grid;gap:6px}
 .cl-hint{color:var(--fa);font-size:.78rem;line-height:1.4}
 .cl-mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
@@ -326,19 +333,60 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .reveal:not(.in) .stat-bar i{transform:scaleX(0)}
 .stat-l{margin-top:16px;max-width:24ch;color:var(--mu);font-size:.98rem;line-height:1.45}
 .stat-bar+.stat-l{margin-top:14px}
-/* AI data factory (js/main.js, 3D scene in js/factory.js): the switch, the machine, the station list and the results panel.
-   --df is the light of the data: mint for good data, coral for bad. The stage keeps its size from the start, so nothing moves when the scene appears. */
-.df{--df:var(--ac);--df2:var(--ac2);position:relative;isolation:isolate;display:grid;gap:22px;padding:clamp(16px,2.4vw,30px);border:1px solid var(--ln);border-radius:28px;background:radial-gradient(60% 70% at 40% 50%,color-mix(in srgb,var(--df) 9%,transparent),transparent 76%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
-.df[data-mode=bad]{--df:var(--l4);--df2:color-mix(in srgb,var(--l4) 70%,var(--l2))}
-.df svg{width:1em;height:1em;flex:none}
-.df-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px}
-.df-sw.filters{display:inline-flex;flex-wrap:nowrap;gap:4px;margin:0;padding:4px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge)}
-.df-sw .fbtn{display:inline-flex;align-items:center;gap:8px;padding:11px 18px}
-.df-sw .fbtn svg{font-size:1.05rem}
-.df-sw .fbtn[data-m=good][aria-pressed=true] svg{color:#0a6e47}
-.df-sw .fbtn[data-m=bad][aria-pressed=true] svg{color:#c42d47}
-.df-line{display:flex;align-items:center;gap:10px;margin-right:auto;color:var(--tx);font:500 .8rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.df-li{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--df) 16%,transparent);color:var(--df);font-size:.95rem;transition:color .5s,background .5s}
+/* AI data factory (js/main.js, 3D scene in js/factory.js), right under the hero: the header with the Good/Bad data switch, then the
+   panel with the machine, its pins, the flow of steps and the results. --df is the colour of the data (--dq). The stage keeps its size
+   from the start, so nothing moves when the scene appears. */
+#factory.sec{padding-top:clamp(28px,4vw,52px);padding-bottom:clamp(44px,5vw,72px)}
+.df,.df-top{--df:var(--dq);--df2:var(--dq2)}
+.df svg,.df-top svg{width:1em;height:1em;flex:none}
+.df-top{position:relative;display:grid;gap:22px 48px;align-items:end;padding-top:22px;margin-bottom:22px}
+.df-top::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--df),transparent 150px),linear-gradient(var(--ln),var(--ln))}
+.df-top .shead-k b{--c:var(--df);color:var(--df)}
+.df-intro h2{margin-top:14px;font-size:clamp(2.2rem,4.4vw,3.7rem);line-height:1}
+.df-intro h2 .acc{color:var(--df)}
+.df-intro .sub{margin-top:12px;max-width:46ch;color:var(--mu);font-size:1.02rem}
+@media(min-width:900px){.df-top{grid-template-columns:minmax(0,1fr) minmax(0,450px)}}
+/* the switch: two large buttons, each with its sign and a short hint */
+.df-pick{display:grid;gap:12px;padding:16px;border:1px solid color-mix(in srgb,var(--df) 38%,var(--ln));border-radius:22px;background:radial-gradient(80% 90% at 100% 0,color-mix(in srgb,var(--df) 12%,transparent),transparent 70%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),0 26px 60px -38px var(--df)}
+.df-choose{display:flex;align-items:center;gap:9px;color:var(--mu)}
+.df-try{position:relative;width:8px;height:8px;border-radius:50%;background:var(--df)}
+.df-try::after{content:"";position:absolute;inset:-5px;border:1.5px solid var(--df);border-radius:50%;animation:dftry 1.6s ease-out infinite}
+@keyframes dftry{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.6)}}
+.df-top.is-tried .df-try::after{animation:none;opacity:0}
+.df-sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border:1px solid var(--ln);border-radius:18px;background:var(--bg2)}
+.df-m{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:1px solid transparent;border-radius:14px;background:none;color:var(--mu);text-align:left;transition:border-color .3s,background .3s,color .3s}
+.df-m:hover{color:var(--tx);background:var(--sf2)}
+.df-mi{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1.5px solid currentColor;border-radius:50%;font-size:1.05rem;transition:background .3s,color .3s,border-color .3s}
+.df-m--good .df-mi{color:var(--ac)}
+.df-m--bad .df-mi{color:var(--l4)}
+.df-mt{min-width:0}
+.df-mt b{display:block;color:var(--tx);font:500 1rem/1.2 var(--sans)}
+.df-mt small{display:block;margin-top:3px;color:var(--fa);font-size:.78rem;line-height:1.3}
+.df-m--good[aria-pressed=true]{border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 11%,transparent)}
+.df-m--bad[aria-pressed=true]{border-color:color-mix(in srgb,var(--l4) 55%,transparent);background:color-mix(in srgb,var(--l4) 11%,transparent)}
+.df-m--good[aria-pressed=true] .df-mi{border-color:var(--ac);background:var(--ac);color:#0b0d10}
+.df-m--bad[aria-pressed=true] .df-mi{border-color:var(--l4);background:var(--l4);color:#0b0d10}
+.df-m[aria-pressed=true] small{color:var(--mu)}
+.df-line{display:flex;align-items:center;gap:10px;color:var(--tx);font:500 .8rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.df-li{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--df) 18%,transparent);color:var(--df);font-size:.95rem}
+/* the panel */
+.df{position:relative;isolation:isolate;display:grid;gap:18px;padding:clamp(16px,2.4vw,30px);border:1px solid var(--ln);border-radius:28px;background:radial-gradient(60% 70% at 40% 50%,color-mix(in srgb,var(--df) 9%,transparent),transparent 76%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
+.df-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
+.df-now{display:flex;align-items:center;gap:10px}
+.df-now .k{color:var(--fa)}
+.df-nt{color:var(--df);font:600 .8rem/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+/* the signs: tick, cross, sent back, block (also used by the steps and the pins) */
+.df-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-right:auto;list-style:none;color:var(--mu);font-size:.8rem}
+.df-legend li{display:flex;align-items:center;gap:7px}
+.df-sg,.df-ps{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:.72rem}
+.df-sg svg,.df-ps svg{stroke-width:2.6}
+.df-sg--r{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
+.df-sg--w{background:color-mix(in srgb,var(--l4) 18%,transparent);color:var(--l4)}
+.df-sg--f{background:color-mix(in srgb,var(--l2) 20%,transparent);color:var(--l2)}
+.df-sg--n{background:var(--sf2)}
+.df-sg--n b{width:6px;height:6px;border-radius:50%;background:var(--fa)}
+.df-sg--b{border-radius:5px;background:var(--sf2)}
+.df-sg--b b{width:10px;height:10px;border-radius:2px;background:var(--df)}
 .df-ctl{display:flex;gap:8px;visibility:hidden}
 .df.is-3d .df-ctl{visibility:visible}
 .df.is-still .df-ctl{display:none}
@@ -346,14 +394,38 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .df-pi{position:relative;width:10px;height:11px;border-inline:3px solid currentColor}
 .df-pause[aria-pressed=true] .df-pi{border:0;border-left:10px solid currentColor;border-block:5.5px solid transparent;width:0;height:0}
 .df-body{display:grid;gap:22px}
-.df-main{display:grid;gap:14px;min-width:0}
-.df-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--ln);border-radius:20px;background:radial-gradient(70% 70% at 50% 60%,color-mix(in srgb,var(--df) 7%,transparent),transparent 70%),var(--bg2);transition:background .6s}
+.df-main{display:grid;gap:16px;min-width:0}
+.df-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--ln);border-radius:20px;background:radial-gradient(70% 70% at 50% 60%,color-mix(in srgb,var(--df) 7%,transparent),transparent 70%),var(--bg2)}
 .df-still,.df-3d{position:absolute;inset:0}
 .df-still{display:grid;place-items:center;padding:4% 3%;transition:opacity .6s}
 .df.is-3d .df-still{opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .df-canvas{display:block}
 .df-3d .df-bb{--s:12px;inset:auto;transition:opacity .2s}
-.df-tip{position:absolute;z-index:2;display:grid;gap:4px;width:max-content;max-width:250px;padding:10px 12px;border:1px solid var(--ln2);border-radius:12px;background:color-mix(in srgb,var(--sf2) 92%,transparent);box-shadow:var(--shadow);color:var(--mu);font-size:.85rem;line-height:1.4;pointer-events:none;transform:translate(-50%,calc(-100% - 16px))}
+/* pins over the machine: number, name (not on phones) and the sign of each station; they ring when a file passes */
+.df-pins{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s}
+.df.is-run .df-pins{opacity:1}
+.df.is-still .df-pins{display:none}
+.df-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;margin-top:-12px;padding:3px 6px 3px 3px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--sf) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 10px 22px -12px rgba(0,0,0,.9);color:var(--tx);font:500 .68rem/1 var(--mono);letter-spacing:.04em;white-space:nowrap;pointer-events:auto;cursor:pointer;translate:-50% -100%;transition:opacity .3s,border-color .3s}
+.df-pin::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:linear-gradient(var(--ln2),transparent)}
+.df-pin b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--df);color:#0b0d10;font-size:.62rem;font-weight:700}
+.df-pn{display:none;text-transform:uppercase}
+.df-pin.is-sel .df-pn,.df-pin.is-hot .df-pn,.df-pin:hover .df-pn{display:inline}
+.df-pin.is-sel,.df-pin.is-hot,.df-pin:hover{z-index:2}
+.df-ps{width:16px;height:16px;font-size:.62rem}
+.df-ps:empty{display:none}
+.df-pin.is-off{opacity:0;pointer-events:none}
+.df-pin.is-sel,.df-pin.is-hot,.df-pin:hover{border-color:var(--df)}
+.df-pin.is-ping b,.df-st.is-ping .df-si{animation:dfping .9s ease-out}
+@keyframes dfping{from{box-shadow:0 0 0 0 color-mix(in srgb,var(--df) 80%,transparent)}to{box-shadow:0 0 0 12px transparent}}
+/* the AI meter: one block per file, straight with good data, crooked with gaps with bad data */
+.df-meter{position:absolute;right:12px;bottom:12px;z-index:1;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border:1px solid var(--ln2);border-radius:14px;background:color-mix(in srgb,var(--sf) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--mu);font:500 .7rem/1.2 var(--mono);letter-spacing:.03em;pointer-events:none}
+.df-mk{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--df);color:#0b0d10;font-weight:700}
+.df-blocks{display:flex;gap:4px}
+.df-blocks i{width:11px;height:11px;border:1px solid var(--ln2);border-radius:2px;transition:background .3s,border-color .3s,transform .5s var(--ease),opacity .3s}
+.df-blocks i.is-on{border-color:var(--df);background:var(--df);box-shadow:0 0 8px -2px var(--df)}
+.df[data-mode=bad] .df-blocks i.is-on{opacity:.7;box-shadow:none;transform:rotate(var(--r)) translateY(1px)}
+.df[data-mode=bad] .df-blocks i.is-on.df-gap{border-style:dashed;background:none}
+.df-tip{position:absolute;z-index:2;display:grid;gap:4px;width:max-content;max-width:250px;padding:10px 12px;border:1px solid var(--ln2);border-radius:12px;background:color-mix(in srgb,var(--sf2) 92%,transparent);box-shadow:var(--shadow);color:var(--mu);font-size:.85rem;line-height:1.4;pointer-events:none;transform:translate(-50%,calc(-100% - 34px))}
 .df-tip b{color:var(--tx);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
 .df-tip[hidden]{display:none}
 /* the still drawing (also the poster while the scene loads) */
@@ -406,13 +478,26 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .df[data-mode=good] .df-b,.df[data-mode=bad] .df-g{display:none}
 .df[data-sel="0"] .df-s[data-i="0"] .df-glow,.df[data-sel="1"] .df-s[data-i="1"] .df-glow,.df[data-sel="2"] .df-s[data-i="2"] .df-glow,.df[data-sel="3"] .df-s[data-i="3"] .df-glow,.df[data-sel="4"] .df-s[data-i="4"] .df-glow{opacity:1;filter:drop-shadow(0 0 6px var(--df))}
 .df[data-sel="0"] .df-s[data-i="0"] .df-plq,.df[data-sel="1"] .df-s[data-i="1"] .df-plq,.df[data-sel="2"] .df-s[data-i="2"] .df-plq,.df[data-sel="3"] .df-s[data-i="3"] .df-plq,.df[data-sel="4"] .df-s[data-i="4"] .df-plq{stroke:var(--df);stroke-width:2}
-/* the stations: names in a list under the machine; hover or focus shows what a station does, a click looks closer */
-.df-sts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;list-style:none}
-.df-st{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--ln);border-radius:12px;background:var(--surf);color:var(--mu);font:500 .86rem/1.25 var(--sans);text-align:left;transition:border-color .25s,color .25s}
-.df-st:hover,.df-st[aria-pressed=true]{border-color:color-mix(in srgb,var(--df) 55%,transparent);color:var(--tx)}
+/* the flow under the machine: five steps joined by arrows with a moving dot; each shows its icon, name and sign with a short status.
+   Hover or focus shows what a step does, a click looks closer, and a step rings when a file passes it */
+.df-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;list-style:none}
+.df-flow li{position:relative;display:flex}
+.df-st{position:relative;display:grid;align-content:start;gap:8px;width:100%;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--surf);color:var(--mu);text-align:left;transition:border-color .25s,background .25s}
+.df-st:hover,.df-st[aria-pressed=true]{border-color:color-mix(in srgb,var(--df) 55%,transparent)}
+.df-st[aria-pressed=true]{background:color-mix(in srgb,var(--df) 7%,var(--sf))}
 .df-st .bb{--c:var(--df);--s:8px;inset:-5px;opacity:0;transform:scale(.94);transition:opacity .25s,transform .35s var(--ease)}
 .df-st[aria-pressed=true] .bb{opacity:1;transform:none}
-.df-sn{color:var(--df);font:500 .72rem/1 var(--mono);letter-spacing:.06em;transition:color .5s}
+.df-sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.df-sn{color:var(--df);font:500 .72rem/1 var(--mono);letter-spacing:.06em}
+.df-si{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--df) 13%,transparent);color:var(--df);font-size:1.1rem}
+.df-sm{color:var(--tx);font:500 .92rem/1.25 var(--sans)}
+.df-ss{display:flex;align-items:flex-start;gap:7px;color:var(--mu);font-size:.78rem;line-height:1.35}
+.df-ss .df-sg{width:18px;height:18px;margin-top:-1px;font-size:.66rem}
+.df-arr{position:absolute;left:100%;top:50%;width:22px;height:2px;background:linear-gradient(90deg,var(--ln2),var(--df))}
+.df-arr::after{content:"";position:absolute;right:1px;top:-3px;width:6px;height:6px;border-top:2px solid var(--df);border-right:2px solid var(--df);transform:rotate(45deg)}
+.df-arr i{position:absolute;left:0;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--df);box-shadow:0 0 8px var(--df);animation:dfflow 1.8s linear infinite}
+@keyframes dfflow{0%{opacity:0;transform:translateX(0)}25%,75%{opacity:1}100%{opacity:0;transform:translateX(12px)}}
+.df.is-paused .df-arr i,.df.is-still .df-arr i{animation-play-state:paused}
 .df-cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;min-height:2.9em;color:var(--mu);font-size:.95rem;line-height:1.45}
 .df-cn{color:var(--tx);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
 .df-cn:empty{display:none}
@@ -446,16 +531,31 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .df.is-still .df-nav{display:flex}
 .df-nav .btn{min-height:40px;width:40px;padding:0}
 @media(min-width:1000px){.df-body{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.df-res{position:sticky;top:calc(var(--nav-h) + 20px)}}
-@media(max-width:699px){.df-sts{grid-template-columns:1fr 1fr}}
+@media(min-width:700px) and (max-width:999px){.df-flow{gap:18px}.df-arr{width:18px}.df-st{padding:10px}.df-ss .df-sst{font-size:.74rem}}
+@media(max-width:699px){
+  .df-flow{grid-template-columns:1fr;gap:14px}
+  .df-st{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;padding:10px 12px}
+  .df-sh{grid-row:1/3;flex-direction:column;gap:5px}
+  .df-arr{left:30px;top:100%;width:2px;height:14px;background:linear-gradient(var(--ln2),var(--df))}
+  .df-arr::after{right:auto;left:-2px;top:auto;bottom:1px;transform:rotate(135deg)}
+  .df-arr i{left:-2px;top:0;animation-name:dfflowv}
+  .df-pin.is-sel .df-pn,.df-pin.is-hot .df-pn,.df-pin:hover .df-pn{display:none}
+}
+@keyframes dfflowv{0%{opacity:0;transform:translateY(0)}25%,75%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
 @media(max-width:640px){
-  .df-bar{flex-direction:column;align-items:stretch}
-  .df-sw.filters{display:grid;grid-template-columns:1fr 1fr}
-  .df-sw .fbtn{justify-content:center}
+  .df-sw{grid-template-columns:1fr}
+  .df-bar{align-items:flex-start}
+  .df-ctl{width:100%}
   .df-ctl .btn{flex:1}
   .df-stage{aspect-ratio:3/2}
   .df-still{padding:2%}
   .df-cap{grid-template-columns:1fr}
+  .df-meter{right:8px;bottom:8px;gap:7px;padding:5px 8px 5px 5px}
+  .df-mtx{display:none}
+  .df-mk{width:22px;height:22px}
+  .df-blocks i{width:9px;height:9px}
 }
+@media(prefers-reduced-motion:reduce){:root{transition:none}.df-try::after,.df-arr i{animation:none}}
 /* project showcase ("Explore my work"): picking a project swaps the plate, the tint and the text.
    Each text block stacks every project in one grid cell (.sc-stack), so its height never changes. All six use one colour, --tint (the site accent). */
 .sc,.gal{--tint:var(--ac)}

@@ -30,3 +30,5 @@ factory: { art: "road", good: "harsh braking", bad: "cornering", right: "Harsh b
 - `right` / `wrong`: the answer the AI gives after learning from each.
 
 Remove the `factory` line to take a project off the belt. The 3D scene is `js/factory.js`, which uses the three.js copy inside `js/lanyard.js`. With reduced motion, data saver or no WebGL, a still drawing with the same switch and results panel is shown instead.
+
+The section sits right under the hero. Its Good/Bad data switch also recolours the top of the page: mint with good data, coral with bad. The ID card band takes `profile.lanyard.band.colors` with good data and `band.badColors` with bad data; the other colours are `--dq` / `--dq2` at the top of `css/style.css`.

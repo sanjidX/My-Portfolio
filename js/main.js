@@ -326,7 +326,7 @@
 
     /* the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
     var cctx = cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
-    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#818cf8"; }
+    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#6fe3a9"; }
     function sizeCells() {
       cdpr = Math.min(2, window.devicePixelRatio || 1);
       cells.width = Math.round(hx.offsetWidth * cdpr);
@@ -901,6 +901,8 @@
     var cn = navigator.connection;
     return !(reduce || (cn && cn.saveData) || !("IntersectionObserver" in window) || !("ResizeObserver" in window) || !window.Promise || !glOK());
   }
+  /* recolours the ID card's band (set by lanyard() once the card is up; the AI data factory's switch calls it) */
+  var lyTint = function () {};
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
@@ -932,10 +934,21 @@
         return Promise.all([photo(), fonts()]);
       }).then(function (r) {
         if (dead) { return; }
-        var S = LY.settings || {};
-        var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
-          band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
-        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
+        var S = LY.settings || {}, arts = {}, shown = "";
+        /* the band takes the colour of the data: LY.band.colors with good data, LY.band.badColors with bad data */
+        function paint(m) {
+          m = m === "bad" && LY.band.badColors ? "bad" : "good";
+          shown = m;
+          return arts[m] || (arts[m] = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
+            band: m === "bad" ? LY.band.badColors : LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius));
+        }
+        function images(a) { return Object.assign({}, S, { frontImage: a.front, backImage: a.back, strapImage: a.strap }); }
+        var art = paint(root.getAttribute("data-dq"));
+        lyTint = function (m) {
+          if (!ctl || dead || (m === "bad" && LY.band.badColors ? "bad" : "good") === shown) { return; }
+          ctl.update(images(paint(m)));
+        };
+        ctl = window.SanjidLanyard.mount(box, images(art), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
@@ -956,7 +969,7 @@
     seen.observe(st);
   }
 
-  /* ---------- AI data factory (home, after Results) ----------
+  /* ---------- AI data factory (home, right under the hero) ----------
      The same raw files go through the same machine with good or with bad labels. The cards are the projects in work that have a
      "factory" entry, the check lights are process.steps and the plate shows hero.facts, so the section follows content.js.
      The 3D scene (js/factory.js, on the three.js copy in js/lanyard.js) loads when the section comes near. With reduced motion,
@@ -1022,26 +1035,50 @@
     cx.forEach(function (x, n) { o += '<g class="df-s" data-i="' + n + '"><rect class="df-glow" x="' + (x - 78) + '" y="282" width="156" height="5" rx="2.5"/><rect class="df-plq" x="' + (x - 26) + '" y="334" width="52" height="28" rx="7"/>' + txt("df-num", x, 354, pad2(n + 1), true) + "</g>"; });
     return '<svg class="df-svg" viewBox="0 22 1000 368" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + o + "</svg>";
   }
+  /* station icons for the flow strip (24px line icons) */
+  var DF_ST_IC = [
+    '<path d="M4 13l2.2-7h11.6l2.2 7v5H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
+    '<path d="M3.5 11.5V4.5h7l9 9-7 7z"/><circle cx="7.6" cy="8.4" r="1.4"/>',
+    '<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/>',
+    '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M9 13l2 2 4-4.5"/>',
+    '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>'
+  ];
+  var DF_FIX = '<path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M4 4v4h4"/>';
   function factoryH(L) {
-    var X = C.factory, R = X.results, St = X.stations, steps = (C.process && C.process.steps || []).length || 5;
-    var sw = '<div class="filters df-sw" role="group" aria-label="' + esc(X.switchLabel) + '">' + ["good", "bad"].map(function (m) {
-      return '<button class="fbtn df-m" type="button" data-m="' + m + '" aria-pressed="' + (m === "good") + '">' + icon(m === "good" ? IC.check : IC.close) + esc(X.modes[m]) + "</button>";
+    var X = C.factory, R = X.results, St = X.stations, H = X.modeHints || {}, G = X.legend || {}, steps = (C.process && C.process.steps || []).length || 5;
+    var sw = '<div class="df-sw" role="group" aria-label="' + esc(X.switchLabel) + '">' + ["good", "bad"].map(function (m) {
+      return '<button class="df-m df-m--' + m + '" type="button" data-m="' + m + '" aria-pressed="' + (m === "good") + '"><span class="df-mi">' + icon(m === "good" ? IC.check : IC.close) + '</span><span class="df-mt"><b>' +
+        esc(X.modes[m]) + "</b>" + (H[m] ? "<small>" + esc(H[m]) + "</small>" : "") + "</span></button>";
     }).join("") + "</div>";
     function row(m) {
       return '<div class="df-row df-row--' + m + '"><p class="df-rh">' + icon(m === "good" ? IC.check : IC.close) + esc(R[m]) + '</p><dl><div><dt class="k">' + esc(R.label) + '</dt><dd class="df-' + m + '-l"></dd></div><div><dt class="k">' +
         esc(R.answer) + '</dt><dd class="df-' + m + '-a"></dd></div></dl></div>';
     }
-    return wrap(secHead(X.eyebrow, X.heading, X.intro) +
+    var legend = '<ul class="df-legend" aria-label="' + esc(G.label || "") + '">' +
+      '<li><i class="df-sg df-sg--r">' + icon(IC.check) + "</i>" + esc(G.right) + '</li><li><i class="df-sg df-sg--w">' + icon(IC.close) + "</i>" + esc(G.wrong) + "</li>" +
+      '<li><i class="df-sg df-sg--f">' + icon(DF_FIX) + "</i>" + esc(G.fixed) + '</li><li><i class="df-sg df-sg--b"><b></b></i>' + esc(G.block) + "</li></ul>";
+    var meter = '<div class="df-meter" aria-hidden="true"><span class="df-mk">' + esc((X.meter || {}).label || "AI") + '</span><span class="df-blocks">' +
+      L.map(function (c, n) { return '<i style="--r:' + [-12, 9, -6, 14, -10, 7, -14, 11, -5, 13, -9, 6][n] + 'deg"' + (n % 5 === 3 ? ' class="df-gap"' : "") + "></i>"; }).join("") + '</span><span class="df-mtx"></span></div>';
+    var pins = '<div class="df-pins" aria-hidden="true">' + St.map(function (st, n) {
+      return '<span class="df-pin" data-i="' + n + '"><b>' + pad2(n + 1) + '</b><span class="df-pn">' + esc(st.name) + '</span><i class="df-ps"></i></span>';
+    }).join("") + "</div>";
+    var flow = '<ol class="df-flow" aria-label="' + esc(X.stationsLabel) + '">' + St.map(function (st, n) {
+      return '<li><button class="df-st" type="button" data-i="' + n + '" aria-pressed="false" aria-describedby="df-sx' + n + '">' +
+        '<span class="df-sh"><span class="df-sn">' + pad2(n + 1) + '</span><span class="df-si" aria-hidden="true">' + icon(DF_ST_IC[n] || DF_ST_IC[0]) + '</span></span>' +
+        '<span class="df-sm">' + esc(st.name) + '</span><span class="df-ss"><i class="df-sg" aria-hidden="true"></i><span class="df-sst"></span></span>' + BB +
+        '</button><span class="sr" id="df-sx' + n + '">' + esc(st.text) + "</span>" + (n < St.length - 1 ? '<span class="df-arr" aria-hidden="true"><i></i></span>' : "") + "</li>";
+    }).join("") + "</ol>";
+    return wrap(
+      '<header class="df-top reveal"><div class="df-intro">' + kicker(X.eyebrow, X.heading) + "<h2>" + accent(X.heading) + '</h2><p class="sub">' + esc(X.intro) + "</p></div>" +
+        '<div class="df-pick"><p class="k df-choose"><span class="df-try" aria-hidden="true"></span>' + esc(X.choose || X.switchLabel) + "</p>" + sw +
+        '<p class="df-line"><span class="df-li" aria-hidden="true"></span><span class="df-lt"></span></p></div></header>' +
       '<div class="df reveal" id="df" data-mode="good">' +
-        '<div class="df-bar">' + sw + '<p class="df-line"><span class="df-li" aria-hidden="true"></span><span class="df-lt"></span></p>' +
+        '<div class="df-bar"><p class="df-now"><span class="df-li" aria-hidden="true"></span><span class="k">' + esc(X.now || "") + '</span><b class="df-nt"></b></p>' + legend +
           '<div class="df-ctl"><button class="btn df-pause" type="button" aria-pressed="false"><span class="df-pi" aria-hidden="true"></span>' + esc(X.pause) + '</button><button class="btn df-ov" type="button">' + esc(X.overview) + "</button></div></div>" +
         '<div class="df-body"><div class="df-main">' +
-          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div><div class="df-tip" aria-hidden="true" hidden><b></b><span></span></div></div>' +
-          '<ol class="df-sts" aria-label="' + esc(X.stationsLabel) + '">' + St.map(function (s, n) {
-            return '<li><button class="df-st" type="button" data-i="' + n + '" aria-pressed="false" aria-describedby="df-sx' + n + '"><span class="df-sn">' + pad2(n + 1) + '</span><span class="df-sm">' + esc(s.name) + "</span>" + BB +
-              '</button><span class="sr" id="df-sx' + n + '">' + esc(s.text) + "</span></li>";
-          }).join("") + "</ol>" +
-          '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
+          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div>' + pins + meter +
+            '<div class="df-tip" aria-hidden="true" hidden><b></b><span></span></div></div>' +
+          flow + '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
           '<aside class="df-res" aria-labelledby="df-rh"><div class="df-rt"><p class="k" id="df-rh">' + esc(R.heading) + '</p><span class="k df-cnt"></span></div>' +
             '<div class="df-file"><span class="df-fi" aria-hidden="true"></span><div><b class="df-ft"></b><small class="df-fs"></small></div><span class="bb" aria-hidden="true"></span></div>' +
             row("good") + row("bad") +
@@ -1051,10 +1088,10 @@
       '</div><p class="note">' + esc(X.note) + "</p>");
   }
   function factory(L) {
-    var X = C.factory, el = $("#df");
+    var X = C.factory, el = $("#df"), top = $(".df-top");
     if (!el) { return; }
-    var box = $(".df-3d", el), tip = $(".df-tip", el), live = $(".df-live", el), pauseB = $(".df-pause", el);
-    var stB = $$(".df-st", el), mB = $$(".df-m", el), mode = "good", cur = 0, ctl = null, dead = false, sel = -1, act = -1, started = false;
+    var box = $(".df-3d", el), tip = $(".df-tip", el), live = $(".df-live", el), pauseB = $(".df-pause", el), pinEls = $$(".df-pin", el), blockEls = $$(".df-blocks i", el);
+    var stB = $$(".df-st", el), mB = $$(".df-m", top), mode = "good", cur = 0, ctl = null, dead = false, sel = -1, act = -1, started = false, fixing = false, nBuilt = 0;
     function stText(i) { var s = X.stations[i]; return i === 1 && mode === "bad" && s.bad ? s.bad : s.text; }
     function caption() {
       var i = act >= 0 ? act : sel;
@@ -1073,17 +1110,51 @@
       $(".df-bad-l", el).textContent = c.bad; $(".df-bad-a", el).textContent = c.wrong;
       $(".df-link", el).setAttribute("href", c.href);
     }
+    /* the signs: a tick, a cross or the "sent back" arrow for every step and every pin, and the blocks of the AI */
+    function signFor(n) {
+      if (n === 0) { return { cls: "n", ic: "", txt: (X.stations[0].status || {})[mode] || "" }; }
+      if (n === 1 && fixing && mode === "good") { return { cls: "f", ic: DF_FIX, txt: X.fixing || "" }; }
+      return { cls: mode === "good" ? "r" : "w", ic: mode === "good" ? IC.check : IC.close, txt: (X.stations[n].status || {})[mode] || "" };
+    }
+    function signs() {
+      stB.forEach(function (b, n) {
+        var g = signFor(n), sg = $(".df-sg", b);
+        sg.className = "df-sg df-sg--" + g.cls; sg.innerHTML = g.ic ? icon(g.ic) : "<b></b>";
+        $(".df-sst", b).textContent = g.txt;
+      });
+      pinEls.forEach(function (pe, n) {
+        var g = signFor(n), ps = $(".df-ps", pe);
+        ps.className = "df-ps df-sg--" + g.cls; ps.innerHTML = g.ic ? icon(g.ic) : "";
+      });
+    }
+    function meter(n) {
+      nBuilt = n;
+      blockEls.forEach(function (b, k) { b.classList.toggle("is-on", k < n); });
+      $(".df-mtx", el).textContent = fill((X.meter || {}).text, { n: n, total: L.length });
+    }
+    function ping(n) {
+      [stB[n], pinEls[n]].forEach(function (e) {
+        if (!e) { return; }
+        e.classList.remove("is-ping"); void e.offsetWidth; e.classList.add("is-ping");
+      });
+    }
     function setMode(m, by) {
       mode = m === "bad" ? "bad" : "good";
       el.setAttribute("data-mode", mode);
+      root.setAttribute("data-dq", mode); /* the hero, the ID card band and the factory share the colour of the data */
+      lyTint(mode);
       mB.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === mode ? "true" : "false"); });
-      $(".df-li", el).innerHTML = icon(mode === "good" ? IC.check : IC.close);
-      $(".df-lt", el).textContent = X.lines[mode];
+      $$(".df-li", top.parentNode).forEach(function (e) { e.innerHTML = icon(mode === "good" ? IC.check : IC.close); });
+      $(".df-lt", top).textContent = X.lines[mode];
+      $(".df-nt", el).textContent = X.modes[mode];
       $("#df-sx1").textContent = stText(1);
       $(".df-row--good", el).classList.toggle("is-now", mode === "good");
       $(".df-row--bad", el).classList.toggle("is-now", mode === "bad");
+      if (mode === "bad") { fixing = false; }
+      signs();
       caption();
       if (by === "user") {
+        top.classList.add("is-tried");
         if (ctl) { ctl.setMode(mode, true); }
         var c = L[cur];
         live.textContent = fill(X.announce, { mode: X.modes[mode], line: X.lines[mode], file: c.label, answer: mode === "good" ? c.right : c.wrong });
@@ -1092,41 +1163,51 @@
     function select(i) {
       sel = i;
       stB.forEach(function (b, n) { b.setAttribute("aria-pressed", n === i ? "true" : "false"); });
+      pinEls.forEach(function (pe, n) { pe.classList.toggle("is-sel", n === i); });
       el.setAttribute("data-sel", i >= 0 ? String(i) : "");
       caption();
     }
-    /* the still version: the switch, the station list and the results panel still work, with buttons to step through the files */
+    function pick(n) {
+      if (sel === n) { select(-1); if (ctl) { ctl.overview(); } return; }
+      select(n);
+      if (ctl) { ctl.focus(n); }
+    }
+    function on(n) { act = n; if (ctl) { ctl.mark(n); } caption(); }
+    function out(n) { if (act === n) { act = -1; if (ctl) { ctl.mark(-1); } caption(); } }
+    /* the still version: the switch, the steps and the results panel still work, with buttons to step through the files */
     function still() {
       if (dead) { return; }
       dead = true;
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
-      el.classList.remove("is-3d");
+      el.classList.remove("is-3d", "is-run");
       el.classList.add("is-still");
       tip.hidden = true;
+      meter(L.length);
       caption();
     }
     mB.forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-m"), "user"); }); });
     stB.forEach(function (b, n) {
-      b.addEventListener("click", function () {
-        if (sel === n) { select(-1); if (ctl) { ctl.overview(); } return; }
-        select(n);
-        if (ctl) { ctl.focus(n); }
-      });
-      function on() { act = n; if (ctl) { ctl.mark(n); } caption(); }
-      function out() { if (act === n) { act = -1; if (ctl) { ctl.mark(-1); } caption(); } }
-      b.addEventListener("mouseenter", on); b.addEventListener("focus", on);
-      b.addEventListener("mouseleave", out); b.addEventListener("blur", out);
+      b.addEventListener("click", function () { pick(n); });
+      b.addEventListener("mouseenter", function () { on(n); }); b.addEventListener("focus", function () { on(n); });
+      b.addEventListener("mouseleave", function () { out(n); }); b.addEventListener("blur", function () { out(n); });
+    });
+    pinEls.forEach(function (pe, n) {
+      pe.addEventListener("click", function () { pick(n); });
+      pe.addEventListener("mouseenter", function () { on(n); });
+      pe.addEventListener("mouseleave", function () { out(n); });
     });
     $(".df-ov", el).addEventListener("click", function () { select(-1); if (ctl) { ctl.overview(); } });
     pauseB.addEventListener("click", function () {
       var paused = pauseB.getAttribute("aria-pressed") !== "true";
       pauseB.setAttribute("aria-pressed", paused ? "true" : "false");
+      el.classList.toggle("is-paused", paused);
       if (ctl) { if (paused) { ctl.pause(); } else { ctl.play(); } }
     });
     $(".df-prev", el).addEventListener("click", function () { show((cur - 1 + L.length) % L.length); });
     $(".df-next", el).addEventListener("click", function () { show((cur + 1) % L.length); });
     show(0);
     setMode("good");
+    meter(0);
     if (!lanyardOK()) { still(); return; }
 
     function start() {
@@ -1140,7 +1221,7 @@
         return fontsReady(["400 64px " + F.serif, "500 24px " + F.sans, "500 20px " + F.mono, "600 20px " + F.mono, "700 20px " + F.mono]);
       }).then(function () {
         if (dead) { return; }
-        var cs = window.getComputedStyle(el), v = function (n) { return cs.getPropertyValue(n).trim(); }, nProj = 0;
+        var cs = window.getComputedStyle(root), v = function (n) { return cs.getPropertyValue(n).trim(); }, nProj = 0;
         cats.forEach(function (f) { nProj += f.items.length; });
         var S = X.scene || {};
         ctl = window.SanjidFactory.mount(box, {
@@ -1152,14 +1233,27 @@
           colors: { good: v("--ac"), good2: v("--ac2"), bad: v("--l4"), fix: v("--l2"), fa: v("--fa"), mu: v("--mu"), goodInk: "#0a6e47", badInk: "#c42d47" },
           fonts: F,
           mode: mode,
-          auto: true
+          auto: !top.classList.contains("is-tried")
         }, {
           onReady: function () { if (!dead) { el.classList.add("is-3d"); caption(); } },
           onError: still,
           onCard: function (i) { show(i); },
           onMode: function (m) { setMode(m, "auto"); },
           onStation: function (i) { select(i); },
+          onPass: function (n) { ping(n); },
+          onFix: function (f) { fixing = f; signs(); },
+          onBuilt: function (n) { meter(n); },
+          onPins: function (list) {
+            if (!el.classList.contains("is-run")) { el.classList.add("is-run"); }
+            list.forEach(function (q, n) {
+              var pe = pinEls[n];
+              if (!pe) { return; }
+              pe.style.transform = "translate3d(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px,0)";
+              pe.classList.toggle("is-off", !q.on);
+            });
+          },
           onHover: function (i, x, y) {
+            pinEls.forEach(function (pe, n) { pe.classList.toggle("is-hot", n === i); });
             if (i < 0) { tip.hidden = true; return; }
             $("b", tip).textContent = pad2(i + 1) + " · " + X.stations[i].name;
             $("span", tip).textContent = stText(i);
@@ -1179,10 +1273,17 @@
   }
 
   if (page === "home") {
-    put("hero", heroH() + clientsH());
+    put("hero", heroH());
     heroCanvas();
-    clients();
     lanyard();
+    /* the AI data factory sits right under the ID card and the bio; its switch recolours the hero */
+    var dfL = C.factory ? factoryCards() : [];
+    if (dfL.length) {
+      put("factory", factoryH(dfL), "sec");
+      factory(dfL);
+    }
+    put("worked", clientsH());
+    clients();
 
     var allP = [];
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
@@ -1190,12 +1291,6 @@
       return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
         '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
     }).join("") + "</ul>"), "sec");
-
-    var dfL = C.factory ? factoryCards() : [];
-    if (dfL.length) {
-      put("factory", factoryH(dfL), "sec");
-      factory(dfL);
-    }
 
     var scStart = 0;
     allP.forEach(function (e, i) { if (e.x.id === "dashcam") { scStart = i; } });
