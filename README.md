@@ -29,6 +29,8 @@ factory: { art: "road", good: "harsh braking", bad: "cornering", right: "Harsh b
 - `good` / `bad`: the label the file gets with good and with bad data.
 - `right` / `wrong`: the answer the AI gives after learning from each.
 
+How the flow reads: files move one step at a time through six stops (collect, label, check, learn, test, answer), and each station visibly works on the file in front of it. One file is followed at a time. It is outlined, a chip under it shows its name and label, and the step tracker under the scene says what is happening to it ("Labeling…") with a bar for how long that step takes. Pins over the stations show which ones are busy. With good data, one file per round gets a wrong first label, is caught at the check and sent back to be fixed. With bad data nothing is checked and the mistake reaches the answer. The words for this are `factory.doing`, `factory.following`, `factory.legend` and `factory.scene`.
+
 Remove the `factory` line to take a project off the belt. The 3D scene is `js/factory.js`, which uses the three.js copy inside `js/lanyard.js`. With reduced motion, data saver or no WebGL, a still drawing with the same switch and results panel is shown instead.
 
 The section sits right under the hero. Its Good/Bad data switch also recolours the top of the page: mint with good data, coral with bad. The ID card band takes `profile.lanyard.band.colors` with good data and `band.badColors` with bad data; the other colours are `--dq` / `--dq2` at the top of `css/style.css`.

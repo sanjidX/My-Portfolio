@@ -988,49 +988,72 @@
   function dfSvg(L, X, steps) {
     var S = X.scene || {}, cx = [110, 300, 500, 700, 890], o = "", i;
     function both(g, b) { return '<g class="df-g">' + g + '</g><g class="df-b">' + b + "</g>"; }
-    function tk(x, y, s) { return '<path class="df-tk" d="M' + n1(x - s * 0.42) + " " + n1(y) + "l" + n1(s * 0.3) + " " + n1(s * 0.3) + "l" + n1(s * 0.57) + " " + n1(-s * 0.64) + '"/>'; }
-    function xx(x, y, s) { var h = s * 0.34; return '<path class="df-xx" d="M' + n1(x - h) + " " + n1(y - h) + "l" + n1(2 * h) + " " + n1(2 * h) + "M" + n1(x + h) + " " + n1(y - h) + "l" + n1(-2 * h) + " " + n1(2 * h) + '"/>'; }
+    function tk(x, y, s, c) { return '<path class="df-tk' + (c ? " " + c : "") + '" d="M' + n1(x - s * 0.42) + " " + n1(y) + "l" + n1(s * 0.3) + " " + n1(s * 0.3) + "l" + n1(s * 0.57) + " " + n1(-s * 0.64) + '"/>'; }
+    function xx(x, y, s, c) { var h = s * 0.34; return '<path class="df-xx' + (c ? " " + c : "") + '" d="M' + n1(x - h) + " " + n1(y - h) + "l" + n1(2 * h) + " " + n1(2 * h) + "M" + n1(x + h) + " " + n1(y - h) + "l" + n1(-2 * h) + " " + n1(2 * h) + '"/>'; }
+    function dot(c, x, y, r) { return '<circle class="' + c + '" cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '"/>'; }
+    function q(x, y) { return dot("df-qc", x, y, 5.5) + txt("df-qt", x, y + 3, "?", true); }
+    /* a file: its picture, the label box (tight or off target) and the tag */
+    function file(x, y, inner) { return rect("df-card", x, y, 34, 44, 4) + '<rect class="df-cart" x="' + (x + 4) + '" y="' + (y + 4) + '" width="26" height="22" rx="2"/>' + (inner || ""); }
+    function boxAt(x, y, d) { return '<path class="df-cbb" d="M' + (x + 6 + d) + " " + (y + 10 + d) + "v-4h4M" + (x + 28 + d) + " " + (y + 10 + d) + "v-4h-4M" + (x + 6 + d) + " " + (y + 20 + d) + "v4h4M" + (x + 28 + d) + " " + (y + 20 + d) + "v4h-4" + '"/>'; }
+    function lab(x, y) { return both(boxAt(x, y, 0) + rect("df-cl", x + 4, y + 30, 26, 9, 4), boxAt(x, y, 6) + rect("df-cl", x + 4, y + 30, 26, 9, 4)); }
     o += '<rect class="df-pl" x="16" y="314" width="968" height="70" rx="18"/><rect class="df-pl2" x="24" y="314" width="952" height="8" rx="4"/>';
     /* the train-test zone under stations 3 and 4 */
-    o += '<rect class="df-zone" x="404" y="30" width="392" height="300" rx="18"/>' + txt("df-zt", 420, 52, esc(String(S.zone || "").toUpperCase()));
-    /* 1 raw data */
-    o += '<path class="df-dark" d="M70 96L82 74H138L150 96Z"/><rect class="df-gr" x="40" y="96" width="140" height="190" rx="10"/><rect class="df-scr" x="52" y="110" width="116" height="150" rx="6"/>';
-    for (i = 0; i < 4; i++) { o += rect("df-r1", 60, 120 + i * 34, 100, 26, 5) + rect("df-nolab", 108, 126 + i * 34, 44, 14, 7); }
-    /* 2 annotation and QA */
-    o += rect("df-gr", 240, 88, 12, 124, 3) + rect("df-gr", 348, 88, 12, 124, 3) + rect("df-gr", 230, 80, 140, 16, 5) + rect("df-dark", 286, 96, 28, 26, 5) +
-      '<path class="df-beam" d="M300 122V262"/>' + rect("df-ivory", 230, 208, 140, 78, 10);
+    o += '<rect class="df-zone" x="404" y="26" width="392" height="304" rx="18"/>' + txt("df-zt", 420, 44, esc(String(S.zone || "").toUpperCase()));
+    /* 1 raw data: files wait in the inbox on top, the screen lists kinds of files with no label */
+    o += rect("df-gr", 40, 110, 140, 176, 10) + rect("df-scr", 52, 124, 116, 136, 6) + rect("df-dark", 50, 98, 120, 12, 4);
+    for (i = 0; i < 4; i++) { o += rect("df-r1", 60, 132 + i * 32, 100, 24, 5) + rect("df-nolab", 108, 138 + i * 32, 44, 12, 6); }
+    [64, 86, 108].forEach(function (x, k) { o += rect("df-card", x, 58 - k * 2, 28, 40 + k * 2, 4) + q(x + 14, 76); });
+    /* 2 annotation and QA: the label head on the left, the scanner on the right, one light per process step */
+    o += rect("df-gr", 236, 88, 10, 124, 3) + rect("df-gr", 354, 88, 10, 124, 3) + rect("df-gr", 228, 80, 144, 16, 5) +
+      rect("df-dark", 250, 96, 26, 26, 5) + '<path class="df-beam" d="M263 122V246"/>' + rect("df-dark", 320, 96, 36, 12, 4) +
+      both('<rect class="df-sheet" x="324" y="108" width="28" height="138"/>', "") + rect("df-ivory", 230, 208, 140, 78, 10);
     var dots = "", off = "";
     for (i = 0; i < steps; i++) { var lx = steps === 1 ? 300 : 248 + i * 104 / (steps - 1); dots += '<circle class="df-led" cx="' + n1(lx) + '" cy="230" r="6"/>'; off += '<circle class="df-led0" cx="' + n1(lx) + '" cy="230" r="6"/>'; }
     o += both(dots + rect("df-badge", 236, 36, 128, 32, 16) + tk(258, 52, 18) + txt("df-bt", 312, 57, esc(String((S.badge || {}).good || "").toUpperCase()), true),
       off + '<rect class="df-badge0" x="237" y="37" width="126" height="30" rx="15"/>' + xx(258, 52, 16) + txt("df-bt0", 312, 57, esc(String((S.badge || {}).bad || "").toUpperCase()), true));
-    /* 3 train */
-    o += rect("df-chr", 497, 142, 6, 66, 3) + rect("df-gr", 432, 206, 136, 80, 10) + rect("df-scr", 444, 218, 112, 56, 5);
-    o += both('<path class="df-crv" d="M450 226C470 258 486 264 506 266S540 268 550 268"/><ellipse class="df-rg" cx="500" cy="128" rx="58" ry="14"/><ellipse class="df-rg2" cx="500" cy="128" rx="44" ry="11"/><ellipse class="df-rg" cx="500" cy="128" rx="30" ry="8"/>',
-      '<path class="df-crv" d="M450 246L458 232L465 258L473 238L480 262L489 228L497 252L505 236L513 264L522 240L530 256L538 230L546 250L552 242"/><ellipse class="df-rg" cx="500" cy="128" rx="58" ry="14" transform="rotate(24 500 128)"/><ellipse class="df-rg2" cx="500" cy="128" rx="44" ry="11" transform="rotate(-38 500 128)"/><ellipse class="df-rg" cx="500" cy="128" rx="30" ry="8" transform="rotate(64 500 128)"/>');
-    o += '<circle class="df-core" cx="500" cy="128" r="12"/>';
-    /* 4 test */
-    o += rect("df-chr", 685, 168, 6, 48, 3) + rect("df-gr", 630, 94, 116, 78, 8) + rect("df-scr", 638, 102, 100, 62, 5) + rect("df-r1", 646, 110, 40, 46, 4) +
-      rect("df-ivory", 632, 212, 136, 74, 10) + rect("df-gr", 740, 170, 40, 44, 6) + rect("df-paper", 746, 112, 28, 60, 2);
-    o += both(tk(712, 134, 34) + tk(760, 128, 12) + tk(760, 146, 12) + tk(760, 164, 12), xx(712, 134, 30) + xx(760, 128, 11) + xx(760, 146, 11) + xx(760, 164, 11));
-    /* 5 AI output: the screen and the AI, built from blocks */
-    o += rect("df-chr", 852, 200, 6, 30, 3) + rect("df-ivory", 800, 104, 112, 100, 8) + rect("df-scr2", 808, 112, 96, 84, 5) + rect("df-r1", 816, 122, 34, 30, 4) +
-      rect("df-ln", 858, 124, 38, 6, 3) + rect("df-ln", 858, 136, 28, 6, 3) + rect("df-gr", 790, 226, 128, 60, 10) + '<ellipse class="df-pod" cx="950" cy="282" rx="30" ry="7"/>';
-    var gb = "", bb = "", k;
+    /* 3 train: the AI model, a small network; the same links light up with good data, scattered ones with bad data */
+    o += rect("df-ivory", 430, 40, 140, 98, 8) + rect("df-scr", 437, 47, 126, 84, 5) + rect("df-chr", 497, 138, 6, 70, 3) +
+      rect("df-gr", 432, 206, 136, 80, 10) + rect("df-scr", 444, 218, 112, 56, 5);
+    var NXs = [466, 500, 534], NY = [[66, 89, 112], [58, 78, 98, 118], [78, 100]], lk = "", lg = "", lb = "", nd = "", nb = "", k = 0;
+    for (var l = 0; l < 2; l++) {
+      NY[l].forEach(function (ya, ia) {
+        NY[l + 1].forEach(function (yb, ib) {
+          var d = "M" + NXs[l] + " " + ya + "L" + NXs[l + 1] + " " + yb, pat = l === 0 ? ib % 3 === ia : ib === (ia < 2 ? 0 : 1);
+          lk += '<path class="df-lk" d="' + d + '"/>';
+          if (pat) { lg += '<path class="df-lk1" d="' + d + '"/>'; }
+          if ([1, 4, 6, 9, 13, 17].indexOf(k) >= 0) { lb += '<path class="df-lk2" d="' + d + '"/>'; }
+          k++;
+        });
+      });
+    }
+    NY.forEach(function (col, l2) { col.forEach(function (y, n) { nd += dot("df-node1", NXs[l2], y, 5); nb += dot((n + l2) % 2 ? "df-node2" : "df-node", NXs[l2], y, 5); }); });
+    o += lk + both(lg + nd, lb + nb);
+    o += both('<path class="df-crv" d="M450 226C470 258 486 264 506 266S540 268 550 268"/>',
+      '<path class="df-crv" d="M450 246L458 232L465 258L473 238L480 262L489 228L497 252L505 236L513 264L522 240L530 256L538 230L546 250L552 242"/>');
+    /* 4 test: a new example, the AI's guess beside the correct answer, the verdict; one mark per file tested */
+    o += rect("df-chr", 685, 178, 6, 34, 3) + rect("df-gr", 624, 82, 128, 96, 8) + rect("df-scr", 631, 89, 114, 82, 5) + rect("df-r1", 638, 100, 38, 48, 4) +
+      rect("df-ln2", 684, 104, 44, 6, 3) + rect("df-ln2", 684, 124, 34, 6, 3) + rect("df-ivory", 632, 212, 136, 74, 10);
+    o += both(dot("df-okc", 726, 152, 12) + tk(726, 152, 14, "df-tkd") + tk(668, 244, 13) + tk(692, 244, 13) + tk(716, 244, 13),
+      dot("df-noc", 726, 152, 12) + xx(726, 152, 13, "df-tkd") + xx(668, 244, 12) + xx(692, 244, 12) + xx(716, 244, 12));
+    /* 5 AI output: the answer in a bubble with its verdict, and the AI built from blocks */
+    o += rect("df-chr", 852, 200, 6, 30, 3) + rect("df-ivory", 800, 104, 112, 100, 8) + rect("df-scr2", 808, 112, 96, 84, 5) + rect("df-r1", 814, 122, 30, 26, 4) +
+      '<path class="df-bub" d="M854 128h40a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-30l-10 10v-10a6 6 0 0 1-6-6v-28a6 6 0 0 1 6-6z"/>' +
+      rect("df-ln", 856, 140, 34, 6, 3) + rect("df-ln", 856, 152, 24, 6, 3) + rect("df-gr", 790, 226, 128, 60, 10) + '<ellipse class="df-pod" cx="950" cy="282" rx="30" ry="7"/>';
+    var gb = "", bb = "";
     for (k = 0; k < 6; k++) {
       var bx = 934 + (k % 2) * 18, by = 262 - Math.floor(k / 2) * 18;
       gb += rect("df-blk", bx, by, 16, 16, 3);
       if (k !== 3) { bb += '<rect class="df-blk0" x="' + (bx + [2, -3, 4, 0, -4, 3][k]) + '" y="' + (by - [0, 2, 3, 0, 6, 8][k]) + '" width="16" height="16" rx="3" transform="rotate(' + [8, -14, 18, 0, -22, 12][k] + " " + (bx + 8) + " " + (by + 8) + ')"/>'; }
     }
-    o += both(tk(870, 176, 22) + gb + '<circle class="df-core" cx="951" cy="198" r="7"/>', xx(870, 176, 20) + bb + '<circle class="df-core0" cx="951" cy="192" r="6"/>');
-    /* the belt with cards: unlabeled before station 2, labelled after it */
+    o += both(dot("df-okc", 898, 128, 9) + tk(898, 128, 10, "df-tkd") + gb + '<circle class="df-core" cx="951" cy="198" r="7"/>',
+      dot("df-noc", 898, 128, 9) + xx(898, 128, 9, "df-tkd") + bb + '<circle class="df-core0" cx="951" cy="192" r="6"/>');
+    /* the belt: a file with no label, one being labelled, one checked, one on its way to the test */
     o += rect("df-belt", 36, 290, 928, 22, 11) + '<path class="df-lit" d="M50 301H950"/>';
-    [210, 400, 600, 800].forEach(function (x, n) { o += '<path class="df-chev" d="M' + (x + 56) + " 296l6 5-6 5" + '"/>'; });
-    [[200, 0], [395, 1], [595, 2], [785, 3]].forEach(function (c) {
-      var x = c[0], raw = c[1] === 0;
-      o += rect("df-card", x, 248, 34, 44, 4) + '<rect class="df-cart" x="' + (x + 4) + '" y="252" width="26" height="22" rx="2"/>' +
-        (raw ? rect("df-nolab", x + 4, 278, 26, 9, 4) : both(rect("df-cl", x + 4, 278, 26, 9, 4) + '<path class="df-cbb" d="M' + (x + 6) + " 258v-4h4M" + (x + 28) + " 258v-4h-4M" + (x + 6) + " 268v4h4M" + (x + 28) + " 268v4h-4" + '"/>',
-          rect("df-cl", x + 4, 278, 26, 9, 4) + '<path class="df-cbb" d="M' + (x + 14) + " 262v-4h4M" + (x + 34) + " 262v-4h-4M" + (x + 14) + " 276v4h4M" + (x + 34) + " 276v4h-4" + '"/>'));
-    });
+    [228, 412, 612, 780].forEach(function (x) { o += '<path class="df-chev" d="M' + x + " 296l6 5-6 5" + '"/>'; });
+    o += file(188, 248, rect("df-nolab", 192, 278, 26, 9, 4) + q(205, 282));
+    o += file(246, 248, lab(246, 248));
+    o += file(322, 248, lab(322, 248) + both(dot("df-stp", 350, 254, 8) + tk(350, 254, 9), '<rect class="df-nc" x="318" y="262" width="42" height="10" rx="2"/>'));
+    o += file(582, 248, lab(582, 248) + both(dot("df-okc", 612, 252, 7) + tk(612, 252, 8, "df-tkd"), dot("df-noc", 612, 252, 7) + xx(612, 252, 7, "df-tkd")));
     /* station numbers on the plate */
     cx.forEach(function (x, n) { o += '<g class="df-s" data-i="' + n + '"><rect class="df-glow" x="' + (x - 78) + '" y="282" width="156" height="5" rx="2.5"/><rect class="df-plq" x="' + (x - 26) + '" y="334" width="52" height="28" rx="7"/>' + txt("df-num", x, 354, pad2(n + 1), true) + "</g>"; });
     return '<svg class="df-svg" viewBox="0 22 1000 368" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + o + "</svg>";
@@ -1055,17 +1078,21 @@
         esc(R.answer) + '</dt><dd class="df-' + m + '-a"></dd></div></dl></div>';
     }
     var legend = '<ul class="df-legend" aria-label="' + esc(G.label || "") + '">' +
+      '<li><i class="df-sg df-sg--q">?</i>' + esc(G.none || "") + '</li><li><i class="df-sg df-sg--d"><b></b><b></b><b></b></i>' + esc(G.working || "") + "</li>" +
       '<li><i class="df-sg df-sg--r">' + icon(IC.check) + "</i>" + esc(G.right) + '</li><li><i class="df-sg df-sg--w">' + icon(IC.close) + "</i>" + esc(G.wrong) + "</li>" +
       '<li><i class="df-sg df-sg--f">' + icon(DF_FIX) + "</i>" + esc(G.fixed) + '</li><li><i class="df-sg df-sg--b"><b></b></i>' + esc(G.block) + "</li></ul>";
     var meter = '<div class="df-meter" aria-hidden="true"><span class="df-mk">' + esc((X.meter || {}).label || "AI") + '</span><span class="df-blocks">' +
       L.map(function (c, n) { return '<i style="--r:' + [-12, 9, -6, 14, -10, 7, -14, 11, -5, 13, -9, 6][n] + 'deg"' + (n % 5 === 3 ? ' class="df-gap"' : "") + "></i>"; }).join("") + '</span><span class="df-mtx"></span></div>';
     var pins = '<div class="df-pins" aria-hidden="true">' + St.map(function (st, n) {
-      return '<span class="df-pin" data-i="' + n + '"><b>' + pad2(n + 1) + '</b><span class="df-pn">' + esc(st.name) + '</span><i class="df-ps"></i></span>';
+      return '<span class="df-pin" data-i="' + n + '"><b>' + pad2(n + 1) + '</b><span class="df-pn">' + esc(st.name) + '</span><span class="df-pv"></span><span class="df-pd"><i></i><i></i><i></i></span><i class="df-ps"></i></span>';
     }).join("") + "</div>";
+    /* the chip of the followed file: its kind, name and tag */
+    var chip = '<div class="df-chip is-off" aria-hidden="true"><span class="df-ci"></span><b class="df-cf"></b><span class="df-ctg"><i class="df-sg"></i><span class="df-ctt"></span></span></div>';
+    var follow = '<p class="df-follow"><span class="df-fw" aria-hidden="true"></span><span class="k">' + esc(X.following || "") + '</span><b class="df-fn"></b></p>';
     var flow = '<ol class="df-flow" aria-label="' + esc(X.stationsLabel) + '">' + St.map(function (st, n) {
       return '<li><button class="df-st" type="button" data-i="' + n + '" aria-pressed="false" aria-describedby="df-sx' + n + '">' +
         '<span class="df-sh"><span class="df-sn">' + pad2(n + 1) + '</span><span class="df-si" aria-hidden="true">' + icon(DF_ST_IC[n] || DF_ST_IC[0]) + '</span></span>' +
-        '<span class="df-sm">' + esc(st.name) + '</span><span class="df-ss"><i class="df-sg" aria-hidden="true"></i><span class="df-sst"></span></span>' + BB +
+        '<span class="df-sm">' + esc(st.name) + '</span><span class="df-ss"><i class="df-sg" aria-hidden="true"></i><span class="df-sst"></span></span><span class="df-pb" aria-hidden="true"><i></i></span>' + BB +
         '</button><span class="sr" id="df-sx' + n + '">' + esc(st.text) + "</span>" + (n < St.length - 1 ? '<span class="df-arr" aria-hidden="true"><i></i></span>' : "") + "</li>";
     }).join("") + "</ol>";
     return wrap(
@@ -1076,9 +1103,9 @@
         '<div class="df-bar"><p class="df-now"><span class="df-li" aria-hidden="true"></span><span class="k">' + esc(X.now || "") + '</span><b class="df-nt"></b></p>' + legend +
           '<div class="df-ctl"><button class="btn df-pause" type="button" aria-pressed="false"><span class="df-pi" aria-hidden="true"></span>' + esc(X.pause) + '</button><button class="btn df-ov" type="button">' + esc(X.overview) + "</button></div></div>" +
         '<div class="df-body"><div class="df-main">' +
-          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div>' + pins + meter +
+          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div>' + pins + chip + meter +
             '<div class="df-tip" aria-hidden="true" hidden><b></b><span></span></div></div>' +
-          flow + '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
+          follow + flow + '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
           '<aside class="df-res" aria-labelledby="df-rh"><div class="df-rt"><p class="k" id="df-rh">' + esc(R.heading) + '</p><span class="k df-cnt"></span></div>' +
             '<div class="df-file"><span class="df-fi" aria-hidden="true"></span><div><b class="df-ft"></b><small class="df-fs"></small></div><span class="bb" aria-hidden="true"></span></div>' +
             row("good") + row("bad") +
@@ -1092,6 +1119,7 @@
     if (!el) { return; }
     var box = $(".df-3d", el), tip = $(".df-tip", el), live = $(".df-live", el), pauseB = $(".df-pause", el), pinEls = $$(".df-pin", el), blockEls = $$(".df-blocks i", el);
     var stB = $$(".df-st", el), mB = $$(".df-m", top), mode = "good", cur = 0, ctl = null, dead = false, sel = -1, act = -1, started = false, fixing = false, nBuilt = 0;
+    var chipEl = $(".df-chip", el), trk = null, STN = [0, 1, 1, 2, 3, 4], FIXS = { cls: "f", ic: DF_FIX, txt: X.fixing || "" };
     function stText(i) { var s = X.stations[i]; return i === 1 && mode === "bad" && s.bad ? s.bad : s.text; }
     function caption() {
       var i = act >= 0 ? act : sel;
@@ -1110,33 +1138,87 @@
       $(".df-bad-l", el).textContent = c.bad; $(".df-bad-a", el).textContent = c.wrong;
       $(".df-link", el).setAttribute("href", c.href);
     }
-    /* the signs: a tick, a cross or the "sent back" arrow for every step and every pin, and the blocks of the AI */
-    function signFor(n) {
+    /* the signs. The steps under the scene track the file the scene follows, like parcel tracking: done steps show their outcome,
+       the current one what is being done with a bar that fills, the ones to come stay grey. Without the scene every step shows its
+       outcome. The pins show which stations are working; the station of the followed file says what it does. */
+    function outcome(n) {
       if (n === 0) { return { cls: "n", ic: "", txt: (X.stations[0].status || {})[mode] || "" }; }
-      if (n === 1 && fixing && mode === "good") { return { cls: "f", ic: DF_FIX, txt: X.fixing || "" }; }
       return { cls: mode === "good" ? "r" : "w", ic: mode === "good" ? IC.check : IC.close, txt: (X.stations[n].status || {})[mode] || "" };
     }
+    function verb(stop) { return (X.doing || [])[Math.max(0, Math.min(5, stop))] || ""; }
+    function stateOf(n) {
+      if (!trk || dead) { return "all"; }
+      var st = trk.stop < 0 ? 0 : trk.stop > 5 ? 5 : STN[trk.stop];
+      return trk.stop > 5 || n < st ? "done" : n === st ? "cur" : "todo";
+    }
+    function stepSign(n) {
+      var st = stateOf(n);
+      if (st === "all") { return outcome(n); }
+      if (st === "done") { return n === 1 && trk.fix === 2 ? FIXS : outcome(n); }
+      if (st === "cur") { return n === 1 && trk.fix === 1 ? FIXS : { cls: "d", ic: "", txt: verb(trk.stop) + "…" }; }
+      return { cls: "t", ic: "", txt: "" };
+    }
+    function paintSign(e, base, g) { e.className = base + " df-sg--" + g.cls; e.innerHTML = g.ic ? icon(g.ic) : g.cls === "d" ? "<b></b><b></b><b></b>" : g.cls === "n" ? "<b></b>" : ""; }
     function signs() {
       stB.forEach(function (b, n) {
-        var g = signFor(n), sg = $(".df-sg", b);
-        sg.className = "df-sg df-sg--" + g.cls; sg.innerHTML = g.ic ? icon(g.ic) : "<b></b>";
+        var st = stateOf(n), g = stepSign(n);
+        paintSign($(".df-sg", b), "df-sg", g);
         $(".df-sst", b).textContent = g.txt;
+        b.classList.toggle("is-done", st === "done"); b.classList.toggle("is-cur", st === "cur"); b.classList.toggle("is-todo", st === "todo");
+        b.classList.toggle("is-work", st === "cur" && trk.work);
+        if (st === "cur") { b.setAttribute("aria-current", "step"); } else { b.removeAttribute("aria-current"); }
+        b.parentNode.classList.toggle("is-lead", stateOf(n + 1) === "cur");
       });
       pinEls.forEach(function (pe, n) {
-        var g = signFor(n), ps = $(".df-ps", pe);
-        ps.className = "df-ps df-sg--" + g.cls; ps.innerHTML = g.ic ? icon(g.ic) : "";
+        var live3d = !!trk && !dead, busy = live3d && trk.busy[n], spot = live3d && stateOf(n) === "cur";
+        paintSign($(".df-ps", pe), "df-ps", n === 1 && fixing && mode === "good" ? FIXS : outcome(n));
+        pe.classList.toggle("is-busy", busy); pe.classList.toggle("is-spot", spot);
+        $(".df-pv", pe).textContent = spot && busy ? verb(trk.stop) + "…" : "";
       });
+    }
+    /* the scene moved on: the followed file, its stop, its tag and which stations are working */
+    function track(t) {
+      trk = t; fixing = !!t.fixing;
+      el.style.setProperty("--dur", t.dur + "s");
+      signs();
+      var c = L[t.card];
+      if (!c) { return; }
+      var ic = icon(IC[DF_ICON[c.art] || "image"]);
+      $(".df-fw", el).innerHTML = ic; $(".df-fn", el).textContent = c.label;
+      $(".df-ci", chipEl).innerHTML = ic; $(".df-cf", chipEl).textContent = c.label;
+      var g = t.tag === "none" ? { cls: "q", ic: "", txt: (X.scene || {}).noLabel || "" } :
+        { cls: t.mark === "check" ? "r" : t.mark === "cross" ? "w" : t.mark === "fix" ? "f" : "l", ic: t.mark === "check" ? IC.check : t.mark === "cross" ? IC.close : t.mark === "fix" ? DF_FIX : DF_ST_IC[1], txt: t.tag === "good" ? c.good : c.bad };
+      var sg = $(".df-sg", chipEl);
+      paintSign(sg, "df-sg", g);
+      if (g.cls === "q") { sg.textContent = "?"; }
+      $(".df-ctt", chipEl).textContent = g.txt;
+      chipEl.setAttribute("data-t", g.cls);
+      chipEl.classList.toggle("is-done", t.stop > 5);
+    }
+    /* The chip hangs under the followed file, so the machine working above it stays in view.
+       It slides sideways, or moves over the file, to keep clear of the build meter and the edges. */
+    function place(spot) {
+      var W = box.clientWidth, H = box.clientHeight, cw = chipEl.offsetWidth, ch = chipEl.offsetHeight,
+        m = $(".df-meter", el), x = spot.x, up = false, L, T, tx;
+      function fit(below) {
+        var lo = 6, hi = W - 6 - cw;
+        T = below ? spot.y + 9 : spot.ty - 9 - ch;
+        if (m && T + ch > m.offsetTop - 6 && T < m.offsetTop + m.offsetHeight + 6) { hi = Math.min(hi, m.offsetLeft - 8 - cw); }
+        L = Math.max(lo, Math.min(hi, x - cw / 2));
+        tx = x - L;
+        return tx >= 14 && tx <= cw - 14 && T + ch <= H - 4;
+      }
+      if (!fit(true)) { up = fit(false); if (!up) { fit(true); } }
+      tx = Math.max(14, Math.min(cw - 14, tx));
+      chipEl.style.transform = "translate3d(" + L.toFixed(1) + "px," + T.toFixed(1) + "px,0)";
+      chipEl.style.setProperty("--tx", tx.toFixed(0) + "px");
+      chipEl.classList.toggle("is-up", up);
+      chipEl.classList.toggle("is-off", !spot.on);
     }
     function meter(n) {
       nBuilt = n;
       blockEls.forEach(function (b, k) { b.classList.toggle("is-on", k < n); });
       $(".df-mtx", el).textContent = fill((X.meter || {}).text, { n: n, total: L.length });
-    }
-    function ping(n) {
-      [stB[n], pinEls[n]].forEach(function (e) {
-        if (!e) { return; }
-        e.classList.remove("is-ping"); void e.offsetWidth; e.classList.add("is-ping");
-      });
     }
     function setMode(m, by) {
       mode = m === "bad" ? "bad" : "good";
@@ -1182,6 +1264,8 @@
       el.classList.remove("is-3d", "is-run");
       el.classList.add("is-still");
       tip.hidden = true;
+      trk = null;
+      signs();
       meter(L.length);
       caption();
     }
@@ -1229,7 +1313,8 @@
           steps: (C.process && C.process.steps || []).length || 5,
           plate: ((C.hero && C.hero.facts) || []).map(function (f) { return { value: f.value === "projects" ? String(nProj) : String(f.value), label: f.label }; }),
           text: { stations: X.stations.map(function (s) { return s.name; }), modes: X.modes, badge: S.badge || {}, zone: S.zone, plateTitle: S.plateTitle, noLabel: S.noLabel, labelWord: S.labelWord,
-            sentBack: S.sentBack, types: S.types || [], curve: S.curve, unseen: S.unseen, rawFile: S.rawFile, answer: S.answer, art: S.art || {} },
+            sentBack: S.sentBack, notChecked: S.notChecked, types: S.types || [], curve: S.curve, model: S.model, newExample: S.newExample, guess: S.guess, key: S.key,
+            rawFile: S.rawFile, answer: S.answer, art: S.art || {} },
           colors: { good: v("--ac"), good2: v("--ac2"), bad: v("--l4"), fix: v("--l2"), fa: v("--fa"), mu: v("--mu"), goodInk: "#0a6e47", badInk: "#c42d47" },
           fonts: F,
           mode: mode,
@@ -1240,10 +1325,9 @@
           onCard: function (i) { show(i); },
           onMode: function (m) { setMode(m, "auto"); },
           onStation: function (i) { select(i); },
-          onPass: function (n) { ping(n); },
-          onFix: function (f) { fixing = f; signs(); },
+          onTrack: track,
           onBuilt: function (n) { meter(n); },
-          onPins: function (list) {
+          onPins: function (list, spot) {
             if (!el.classList.contains("is-run")) { el.classList.add("is-run"); }
             list.forEach(function (q, n) {
               var pe = pinEls[n];
@@ -1251,6 +1335,7 @@
               pe.style.transform = "translate3d(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px,0)";
               pe.classList.toggle("is-off", !q.on);
             });
+            if (spot) { place(spot); }
           },
           onHover: function (i, x, y) {
             pinEls.forEach(function (pe, n) { pe.classList.toggle("is-hot", n === i); });

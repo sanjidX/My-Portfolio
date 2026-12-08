@@ -102,8 +102,11 @@ window.PORTFOLIO = {
       { name: "AI output", text: "The answer shows what the data taught the AI.", status: { good: "Gives the right answer", bad: "Gives the wrong answer" } }
     ],
     stationsLabel: "How a file moves through the factory",
+    /* what each stop is doing while it works on the followed file; Annotation & QA has two stops, Label and Check */
+    doing: ["Collecting", "Labeling", "Checking", "Learning", "Testing", "Answering"],
+    following: "Following",
     fixing: "Sent back and fixed",
-    legend: { label: "Signs", right: "Right", wrong: "Wrong", fixed: "Sent back and fixed", block: "One AI block per file" },
+    legend: { label: "Signs", none: "No label yet", working: "Working", right: "Right", wrong: "Wrong", fixed: "Sent back and fixed", block: "One AI block per file" },
     meter: { label: "AI", text: "Built from {n} of {total} files" },
     pause: "Pause",
     play: "Play",
@@ -119,10 +122,10 @@ window.PORTFOLIO = {
       prev: "Previous file",
       next: "Next file"
     },
-    describe: "Illustration of a machine on a base plate with five stations joined by a conveyor belt. Unlabeled files drop onto the belt at Raw data, are labeled and checked at Annotation & QA, teach the AI at Train, are tried at Test, and build the AI at AI output, one block per file. With good data the labels are right, the AI's answers are right and its blocks lock in straight. With bad data the labels are wrong, its answers are wrong and its blocks sit crooked.",
+    describe: "Illustration of a production line for AI data: five stations joined by a conveyor belt that stops at each one. Files with no label wait in an inbox at Raw data. At Annotation & QA a head draws a box and adds a tag, then a scanner checks the file. At Train the tag flows into a small neural network, at Test the AI's guess on a new example is compared with the correct answer, and at AI output the AI answers and the file becomes one block of the AI. With good data every file is checked, one mistake is sent back and fixed, and the AI answers correctly. With bad data nothing is checked, the labels are wrong and the AI answers wrong just as confidently.",
     announce: "{mode}. {line} For {file}, the AI now answers: {answer}.",
     note: "Illustrative animation. No client data or real model results are shown.",
-    hint: "Hover or tap a station to read what it does. Click it to look closer.",
+    hint: "Follow the highlighted file from step to step. Hover or tap a station to read what it does, click it to look closer.",
     /* words painted inside the scene */
     scene: {
       badge: { good: "My work", bad: "No QA" },
@@ -131,9 +134,13 @@ window.PORTFOLIO = {
       noLabel: "No label",
       labelWord: "Label",
       sentBack: "Sent back",
+      notChecked: "Not checked",
       types: ["Video", "Audio", "Text", "Images"],
       curve: "Learning curve",
-      unseen: "Unseen example",
+      model: "AI model",
+      newExample: "New example",
+      guess: "AI's guess",
+      key: "Correct answer",
       rawFile: "Raw file",
       answer: "AI answer",
       art: { chat: "animal word" }

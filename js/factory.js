@@ -369,15 +369,6 @@ function mount(root, data, hooks) {
       c.strokeStyle = color; c.lineWidth = lw || s * 0.16; c.lineCap = "round";
       c.beginPath(); c.moveTo(x - s * 0.34, y - s * 0.34); c.lineTo(x + s * 0.34, y + s * 0.34); c.moveTo(x + s * 0.34, y - s * 0.34); c.lineTo(x - s * 0.34, y + s * 0.34); c.stroke();
     }
-    function corners(c, x, y, w, h, color, len, lw) {
-      c.strokeStyle = color; c.lineWidth = lw; c.lineCap = "square";
-      c.beginPath();
-      c.moveTo(x, y + len); c.lineTo(x, y); c.lineTo(x + len, y);
-      c.moveTo(x + w - len, y); c.lineTo(x + w, y); c.lineTo(x + w, y + len);
-      c.moveTo(x + w, y + h - len); c.lineTo(x + w, y + h); c.lineTo(x + w - len, y + h);
-      c.moveTo(x + len, y + h); c.lineTo(x, y + h); c.lineTo(x, y + h - len);
-      c.stroke();
-    }
     /* a card's drawing at any size; blurred by drawing it small and scaling it up */
     var scratch = document.createElement("canvas");
     function art(c, cd, x, y, w, h, opt) {
@@ -396,30 +387,61 @@ function mount(root, data, hooks) {
       var sx = opt.mirror ? 224 - s[0] - s[2] : s[0];
       return { x: x + sx * w / 224, y: y + s[1] * h / 180, w: s[2] * w / 224, h: s[3] * h / 180 };
     }
-    function ink(state) { return state === "good" ? C.good : state === "bad" ? C.bad : state === "fix" ? C.fix : C.fa; }
-    function drawCard(c, w, h, cd, state) {
+    /* the box of a label, drawn corner by corner: p from 0 (none) to 1 (all four corners) */
+    function cornersP(c, x, y, w, h, color, len, lw, p) {
+      var q = [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]];
+      c.strokeStyle = color; c.lineWidth = lw; c.lineCap = "square";
+      q.forEach(function (o, k) {
+        var f = clamp(p * 4 - k, 0, 1), l = len * f;
+        if (f <= 0) { return; }
+        c.beginPath(); c.moveTo(o[0], o[1] + o[3] * l); c.lineTo(o[0], o[1]); c.lineTo(o[0] + o[2] * l, o[1]); c.stroke();
+      });
+    }
+    function mark(c, kind, x, y, s, color, lw) {
+      if (kind === "check") { tick(c, x, y, s, color, lw); }
+      else if (kind === "cross") { cross(c, x, y, s, color, lw); }
+      else if (kind === "fix") {
+        c.strokeStyle = color; c.lineWidth = lw; c.lineCap = "round";
+        c.beginPath(); c.arc(x, y, s * 0.38, 0.4, TAU - 0.6); c.stroke();
+        c.beginPath(); c.moveTo(x + s * 0.23, y - s * 0.5); c.lineTo(x + s * 0.38, y - s * 0.23); c.lineTo(x + s * 0.12, y - s * 0.15); c.stroke();
+      }
+    }
+    /* a card's face. st.tag: "none" (no label yet), "good", "bad" or "wrong" (the one mistake QA will catch); st.box: how much of the
+       box is drawn (0 to 1); st.off: the box misses the subject; st.blur: rushed; st.mark: "", "check", "cross" or "fix";
+       st.stamp: "ok" (checked) or "no" (not checked) */
+    function drawCard(c, w, h, cd, st) {
+      c.clearRect(0, 0, w, h);
       c.fillStyle = "#0d1014"; rr(c, 0, 0, w, h, 18); c.fill();
       c.strokeStyle = "#2a2f36"; c.lineWidth = 2; rr(c, 1, 1, w - 2, h - 2, 17); c.stroke();
-      var s = art(c, cd, 14, 14, 228, 184, { blur: state === "bad" });
-      if (state !== "raw") {
-        var col = ink(state);
-        if (state === "bad") { corners(c, s.x + s.w * 0.34, s.y + s.h * 0.3, s.w * 1.05, s.h * 0.95, col, 14, 4); }
-        else { corners(c, s.x - 3, s.y - 3, s.w + 6, s.h + 6, col, 14, 4); }
+      var s = art(c, cd, 14, 14, 228, 184, { blur: st.blur });
+      var col = st.mark === "fix" ? C.fix : st.tag === "bad" ? C.bad : C.good;
+      if (st.box > 0) {
+        if (st.off) { cornersP(c, s.x + s.w * 0.34, s.y + s.h * 0.3, s.w * 1.05, s.h * 0.95, col, 14, 4, st.box); }
+        else { cornersP(c, s.x - 3, s.y - 3, s.w + 6, s.h + 6, col, 14, 4, st.box); }
+      }
+      if (st.stamp === "ok") {
+        c.save(); c.translate(204, 50); c.rotate(-0.2);
+        c.fillStyle = "rgba(11,13,16,.75)"; c.beginPath(); c.arc(0, 0, 30, 0, TAU); c.fill();
+        c.strokeStyle = C.good; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 30, 0, TAU); c.stroke();
+        c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, 23, 0, TAU); c.stroke();
+        tick(c, 1, 2, 28, C.good, 6); c.restore();
+      } else if (st.stamp === "no") {
+        c.save(); c.translate(128, 150); c.rotate(-0.12);
+        c.fillStyle = "rgba(11,13,16,.8)"; rr(c, -100, -22, 200, 44, 10); c.fill();
+        c.strokeStyle = C.bad; c.lineWidth = 3; c.setLineDash([9, 6]); rr(c, -100, -22, 200, 44, 10); c.stroke(); c.setLineDash([]);
+        c.textAlign = "center"; print(c, String(T.notChecked || "").toUpperCase(), 0, 7, 19, C.bad, 700, F.mono, 180); c.textAlign = "left"; c.restore();
       }
       print(c, (T.labelWord || "").toUpperCase(), 16, 232, 15, C.fa, 500);
-      if (state === "raw") {
+      if (st.mark === "fix") { c.textAlign = "right"; print(c, (T.sentBack || "").toUpperCase(), w - 16, 232, 15, C.fix, 600, F.mono, 130); c.textAlign = "left"; }
+      if (st.tag === "none") {
         c.strokeStyle = C.fa; c.lineWidth = 2; c.setLineDash([7, 6]); rr(c, 14, 248, 228, 56, 14); c.stroke(); c.setLineDash([]);
-        c.textAlign = "center"; print(c, (T.noLabel || "").toUpperCase(), 128, 284, 20, C.fa, 500, F.mono, 200); c.textAlign = "left";
+        c.fillStyle = "#2a3038"; c.beginPath(); c.arc(42, 276, 15, 0, TAU); c.fill();
+        c.textAlign = "center"; print(c, "?", 42, 284, 22, "#e9e6dd", 700, F.mono);
+        print(c, (T.noLabel || "").toUpperCase(), 148, 284, 19, C.fa, 500, F.mono, 168); c.textAlign = "left";
       } else {
-        var txt = state === "good" ? cd.good : cd.bad;
-        c.fillStyle = ink(state); rr(c, 14, 248, 228, 56, 14); c.fill();
-        print(c, txt, 30, 284, 20, "#0b0d10", 600, F.mono, 160);
-        if (state === "good") { tick(c, 216, 276, 26, "#0b0d10", 4); } else if (state === "bad") { cross(c, 216, 276, 26, "#0b0d10", 4); }
-        else {
-          c.strokeStyle = "#0b0d10"; c.lineWidth = 3.5; c.beginPath(); c.arc(216, 276, 10, 0.4, TAU - 0.6); c.stroke();
-          c.beginPath(); c.moveTo(222, 263); c.lineTo(226, 270); c.lineTo(219, 272); c.stroke();
-          print(c, (T.sentBack || "").toUpperCase(), 140, 232, 15, C.fix, 600, F.mono, 100);
-        }
+        c.fillStyle = col; rr(c, 14, 248, 228, 56, 14); c.fill();
+        print(c, st.tag === "good" ? cd.good : cd.bad, 30, 284, 20, "#0b0d10", 600, F.mono, st.mark ? 160 : 196);
+        if (st.mark) { mark(c, st.mark, 216, 276, 26, "#0b0d10", 4); }
       }
       print(c, String(cd.label || "").toUpperCase(), 16, h - 30, 15, C.mu, 500, F.mono, w - 32);
     }
@@ -468,7 +490,7 @@ function mount(root, data, hooks) {
 
     /* the five stations in flow order, clockwise from the left; the last one is nearest the viewer */
     var POS = [[-4.15, 0.29, -0.65], [-1.65, 0.29, -2.03], [1.5, 0.29, -2.08], [4.03, 0.29, 0.12], [0.93, 0.29, 1.85]];
-    var TOP = [2.75, 2.95, 2.85, 2.45, 2.0];
+    var TOP = [3.3, 2.95, 3.0, 2.72, 2.0]; /* the top of each station (the inbox, the network board, the test screen) for pins and framing */
     var stations = POS.map(function (p, i) {
       var group = new THREE.Group();
       group.position.set(p[0], p[1], p[2]);
@@ -487,18 +509,22 @@ function mount(root, data, hooks) {
       return { group: group, base: new THREE.Vector3(p[0], p[1], p[2]), glow: gm, index: i, top: TOP[i] };
     });
 
-    /* 1 · Raw data (rebuilt from the cabinet): unlabeled files wait on the screen and drop out of the hopper */
+    /* 1 · Raw data (rebuilt from the cabinet): the files of the round wait in the inbox on top, the screen lists the kinds of
+       files with no label and lights up the kind of the file being collected */
     var s1 = stations[0].group;
     box(s1, 1.75, 1.77, 1.02, 0, 1.24, -0.13, M.body, 0.12);
     box(s1, 1.58, 0.13, 1.09, 0, 2.16, -0.13, M.ivory, 0.04);
     box(s1, 1.47, 1.38, 0.055, 0, 1.31, 0.405, M.dark, 0.025);
+    var rawHi = -1, TYPE = { road: 0, overlap: 1, wave: 1, noise: 1, chat: 2, face: 3 };
     var rawTex = canvasTexture(480, 460, function (c, w, h) {
+      var col = mode === "good" ? C.good : C.bad;
       c.fillStyle = "#161b21"; c.fillRect(0, 0, w, h);
       print(c, String(T.stations[0] || "").toUpperCase(), 30, 52, 26, "#e8e6dd", 600, F.mono, 420);
       (T.types || []).forEach(function (t, i) {
-        var y = 84 + i * 90;
-        c.fillStyle = "#222932"; rr(c, 22, y, 436, 74, 10); c.fill();
-        c.fillStyle = "#3a434e"; rr(c, 38, y + 17, 40, 40, 8); c.fill();
+        var y = 84 + i * 90, on = i === rawHi;
+        c.fillStyle = on ? "#27302f" : "#222932"; rr(c, 22, y, 436, 74, 10); c.fill();
+        if (on) { c.strokeStyle = col; c.lineWidth = 4; rr(c, 24, y + 2, 432, 70, 9); c.stroke(); }
+        c.fillStyle = on ? col : "#3a434e"; rr(c, 38, y + 17, 40, 40, 8); c.fill();
         print(c, t, 96, y + 46, 24, "#e6e4dc", 500, F.sans, 170);
         c.strokeStyle = C.fa; c.lineWidth = 2; c.setLineDash([6, 5]); rr(c, 280, y + 19, 160, 36, 18); c.stroke(); c.setLineDash([]);
         c.textAlign = "center"; print(c, String(T.noLabel || "").toUpperCase(), 360, y + 43, 15, C.fa, 500, F.mono, 140); c.textAlign = "left";
@@ -508,21 +534,21 @@ function mount(root, data, hooks) {
     box(s1, 1.27, 0.075, 0.29, 0, 0.57, 0.55, M.chrome, 0.02);
     for (gi = 0; gi < 3; gi++) { box(s1, 1.15, 0.021, 0.12, 0, 0.58 + gi * 0.15, -0.35, M.edge, 0.006); }
     tube(s1, [[0.69, 0.43, -0.2], [0.89, 0.65, -0.2], [0.89, 1.8, -0.2], [0.65, 1.99, -0.2]], 0.033, M.chrome);
-    box(s1, 0.9, 0.34, 0.62, 0, 2.4, 0.02, M.dark, 0.05);
-    box(s1, 0.72, 0.03, 0.42, 0, 2.585, 0.02, glowMat(0.9), 0.01);
+    box(s1, 1.26, 0.07, 1.06, 0, 2.27, -0.13, M.dark, 0.03);
+    [-0.6, 0.6].forEach(function (x) { box(s1, 0.05, 0.16, 1.06, x, 2.34, -0.13, M.chrome, 0.015); });
+    box(s1, 1.1, 0.024, 0.03, 0, 2.31, 0.41, glowMat(0.9), 0.005);
 
-    /* 2 · Annotation & QA (rebuilt from the engine, without the film reels): a head over the belt boxes and tags each card,
-       a row of lights (one per step of the process) checks it, and a sign says whose work it is */
+    /* 2 · Annotation & QA (rebuilt from the engine, without the film reels): two stops. At Label a head comes down and draws a box
+       and a tag on the file; at Check a scanner sweeps it while a row of lights (one per step of the process) comes on. A sign says
+       whose work it is. The arms are placed over the belt once the belt exists (below) */
     var s2 = stations[1].group;
     box(s2, 1.74, 0.62, 1.33, 0, 0.65, -0.05, M.ivory, 0.13);
     box(s2, 1.5, 0.1, 1.16, 0, 0.99, -0.04, M.body, 0.025);
     [-0.68, 0.68].forEach(function (x) { cyl(s2, 0.065, 1.73, x, 1.35, -0.18, M.chrome); box(s2, 0.22, 1.8, 0.22, x, 1.37, -0.44, M.ivory, 0.035); });
     box(s2, 1.82, 0.27, 0.4, 0, 2.28, -0.35, M.body, 0.045);
     box(s2, 1.55, 0.06, 0.06, 0, 2.13, -0.115, M.chrome, 0.01);
-    box(s2, 0.18, 0.14, 1.75, 0.2, 2.24, 0.55, M.warm, 0.03);
-    box(s2, 0.1, 0.05, 1.6, 0.2, 2.15, 0.6, M.chrome, 0.01);
     var head = new THREE.Group(); head.userData.moving = true; s2.add(head);
-    head.position.set(0.2, 1.98, 1.24);
+    head.position.set(-0.5, 1.98, 1.4);
     box(head, 0.42, 0.34, 0.4, 0, 0, 0, M.body, 0.05);
     cyl(head, 0.1, 0.12, 0, -0.22, 0, M.chrome, 0.04);
     var headStrip = glowMat(1.2);
@@ -546,12 +572,12 @@ function mount(root, data, hooks) {
     });
     screen(s2, 1.26, 0.394, 0, 2.68, -0.29, badge);
 
-    /* 3 · Train (rebuilt from the admin console): rings turn around a glowing core and the screen draws a learning curve */
+    /* 3 · Train (rebuilt from the admin console): the console screen draws a learning curve, smooth with good data and jagged with bad */
     var s3 = stations[2].group;
     box(s3, 1.9, 0.66, 1.36, 0, 0.67, -0.04, M.body, 0.11);
     var con = new THREE.Group(); con.position.set(0, 1.22, -0.02); con.rotation.x = 0.3; s3.add(con);
     box(con, 1.76, 0.12, 1.27, 0, 0, 0, M.ivory, 0.04);
-    var curve = canvasTexture(640, 340, null), curveAt = -1;
+    var curve = canvasTexture(640, 340, null);
     function drawCurve(progress) {
       var c = curve.ctx, good = mode === "good", col = good ? C.good : C.bad, i, x, y, n = 80;
       c.fillStyle = "#111820"; c.fillRect(0, 0, 640, 340);
@@ -575,24 +601,54 @@ function mount(root, data, hooks) {
     }
     drawCurve(0.05);
     var cs = screen(con, 1.53, 0.79, 0, 0.067, -0.17, curve); cs.rotation.x = -Math.PI / 2;
-    var toggles = [];
     for (gi = 0; gi < 4; gi++) {
       var tx = -0.57 + gi * 0.38;
       cyl(con, 0.074, 0.035, tx, 0.1, 0.45, M.dark);
-      var tg = cyl(con, 0.025, 0.15, tx, 0.19, 0.45, M.chrome); tg.rotation.x = -0.4; tg.userData.moving = true; toggles.push(tg);
+      cyl(con, 0.025, 0.15, tx, 0.19, 0.45, M.chrome).rotation.x = gi % 2 ? 0.4 : -0.4;
     }
     for (gi = 0; gi < 7; gi++) { box(s3, 0.55, 0.027, 0.02, 0, 0.46 + gi * 0.05, 0.655, M.dark, 0.003); }
-    cyl(s3, 0.05, 0.78, 0, 1.45, -0.62, M.chrome);
-    cyl(s3, 0.2, 0.08, 0, 1.08, -0.62, M.dark);
-    var coreMat = glowMat(1.6), rings = [];
-    var core = ball(s3, 0.17, 0, 2.18, -0.62, coreMat); core.userData.moving = true;
-    [0.62, 0.5, 0.38].forEach(function (r, k) {
-      var ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 56), k === 1 ? M.warm : M.chrome);
-      ring.position.set(0, 2.18, -0.62); ring.castShadow = true; ring.userData.moving = true; s3.add(ring); rings.push(ring);
+    cyl(s3, 0.05, 0.78, 0, 1.45, -0.7, M.chrome);
+    cyl(s3, 0.2, 0.08, 0, 1.08, -0.7, M.dark);
+    /* the AI model: a small neural network on a board, three columns of nodes joined by links. The file's tag flies in as a packet
+       and pulses run through it; with good data the same links light up every time and settle into one pattern, with bad data
+       the pulses scatter over other links and the glow flickers */
+    box(s3, 1.8, 1.24, 0.1, 0, 2.32, -0.72, M.ivory, 0.045);
+    var netTex = canvasTexture(512, 352, function (c, w, h) {
+      c.fillStyle = "#10161c"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(255,255,255,.05)"; c.lineWidth = 1;
+      for (var q = 32; q < w; q += 32) { c.beginPath(); c.moveTo(q, 0); c.lineTo(q, h); c.stroke(); }
+      for (q = 32; q < h; q += 32) { c.beginPath(); c.moveTo(0, q); c.lineTo(w, q); c.stroke(); }
+      print(c, String(T.model || "").toUpperCase(), 22, 38, 22, "#acb9b8", 600, F.mono, 300);
     });
+    screen(s3, 1.66, 1.1, 0, 2.32, -0.664, netTex);
+    var LAYERS = [3, 4, 2], NX = [-0.56, 0, 0.56], nodeP = [], links = [];
+    LAYERS.forEach(function (n, l) { for (var q = 0; q < n; q++) { nodeP.push({ l: l, k: q, p: new THREE.Vector3(NX[l], 2.26 + ((n - 1) / 2 - q) * 0.27, -0.6) }); } });
+    nodeP.forEach(function (a, ia) {
+      nodeP.forEach(function (b2, ib) {
+        if (b2.l !== a.l + 1) { return; }
+        /* the pattern good data teaches: every input feeds one hidden node, every hidden node one output */
+        var pat = a.l === 0 ? b2.k % 3 === a.k : b2.k === (a.k < 2 ? 0 : 1);
+        links.push({ a: ia, b: ib, l: a.l, pat: pat, w: 0 });
+      });
+    });
+    var dummyN = new THREE.Object3D(), netMat = function () { return new THREE.MeshBasicMaterial({ toneMapped: false }); };
+    var nodeMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.068, 16, 12), netMat(), nodeP.length);
+    var linkMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6, 1, true), netMat(), links.length);
+    var pulseMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 10, 8), netMat(), 12);
+    [nodeMesh, linkMesh, pulseMesh].forEach(function (o) { o.userData.moving = true; s3.add(o); });
+    nodeP.forEach(function (n, q) { dummyN.position.copy(n.p); dummyN.rotation.set(0, 0, 0); dummyN.scale.setScalar(1); dummyN.updateMatrix(); nodeMesh.setMatrixAt(q, dummyN.matrix); nodeMesh.setColorAt(q, new THREE.Color(0x4a535e)); });
+    links.forEach(function (lk, q) {
+      var a = nodeP[lk.a].p, b2 = nodeP[lk.b].p, d = b2.clone().sub(a);
+      dummyN.position.copy(a).addScaledVector(d, 0.5);
+      dummyN.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+      dummyN.scale.set(1, d.length(), 1); dummyN.updateMatrix();
+      linkMesh.setMatrixAt(q, dummyN.matrix); linkMesh.setColorAt(q, new THREE.Color(0x353c45));
+    });
+    for (gi = 0; gi < 12; gi++) { pulseMesh.setColorAt(gi, new THREE.Color(0xffffff)); }
+    pulseMesh.count = 0;
 
-    /* 4 · Test (rebuilt from the checkout, without the coin and the price): the AI gets an example it has not seen
-       and the printer prints a tick or a cross */
+    /* 4 · Test (rebuilt from the checkout, without the coin and the price): the screen shows a new example the AI has not seen,
+       the AI's guess beside the correct answer, then a tick or a cross; a row of marks counts the files tested this round */
     var s4 = stations[3].group;
     box(s4, 1.91, 0.63, 1.32, 0, 0.65, -0.06, M.ivory, 0.12);
     box(s4, 1.96, 0.19, 1.38, 0, 0.42, -0.04, M.body, 0.04);
@@ -601,71 +657,89 @@ function mount(root, data, hooks) {
     box(s4, 0.64, 0.6, 0.52, 0.58, 1.04, -0.15, M.body, 0.045);
     box(s4, 0.48, 0.07, 0.09, 0.59, 1.37, -0.1, M.dark, 0.01);
     cyl(s4, 0.06, 0.7, -0.35, 1.55, -0.56, M.chrome);
-    box(s4, 1.34, 0.74, 0.16, -0.35, 2.1, -0.56, M.body, 0.045);
-    var results = [], testCard = -1;
-    var testTex = canvasTexture(512, 272, null);
-    function drawTest() {
-      var c = testTex.ctx;
-      c.fillStyle = "#12201c"; c.fillRect(0, 0, 512, 272);
-      print(c, String(T.unseen || "").toUpperCase(), 22, 40, 20, "#9cae91", 550, F.mono, 300);
-      if (testCard >= 0) {
-        art(c, cards[testCard], 22, 58, 250, 196, { mirror: true });
-        var good = mode === "good";
-        if (good) { tick(c, 392, 156, 110, C.good, 16); } else { cross(c, 392, 156, 100, C.bad, 16); }
+    box(s4, 1.56, 0.9, 0.16, -0.35, 2.2, -0.56, M.body, 0.045);
+    var testTex = canvasTexture(560, 304, null), testKey = "";
+    /* step: 0 the new example, 1 the AI's guess, 2 the correct answer, 3 the verdict; n: files tested so far this round */
+    function drawTest(cd, step, n) {
+      var key = (cd ? cd.id : "-") + "|" + step + "|" + n + "|" + mode;
+      if (key === testKey) { return; }
+      testKey = key;
+      var c = testTex.ctx, good = mode === "good", i;
+      c.fillStyle = "#121b1a"; c.fillRect(0, 0, 560, 304);
+      print(c, String(T.newExample || "").toUpperCase(), 22, 40, 20, "#9cae91", 600, F.mono, 300);
+      for (i = 0; i < Math.min(n, 9); i++) { if (good) { tick(c, 538 - i * 24, 32, 19, C.good, 4); } else { cross(c, 538 - i * 24, 32, 17, C.bad, 4); } }
+      if (cd) {
+        art(c, cd, 22, 60, 236, 190, { mirror: true });
+        if (step >= 1) {
+          print(c, String(T.guess || "").toUpperCase(), 282, 90, 15, "#8fa092", 600, F.mono, 250);
+          print(c, good ? cd.right : cd.wrong, 282, 128, 31, "#eef0e8", 400, F.serif, 186);
+        }
+        if (step >= 2) {
+          print(c, String(T.key || "").toUpperCase(), 282, 184, 15, "#8fa092", 600, F.mono, 250);
+          print(c, cd.right, 282, 222, 31, "#eef0e8", 400, F.serif, 186);
+        }
+        if (step >= 3) {
+          c.fillStyle = good ? C.good : C.bad; c.beginPath(); c.arc(506, 160, 32, 0, TAU); c.fill();
+          if (good) { tick(c, 508, 162, 40, "#0b0d10", 7); } else { cross(c, 506, 160, 38, "#0b0d10", 7); }
+        }
       }
       testTex.texture.needsUpdate = true;
     }
-    drawTest();
-    screen(s4, 1.24, 0.66, -0.35, 2.1, -0.475, testTex);
-    var receipt = new THREE.Group(); receipt.position.set(0.59, 1.37, -0.1); receipt.rotation.x = -0.16; receipt.userData.moving = true; s4.add(receipt);
-    var receiptTex = canvasTexture(280, 540, null);
-    function drawReceipt() {
-      var c = receiptTex.ctx;
-      c.fillStyle = "#f4f1ea"; c.fillRect(0, 0, 280, 540);
-      print(c, String(T.stations[3] || "").toUpperCase(), 24, 50, 24, "#333d36", 650, F.mono, 230);
-      c.strokeStyle = "#8a9189"; c.setLineDash([5, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(22, 74); c.lineTo(258, 74); c.stroke(); c.setLineDash([]);
-      results.slice(-8).forEach(function (ok, i) {
-        var y = 116 + i * 52;
-        if (ok) { tick(c, 52, y, 34, C.goodInk, 6); } else { cross(c, 52, y, 30, C.badInk, 6); }
-        c.fillStyle = "#c9c6bd"; c.fillRect(90, y - 4, 140 - (i % 3) * 26, 8);
-      });
-      receiptTex.texture.needsUpdate = true;
-    }
-    drawReceipt();
-    var rp = screen(receipt, 0.41, 0.83, 0, 0.415, 0.01, receiptTex); rp.material.side = THREE.DoubleSide;
+    drawTest(null, 0, 0);
+    screen(s4, 1.44, 0.78, -0.35, 2.2, -0.475, testTex);
     cyl(s4, 0.33, 0.09, 1.04, 0.39, 0.55, M.dark);
 
-    /* 5 · AI output (rebuilt from the storefront): the screen shows the raw file and the AI's answer, and beside it
-       the AI itself is built from one block per card */
+    /* 5 · AI output (rebuilt from the storefront): the screen shows the file, the AI thinks, then its answer appears in a bubble
+       with a tick or a cross. Beside it the AI itself is built, one block per file */
     var s5 = stations[4].group;
     box(s5, 1.3, 0.18, 0.88, -0.32, 0.44, -0.1, M.ivory, 0.045);
     cyl(s5, 0.08, 0.62, -0.32, 0.84, -0.32, M.chrome);
     box(s5, 1.84, 1.12, 0.18, -0.32, 1.58, -0.34, M.ivory, 0.07);
     box(s5, 1.72, 1.0, 0.08, -0.32, 1.58, -0.24, M.dark, 0.04);
-    var current = 0;
-    var outTex = canvasTexture(896, 520, null);
-    function drawOut() {
-      var c = outTex.ctx, cd = cards[current];
+    var outTex = canvasTexture(896, 520, null), outKey = "";
+    /* step: 0 the file, 1 to 3 the AI thinking (one to three dots), 4 the answer */
+    function drawOut(cd, step) {
+      var key = (cd ? cd.id : "-") + "|" + step + "|" + mode;
+      if (key === outKey) { return; }
+      outKey = key;
+      var c = outTex.ctx, good = mode === "good", i;
       c.fillStyle = "#edece3"; c.fillRect(0, 0, 896, 520);
       c.fillStyle = "#dedfd7"; c.fillRect(0, 0, 896, 56);
-      c.fillStyle = "#adaeaa"; for (var i = 0; i < 3; i++) { c.beginPath(); c.arc(26 + i * 19, 28, 4, 0, TAU); c.fill(); }
+      c.fillStyle = "#adaeaa"; for (i = 0; i < 3; i++) { c.beginPath(); c.arc(26 + i * 19, 28, 4, 0, TAU); c.fill(); }
       print(c, String(T.stations[4] || "").toUpperCase(), 92, 36, 18, "#5a625f", 600, F.mono, 400);
-      if (!cd) { outTex.texture.needsUpdate = true; return; }
+      if (!cd) { /* idle: an empty answer bubble waits for the next file */
+        c.strokeStyle = "#c8cac2"; c.lineWidth = 5; c.setLineDash([18, 14]); rr(c, 258, 160, 380, 210, 34); c.stroke(); c.setLineDash([]);
+        c.fillStyle = "#c8cac2"; for (i = 0; i < 3; i++) { c.beginPath(); c.arc(404 + i * 44, 265, 13, 0, TAU); c.fill(); }
+        outTex.texture.needsUpdate = true; return;
+      }
       print(c, String(T.rawFile || "").toUpperCase(), 34, 98, 17, "#6a7271", 600, F.mono, 360);
       art(c, cd, 32, 114, 380, 306, {});
       print(c, String(cd.label || "").toUpperCase(), 34, 460, 17, "#6a7271", 500, F.mono, 370);
       print(c, String(T.answer || "").toUpperCase(), 450, 128, 19, "#6a7271", 600, F.mono, 400);
-      var ans = mode === "good" ? cd.right : cd.wrong, words = String(ans).split(" "), line = "", y = 210, size = 64;
-      c.font = font(size, 400, F.serif);
-      words.forEach(function (wd) {
-        var test = line ? line + " " + wd : wd;
-        if (c.measureText(test).width > 410 && line) { print(c, line, 450, y, size, "#1d2224", 400, F.serif); line = wd; y += 70; } else { line = test; }
-      });
-      print(c, line, 450, y, size, "#1d2224", 400, F.serif, 420);
-      c.fillStyle = "#cfd2cb"; c.fillRect(452, y + 36, 260, 6); c.fillRect(452, y + 54, 180, 6);
+      if (step >= 1) {
+        c.fillStyle = "#ffffff"; rr(c, 446, 152, 420, 236, 30); c.fill();
+        c.beginPath(); c.moveTo(478, 380); c.lineTo(436, 420); c.lineTo(520, 386); c.fill();
+        c.strokeStyle = "#d3d5cd"; c.lineWidth = 2; rr(c, 446, 152, 420, 236, 30); c.stroke();
+      }
+      if (step >= 1 && step <= 3) {
+        c.fillStyle = "#8a908c";
+        for (i = 0; i < step; i++) { c.beginPath(); c.arc(612 + i * 44, 272, 13, 0, TAU); c.fill(); }
+      } else if (step === 4) {
+        var ans = good ? cd.right : cd.wrong, words = String(ans).split(" "), lines = [], line = "", size = 60;
+        c.font = font(size, 400, F.serif);
+        words.forEach(function (wd) {
+          var test = line ? line + " " + wd : wd;
+          if (c.measureText(test).width > 330 && line) { lines.push(line); line = wd; } else { line = test; }
+        });
+        lines.push(line);
+        var y = 270 - (lines.length - 1) * 33 + 20;
+        lines.forEach(function (ln, k) { print(c, ln, 478, y + k * 66, size, "#1d2224", 400, F.serif, 330); });
+        c.fillStyle = good ? C.good : C.bad; c.beginPath(); c.arc(842, 162, 36, 0, TAU); c.fill();
+        if (good) { tick(c, 844, 164, 44, "#0b0d10", 8); } else { cross(c, 842, 162, 42, "#0b0d10", 8); }
+      }
       outTex.texture.needsUpdate = true;
     }
-    drawOut();
+    drawOut(null, 0);
     screen(s5, 1.62, 0.94, -0.32, 1.58, -0.195, outTex);
     var aiBase = new THREE.Vector3(0.62, 0.62, 0.3);
     cyl(s5, 0.52, 0.14, aiBase.x, 0.44, aiBase.z, M.dark);
@@ -705,13 +779,13 @@ function mount(root, data, hooks) {
     var beltCount = 148, slats = new THREE.InstancedMesh(boxGeo(0.135, 0.065, 0.63, 0.012), M.body, beltCount);
     slats.receiveShadow = true; slats.instanceMatrix.setUsage(THREE.DynamicDrawUsage); belt.add(slats);
     var dummy = new THREE.Object3D(), pV = new THREE.Vector3(), tV = new THREE.Vector3();
-    var P = 15, DROP = 0.1, END = 0.965;
-    function nearest(x, z) { var best = 0, dist = Infinity; for (var i = 0; i < 300; i++) { var q = path.getPointAt(i / 300), d = (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z); if (d < dist) { dist = d; best = i / 300; } } return best; }
-    var annU = nearest(-1.45, -0.79), trainU = nearest(1.5, -0.75), testU = nearest(3.35, 0.4), outU = nearest(0.93, 2.65);
-    var vU = outU / (P * (END - DROP));
-    function updateBelt(t) {
+    function nearest(x, z) { var best = 0, dist = Infinity; for (var i = 0; i < 600; i++) { var q = path.getPointAt(i / 600), d = (q.x - x) * (q.x - x) + (q.z - z) * (q.z - z); if (d < dist) { dist = d; best = i / 600; } } return best; }
+    /* the six stops of the line, in flow order: Collect (Raw data), Label and Check (Annotation & QA), Learn (Train), Test, Answer */
+    var STOP = [nearest(-3.95, 0.65), nearest(-2.25, -0.5), nearest(-1.0, -0.8), nearest(1.5, -0.75), nearest(3.35, 0.4), nearest(0.93, 2.65)];
+    var STN = [0, 1, 1, 2, 3, 4], STEP = STOP[5] / 5;
+    function updateBelt(off) {
       for (var i = 0; i < beltCount; i++) {
-        var u = (i / beltCount + t * vU) % 1;
+        var u = (i / beltCount + off) % 1;
         path.getPointAt(u, pV); path.getTangentAt(u, tV);
         dummy.position.copy(pV); dummy.rotation.set(0, -Math.atan2(tV.z, tV.x), 0); dummy.updateMatrix();
         slats.setMatrixAt(i, dummy.matrix);
@@ -732,23 +806,51 @@ function mount(root, data, hooks) {
     var lightPts = railPts[1].map(function (q, i) { path.getTangentAt(i / 160, tV); return q.clone().add(new THREE.Vector3(-tV.z * 0.04, -0.07, tV.x * 0.04)); });
     belt.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lightPts), 160, 0.013, 5, false), beltLight));
     for (gi = 0; gi < 16; gi++) { var pp = path.getPointAt(gi / 16); cyl(belt, 0.045, 0.43, pp.x, 0.53, pp.z, M.chrome); }
-    var pipes = new THREE.Group(); platform.add(pipes);
+    /* data moving between the stations: a glowing packet runs through each pipe while the line moves */
+    var pipes = new THREE.Group(), pipeCurves = []; platform.add(pipes);
     for (gi = 0; gi < 4; gi++) {
       var a = stations[gi].base, b = stations[gi + 1].base;
       var cv = new THREE.CatmullRomCurve3([a.clone().add(new THREE.Vector3(0.4, 0.12, 0)), a.clone().lerp(b, 0.35).add(new THREE.Vector3(0, 0.1, -0.6)), a.clone().lerp(b, 0.65).add(new THREE.Vector3(0, 0.1, -0.6)), b.clone().add(new THREE.Vector3(-0.4, 0.12, 0))]);
       pipes.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 30, 0.054, 8, false), M.edge));
+      pipeCurves.push(cv);
     }
+    var packetMat = new THREE.MeshBasicMaterial({ color: glowCol.clone(), toneMapped: false });
+    var packets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 12, 8), packetMat, 4);
+    packets.userData.moving = true; packets.count = 0; pipes.add(packets);
 
-    /* the cards: one per project, the same raw file in both modes; only the label changes */
-    var cardObjs = cards.map(function (cd, i) {
+    /* Annotation & QA over the belt: the label head above the Label stop, the scanner above the Check stop */
+    var lp = path.getPointAt(STOP[1]).sub(stations[1].base), cp = path.getPointAt(STOP[2]).sub(stations[1].base);
+    function arm(x, z) { var len = z + 0.52; box(s2, 0.16, 0.12, len, x, 2.25, z - len / 2 + 0.17, M.warm, 0.03); }
+    arm(lp.x, lp.z); arm(cp.x, cp.z);
+    head.position.set(lp.x, 1.98, lp.z);
+    box(s2, 0.34, 0.12, 0.78, cp.x, 2.12, cp.z, M.body, 0.035);
+    var scanGlow = glowMat(0.8);
+    box(s2, 0.26, 0.02, 0.66, cp.x, 2.05, cp.z, scanGlow, 0.005);
+    var sheetMat = new THREE.MeshBasicMaterial({ color: glowCol.clone(), transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    var sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.3), sheetMat);
+    sheet.rotation.y = Math.PI / 2; sheet.position.set(cp.x, 1.36, cp.z); sheet.visible = false; sheet.userData.moving = true; s2.add(sheet);
+
+    /* the cards: one per project, the same raw file in both modes; each face is redrawn as the file is labelled and checked */
+    var CW = 0.56, CH = 0.85, LIFT = 0.5;
+    var cardObjs = cards.map(function (cd) {
       var g = new THREE.Group(); g.userData.moving = true; g.visible = false; machine.add(g);
-      box(g, 0.47, 0.71, 0.04, 0, 0, 0, M.ivory, 0.022);
-      var tex = {};
-      ["raw", "good", "bad", "fix"].forEach(function (st) { tex[st] = canvasTexture(256, 396, function (c, w, h) { drawCard(c, w, h, cd, st); }).texture; });
-      var face = screen(g, 0.43, 0.665, 0, 0, 0.024, tex.raw);
+      box(g, CW, CH, 0.04, 0, 0, 0, M.ivory, 0.024);
+      var tex = canvasTexture(256, 396, null);
+      var face = screen(g, CW - 0.04, CH - 0.045, 0, 0, 0.024, tex);
       face.material.side = THREE.DoubleSide;
-      return { group: g, face: face, tex: tex, state: "raw", prev: -1, prevU: null };
+      return { cd: cd, group: g, face: face, tex: tex, key: "", done: false, was: new THREE.Vector3(), wasVis: false, wasS: 1 };
     });
+    function paint(co, st) {
+      var key = st.tag + st.mark + st.stamp + (st.off ? 1 : 0) + (st.blur ? 1 : 0) + Math.round(st.box * 12);
+      if (key === co.key) { return; }
+      co.key = key;
+      drawCard(co.tex.ctx, 256, 396, co.cd, st);
+      co.tex.texture.needsUpdate = true;
+    }
+    /* the file the page follows gets an outline in the colour of the data */
+    var rimMat = new THREE.MeshBasicMaterial({ color: glowCol.clone(), toneMapped: false, side: THREE.DoubleSide });
+    var rim = new THREE.Mesh(new THREE.PlaneGeometry(CW + 0.1, CH + 0.1), rimMat);
+    rim.position.z = -0.032; rim.userData.moving = true;
 
     /* merge the still parts per material; moving parts stay separate */
     function compact(group) {
@@ -791,9 +893,15 @@ function mount(root, data, hooks) {
         desiredPos.copy(viewDir).multiplyScalar(baseDistance).add(desiredTarget);
       }
     }
-    /* the overview frames the whole machine at any width: the corners of its bounds are projected and the camera moves until they fit */
+    /* the overview frames the stations and the belt at any width (the plate around them may be cut): their outline points are
+       projected and the camera moves until they fit */
     var fitTarget = new THREE.Vector3(0, 0.7, 0.4), fitCam = new THREE.PerspectiveCamera(), fitP = new THREE.Vector3(), BOUNDS = [];
-    [-6.45, 6.45].forEach(function (x) { [-0.42, 2.95].forEach(function (y) { [-4.15, 4.15].forEach(function (z) { BOUNDS.push(new THREE.Vector3(x, y, z)); }); }); });
+    stations.forEach(function (s) {
+      [-1.05, 1.05].forEach(function (x) { [-0.92, 0.92].forEach(function (z) {
+        BOUNDS.push(new THREE.Vector3(s.base.x + x, 0.1, s.base.z + z), new THREE.Vector3(s.base.x + x, s.base.y + s.top, s.base.z + z));
+      }); });
+    });
+    for (gi = 0; gi < 24; gi++) { path.getPointAt(gi / 24, pV); BOUNDS.push(pV.clone().add(new THREE.Vector3(0.42, 0.9, 0.42)), pV.clone().add(new THREE.Vector3(-0.42, -0.3, -0.42))); }
     function fit() {
       fitCam.copy(camera);
       var right = new THREE.Vector3(), up = new THREE.Vector3(), mx = phone ? 0.98 : 0.95, my = phone ? 0.96 : 0.92;
@@ -869,46 +977,145 @@ function mount(root, data, hooks) {
     function active() { return !dead && inView && !document.hidden; }
     function kick() { if (!raf && active()) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
-    /* the story: rounds of about 15 seconds; every card that reaches the output adds one block to the AI */
-    var sim = 0, introT = -1, built = 0, complete = false, completeAt = 0, round = 0, fixCard = 0, stampAt = -9, fixing = false, printAt = -9;
-    var placed = [], leaving = [], HOLD = Math.min(1.6, 0.6 * P / Math.max(1, N)), roundStart = 0, readySent = false;
-    var tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), aiWorld = new THREE.Vector3(), hopper = new THREE.Vector3(), beltStart = new THREE.Vector3();
-    var off = new THREE.Color(0x1a1e24), white = new THREE.Color(0xffffff), colTmp = new THREE.Color(), lastDraw = -1;
-    /* signs for the page: a file passing a station, the fix at station 2, how many blocks the AI has */
-    function pass(st, i) { if (hooks.onPass) { hooks.onPass(st, i); } }
+    /* the story: the line works in beats. In every beat it moves each file one stop on (MOVE seconds), then every station works on
+       the file in front of it. One file leaves the inbox per beat; each file that reaches the end adds one block to the AI. With good
+       data one file per round is caught at Check: it goes back to Label and is fixed while the files behind it wait one beat. */
+    var BEAT = 2.1, MOVE = 0.55, PRE = 0.6, HOLD = 1.3;
+    var sim = 0, introT = -1, built = 0, complete = false, completeAt = 0, round = 0, roundStart = PRE, readySent = false;
+    var placed = [], leaving = [], plan = null, spotJ = 0, curBeat = -9, occ = [], arr = [], learned = 0, learnB = -1, act = {};
+    var tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), aiWorld = new THREE.Vector3(), spotAt = new THREE.Vector3(), spotTop = new THREE.Vector3();
+    var off = new THREE.Color(0x1a1e24), white = new THREE.Color(0xffffff), colTmp = new THREE.Color(), dimLink = new THREE.Color(0x353c45), dimNode = new THREE.Color(0x4a535e);
+    var beltAt = 0, trackKey = "", spotPin = { x: 0, y: 0, ty: 0, on: false }, spotShow = false, hitN = {};
     function builtSign() { if (hooks.onBuilt) { hooks.onBuilt(built, N, mode); } }
-    var wasFixing = false;
-    function dissolve() {
+    function makePlan() {
+      var shift = N ? (round * 2) % N : 0, order = [], fix = mode === "good" && N ? (round >> 1) % N : -1, end = 0;
+      for (var j = 0; j < N; j++) { order.push((j + shift) % N); }
+      plan = { order: order, fix: fix, b0: fix + 2 };
+      for (j = 0; j < N; j++) { end = Math.max(end, j + 6 + (fix < 0 ? 0 : j === fix ? 2 : j > fix + 1 ? 1 : 0)); }
+      plan.end = end; /* the beat in which the last file flies into the AI */
+    }
+    /* where file j (in entry order) is in beat b: below 0 waiting in the inbox (-1 is next), 0 to 5 at a stop, 6 or more done */
+    function stopOf(j, b) {
+      var f = plan.fix;
+      if (f < 0 || b <= plan.b0) { return b - j; }
+      if (j === f) { return b === plan.b0 + 1 ? 1 : b - j - 2; }
+      return j > f + 1 ? b - j - 1 : b - j;
+    }
+    function setSpot(j) {
+      spotJ = j;
+      if (hooks.onCard && plan.order.length) { hooks.onCard(plan.order[j]); }
+    }
+    /* a new round: the AI comes apart, every file goes back to the inbox */
+    function restart() {
       placed.forEach(function (b) { b.out = sim; leaving.push(b); });
-      placed = [];
-      built = 0; complete = false; roundStart = sim;
+      placed = []; built = 0; complete = false;
+      makePlan();
+      cardObjs.forEach(function (co) { co.wasVis = co.group.visible; co.was.copy(co.group.position); co.wasS = co.group.scale.x; co.done = false; });
+      roundStart = sim + PRE; curBeat = -9; learned = 0; learnB = -1; trackKey = "";
+      links.forEach(function (lk) { lk.w = 0; });
+      drawTest(null, 0, 0); drawOut(null, 0); drawCurve(0.03);
+      if (rawHi !== -1) { rawHi = -1; rawTex.redraw(); }
+      setSpot(0);
       builtSign();
     }
     function setModeInt(m) {
       if (m === mode) { return; }
       mode = m;
-      badge.redraw();
-      dissolve();
-      fixCard = round % Math.max(1, N);
-      drawOut(); drawTest(); drawCurve(0.03);
+      badge.redraw(); rawTex.redraw();
+      restart();
     }
     function newRound() {
       round++;
-      fixCard = round % Math.max(1, N);
       if (auto) { setModeInt(mode === "good" ? "bad" : "good"); if (hooks.onMode) { hooks.onMode(mode); } }
-      else { dissolve(); }
+      else { restart(); }
     }
-    function completeCard(i) {
-      if (complete) { newRound(); }
+    function completeCard() {
       if (built >= MAXB) { return; }
       placed.push({ slot: built, t: sim, out: -1, mode: mode });
       built++;
-      current = i;
-      drawOut();
-      if (hooks.onCard) { hooks.onCard(i); }
-      pass(4, i);
       if (built >= N) { complete = true; completeAt = sim; }
       builtSign();
+    }
+    /* how a file looks at stop s of beat b; p is the progress of the work there (0 to 1), or -1 while the line moves */
+    function cardLook(j, b, s, p) {
+      var bad = mode === "bad", fx = plan.fix === j, b0 = plan.b0, st = { tag: "none", box: 0, off: bad, blur: false, mark: "", stamp: "" };
+      if (s <= 0) { return st; }
+      if (s === 1 && !(fx && b === b0 + 1)) {
+        if (p < 0) { return st; }
+        st.box = clamp((p - 0.1) / 0.5, 0, 1); st.blur = bad && p > 0.1;
+        if (p >= 0.66) { st.tag = bad ? "bad" : fx ? "wrong" : "good"; }
+        return st;
+      }
+      if (fx && !bad && b <= b0 + 1) {
+        st.box = 1; st.tag = "wrong";
+        if (s === 2) { if (p >= 0.72) { st.mark = "fix"; } return st; }
+        st.mark = "fix";
+        if (p >= 0.1) { st.box = clamp((p - 0.1) / 0.5, 0, 1); }
+        if (p >= 0.66) { st.tag = "good"; st.mark = ""; }
+        return st;
+      }
+      st.tag = bad ? "bad" : "good"; st.box = 1; st.blur = bad;
+      if (s === 2 && p < (bad ? 0.35 : 0.72)) { return st; }
+      if (bad) { st.mark = "cross"; st.stamp = "no"; } else { st.mark = "check"; st.stamp = "ok"; }
+      return st;
+    }
+    function slot(q, out) { return out.set(0.03 * (q % 2), 2.305 + CH / 2 + q * 0.018, 0.27 - q * 0.075).add(stations[0].group.position); }
+    function atStop(s, out) { path.getPointAt(STOP[s], out); out.y += LIFT; return out; }
+    /* the start of a beat: which file is at each stop, and whether it just arrived there (a file waiting in place does no work) */
+    function beatStart(b) {
+      curBeat = b;
+      for (var s = 0; s < 6; s++) { occ[s] = -1; arr[s] = false; }
+      if (b < 0) { return; }
+      for (var j = 0; j < N; j++) {
+        var s1 = stopOf(j, b);
+        if (s1 >= 0 && s1 <= 5) { occ[s1] = j; arr[s1] = stopOf(j, b - 1) !== s1; }
+      }
+      /* the links the file at Learn will use: the same pattern with good data, a random scatter with bad data */
+      var rnd = seeded(b * 7 + round * 131 + 3);
+      act = {}; hitN = {};
+      links.forEach(function (lk, k) { if (mode === "good" ? lk.pat : rnd() < 0.32) { act[k] = true; hitN[lk.a] = true; hitN[lk.b] = true; } });
+    }
+    /* the network in one frame; p is the progress of the work at Learn (0 to 1), or -1 when no file is there */
+    function win(p, a, b) { return p < a || p > b ? 0 : Math.sin(Math.PI * (p - a) / (b - a)); }
+    function netFrame(p, t) {
+      var good = mode === "good", fl = good ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(t * 9.1) * Math.sin(t * 3.7)), np = 0;
+      var base = good ? 0.16 + 0.3 * learned / Math.max(1, N) : 0.14;
+      nodeP.forEach(function (n, q) {
+        var a = 0;
+        if (p >= 0 && hitN[q]) { a = n.l === 0 ? win(p, 0.2, 0.42) : n.l === 1 ? win(p, 0.44, 0.7) : win(p, 0.72, 1); }
+        colTmp.copy(dimNode).lerp(glowCol, Math.min(1, (base + a * 0.9) * fl));
+        if (a > 0.6) { colTmp.lerp(white, a - 0.6); }
+        nodeMesh.setColorAt(q, colTmp);
+      });
+      links.forEach(function (lk, k) {
+        var on = 0;
+        if (p >= 0 && act[k]) {
+          var f = lk.l === 0 ? (p - 0.25) / 0.22 : (p - 0.5) / 0.22;
+          if (f >= 0 && f <= 1) {
+            on = 1;
+            if (np < 11) {
+              dummyN.position.copy(nodeP[lk.a].p).lerp(nodeP[lk.b].p, f); dummyN.rotation.set(0, 0, 0); dummyN.scale.setScalar(1); dummyN.updateMatrix();
+              pulseMesh.setMatrixAt(np++, dummyN.matrix);
+            }
+          } else if (f > 1) { on = Math.max(0, 1 - (f - 1) * 1.5); }
+        }
+        colTmp.copy(dimLink).lerp(glowCol, Math.min(1, (0.06 + lk.w * 0.7 + on * 0.7) * fl));
+        linkMesh.setColorAt(k, colTmp);
+      });
+      /* the tag of the file flies up into the first column */
+      if (p >= 0 && p < 0.25) {
+        atStop(3, tmp2); tmp2.y += CH / 2; tmp2.sub(stations[2].group.position);
+        var f2 = ease(p / 0.25);
+        dummyN.position.copy(tmp2).lerp(nodeP[1].p, f2); dummyN.position.y += Math.sin(f2 * Math.PI) * 0.45;
+        dummyN.rotation.set(0, 0, 0); dummyN.scale.setScalar(1.8); dummyN.updateMatrix();
+        pulseMesh.setMatrixAt(np++, dummyN.matrix);
+      }
+      colTmp.copy(glowCol).lerp(white, 0.35);
+      for (var q = 0; q < np; q++) { pulseMesh.setColorAt(q, colTmp); }
+      pulseMesh.count = np;
+      pulseMesh.instanceMatrix.needsUpdate = true;
+      if (pulseMesh.instanceColor) { pulseMesh.instanceColor.needsUpdate = true; }
+      nodeMesh.instanceColor.needsUpdate = true; linkMesh.instanceColor.needsUpdate = true;
     }
     function blockPose(b, o) {
       var layer = Math.floor(b.slot / 4), k = b.slot % 4, cr = crooked[b.slot], bad = b.mode === "bad";
@@ -983,89 +1190,156 @@ function mount(root, data, hooks) {
       glowCol.lerp(mode === "good" ? cGood : cBad, 1 - Math.exp(-dt * 3));
       glowMats.forEach(function (m) { m.color.copy(glowCol); m.emissive.copy(glowCol); });
       blockMat.color.set(0xffffff);
-      var t = sim, tact = t * TAU / 4;
+      var t = sim, good = mode === "good", busy = [false, false, false, false, false];
+      var rt = sim - roundStart, b = -1, moving = false, mv = 1, p = -1;
+      sheetMat.color.copy(glowCol); rimMat.color.copy(glowCol); packetMat.color.copy(glowCol);
 
-      stations.forEach(function (s, i) {
-        var pulse = Math.pow(Math.max(0, Math.sin(tact - i * 0.9)), 7), on = hovered === i || marked === i || (camMode === "station" && selected === i);
-        s.glow.emissiveIntensity = THREE.MathUtils.lerp(s.glow.emissiveIntensity, on ? 3.2 : (running ? 0.5 + pulse * 0.6 : 0.3), smooth);
-      });
-
-      /* cards: dropped at station 1, labelled at station 2, then train, test and output */
+      /* the line: every file moves one stop on, then each station works on the file in front of it */
       if (running) {
-        hopper.copy(stations[0].group.position).add(tmp.set(0, 2.75, 0.1));
-        path.getPointAt(0, beltStart); beltStart.y += 0.43;
         aiWorld.copy(stations[4].group.position).add(tmp.set(aiBase.x, aiBase.y + 0.4, aiBase.z));
-        fixing = false;
-        cardObjs.forEach(function (co, i) {
-          var ph = (sim / P + i / N) % 1, g = co.group, st = "raw", s = 1, u = -1;
-          g.visible = true;
-          if (co.prev >= 0 && ph < co.prev - 0.5) { completeCard(i); }
-          if (ph < DROP) {
-            var f = ph / DROP;
-            g.position.copy(hopper).lerp(beltStart, ease(f)); g.position.y += Math.sin(f * Math.PI) * 0.45;
-            g.rotation.set(0, 0.18 + Math.sin(f * Math.PI) * 0.3, Math.sin(f * Math.PI) * -0.12);
-            s = Math.min(1, f * 6 + 0.15);
-            if (co.prev >= 0 && co.prev < DROP * 0.6 && ph >= DROP * 0.6) { pass(0, i); }
-          } else if (ph < END) {
-            u = (ph - DROP) / (END - DROP) * outU;
-            var ue = u, hop = 0;
-            if (u >= annU) {
-              st = mode;
-              if (mode === "good" && i === fixCard) {
-                var sf = (u - annU) / 0.075;
-                if (sf < 1) { st = "fix"; fixing = true; ue = u - 0.03 * Math.sin(Math.PI * sf); hop = 0.28 * Math.sin(Math.PI * sf); }
-              }
-            }
-            path.getPointAt(Math.max(0, ue), g.position); g.position.y += 0.43 + hop;
-            g.rotation.set(0, 0.18, 0);
-            if (co.prevU !== null && co.prevU >= 0) {
-              if (co.prevU < annU && u >= annU) { stampAt = sim; pass(1, i); }
-              if (co.prevU < trainU && u >= trainU) { pass(2, i); }
-              if (co.prevU < testU && u >= testU) { pass(3, i); testCard = i; results.push(mode === "good"); if (results.length > 12) { results.shift(); } drawTest(); drawReceipt(); printAt = sim; }
-            }
-          } else {
-            var f2 = (ph - END) / (1 - END);
-            path.getPointAt(outU, tmp); tmp.y += 0.43;
-            g.position.copy(tmp).lerp(aiWorld, ease(f2)); st = mode; s = Math.max(0.05, 1 - ease(f2) * 0.95);
+        b = rt < 0 ? -1 : Math.floor(rt / BEAT);
+        var ft = rt < 0 ? 0 : rt - b * BEAT;
+        moving = rt >= 0 && ft < MOVE; mv = moving ? ease(ft / MOVE) : 1; p = rt >= 0 && !moving ? (ft - MOVE) / (BEAT - MOVE) : -1;
+        if (b !== curBeat) { beatStart(b); }
+        for (var s0 = 0; s0 < 6; s0++) { if (occ[s0] >= 0 && arr[s0] && p >= 0) { busy[STN[s0]] = true; } }
+        /* when the followed file is done, follow the least advanced file on the line (or the next one in the inbox) */
+        if (b >= 0 && p >= 0 && stopOf(spotJ, b) >= 6) {
+          var best = -1, bs = 99, nx = -1, ns = -99;
+          for (var j0 = 0; j0 < N; j0++) {
+            var q0 = stopOf(j0, b);
+            if (q0 >= 0 && q0 < 6 && q0 < bs) { bs = q0; best = j0; }
+            if (q0 < 0 && q0 > ns) { ns = q0; nx = j0; }
           }
-          co.prevU = u; co.prev = ph;
-          if (co.state !== st) { co.face.material.map = co.tex[st]; co.state = st; }
-          g.scale.setScalar(s);
-        });
-        if (complete && sim - completeAt > HOLD) { newRound(); }
-        if (fixing !== wasFixing) { wasFixing = fixing; if (hooks.onFix) { hooks.onFix(fixing); } }
-      }
-
-      /* station 2: the head stamps each card; with good data every check light turns on (amber while a card is sent back), with bad data they stay off */
-      var ds = sim - stampAt;
-      head.position.x = 0.2 + Math.sin(t * 1.3) * 0.06;
-      head.position.y = 1.98 - (ds < 0.35 ? Math.sin(ds / 0.35 * Math.PI) * 0.12 : 0);
-      beam.visible = ds < 0.4;
-      for (var li = 0; li < L; li++) {
-        if (mode === "bad") { colTmp.copy(off); }
-        else if (fixing) { colTmp.copy(cFix).multiplyScalar(0.8 + 0.6 * Math.abs(Math.sin(t * 9))); }
-        else {
-          var lit = ds < 2.5 ? clamp((ds * 6 - li) , 0, 1) : 1;
-          colTmp.copy(off).lerp(glowCol, 0.35 + 0.65 * lit);
-          if (ds < 2.5 && Math.abs(ds * 6 - li) < 0.6) { colTmp.lerp(white, 0.5); }
+          if (best < 0) { best = nx; }
+          if (best >= 0) { setSpot(best); }
         }
-        qaLights.setColorAt(li, colTmp);
+        var spotS = -1, spotLook = null, spotWork = false, fixingAny = false;
+        for (var j = 0; j < N; j++) {
+          var co = cardObjs[plan.order[j]], g = co.group, sc = 1, vis = true, s = -1, sp = -1, here = false, look;
+          g.rotation.set(0, 0.18, 0);
+          if (rt < 0) {
+            /* between rounds: the files still on the line shrink away, then every file pops back into the inbox */
+            var hh = PRE / 2;
+            if (co.wasVis && rt < -hh) { g.position.copy(co.was); sc = co.wasS * (-rt - hh) / hh; }
+            else { slot(j, g.position); sc = ease((rt + hh) / hh); }
+            look = cardLook(j, 0, -1, -1);
+          } else {
+            s = stopOf(j, b); sp = stopOf(j, b - 1); here = sp !== s;
+            if (s < 0) {
+              slot(-s - 1, g.position);
+              if (moving && here) { slot(-sp - 1, tmp); tmp.lerp(g.position, mv); g.position.copy(tmp); }
+            } else if (s <= 5) {
+              atStop(s, g.position);
+              if (moving && here) {
+                if (sp < 0) {
+                  slot(-sp - 1, tmp); tmp.lerp(g.position, mv); tmp.y += Math.sin(mv * Math.PI) * 0.35; g.position.copy(tmp);
+                  g.rotation.z = Math.sin(mv * Math.PI) * -0.15;
+                } else {
+                  /* forward along the belt; the file sent back from Check lifts over the next one on its way back to Label */
+                  path.getPointAt(STOP[sp] + (STOP[s] - STOP[sp]) * mv, g.position);
+                  g.position.y += LIFT + (sp > s ? Math.sin(mv * Math.PI) * 1.05 : 0);
+                }
+              }
+            } else if (s === 6 && sp === 5 && moving) {
+              /* the answered file becomes one block of the AI */
+              atStop(5, tmp); g.position.copy(tmp).lerp(aiWorld, mv); g.position.y += Math.sin(mv * Math.PI) * 0.6;
+              sc = Math.max(0.05, 1 - mv * 0.92); g.rotation.y = 0.18 + mv * 2.4;
+            } else {
+              vis = false;
+              if (!co.done) { co.done = true; completeCard(); }
+            }
+            look = cardLook(j, b, Math.min(s, 6), here ? p : (s >= 0 ? 1 : -1));
+          }
+          if (look.mark === "fix") { fixingAny = true; }
+          if (j === spotJ) {
+            sc *= 1.12;
+            if (rim.parent !== g) { g.add(rim); }
+            spotS = rt < 0 ? -1 : s; spotLook = look; spotWork = s >= 0 && s <= 5 && here && p >= 0;
+            spotAt.copy(g.position); spotAt.y -= CH / 2 * sc + 0.06;
+            spotTop.copy(g.position); spotTop.y += CH / 2 * sc + 0.06;
+          }
+          g.visible = vis;
+          g.scale.setScalar(Math.max(0.001, sc));
+          if (vis) { paint(co, look); co.face.material.color.setScalar(j === spotJ ? 1 : 0.6); }
+        }
+        spotShow = !!spotLook && spotS < 6;
+        /* what the page shows: the followed file, its stop, whether a station is working on it, and which stations are busy */
+        var sb = spotS < 0 ? -1 : spotS > 5 ? 6 : spotS, fixSt = 0;
+        if (plan.fix === spotJ && spotLook) { fixSt = spotLook.mark === "fix" ? 1 : (b > plan.b0 + 1 || (b === plan.b0 + 1 && p >= 0.66)) ? 2 : 0; }
+        var tk = [plan.order[spotJ], sb, spotWork ? 1 : 0, busy.join(), spotLook ? spotLook.tag + spotLook.mark : "", fixSt, fixingAny ? 1 : 0, mode].join("|");
+        if (tk !== trackKey) {
+          trackKey = tk;
+          if (hooks.onTrack) { hooks.onTrack({ card: plan.order[spotJ], stop: sb, work: spotWork, dur: BEAT - MOVE, busy: busy.slice(), tag: spotLook ? spotLook.tag : "none", mark: spotLook ? spotLook.mark : "", fix: fixSt, fixing: fixingAny, mode: mode }); }
+        }
+        if (complete && sim - completeAt > HOLD) { newRound(); }
+
+        /* 1 · Collect: the screen lights up the kind of file being collected */
+        var hi = -1;
+        if (occ[0] >= 0 && arr[0] && p >= 0) { var ty = TYPE[cards[plan.order[occ[0]]].art]; hi = ty === undefined ? 0 : ty; }
+        if (hi !== rawHi) { rawHi = hi; rawTex.redraw(); }
+
+        /* 2 · Label: the head comes down and draws the box; Check: the scanner sweeps the file while the lights come on one by one.
+           With bad data the head rushes, the scanner stays off and the lights stay dark; amber while a file is sent back */
+        var pL = occ[1] >= 0 && arr[1] ? p : -1, pC = occ[2] >= 0 && arr[2] ? p : -1, sx = clamp((pC - 0.05) / 0.62, 0, 1);
+        head.position.y = 1.98 - (pL >= 0 ? Math.sin(Math.PI * clamp(pL / 0.72, 0, 1)) : 0) * 0.18;
+        head.position.x = lp.x + (pL >= 0.1 && pL < 0.62 ? Math.sin(pL * (good ? 24 : 52)) * (good ? 0.05 : 0.12) : Math.sin(t * 1.3) * 0.02);
+        beam.visible = pL >= 0.1 && pL < 0.62;
+        var scan = good && pC >= 0 && pC < 0.72;
+        sheet.visible = scan;
+        if (scan) { sheet.position.x = cp.x - 0.42 + 0.84 * sx; sheetMat.opacity = 0.2 + 0.12 * Math.abs(Math.sin(t * 14)); }
+        scanGlow.emissiveIntensity = good ? (scan ? 2.4 : 0.7) : 0.04;
+        for (var li = 0; li < L; li++) {
+          if (!good) { colTmp.copy(off); }
+          else if (fixingAny) { colTmp.copy(cFix).multiplyScalar(0.8 + 0.6 * Math.abs(Math.sin(t * 9))); }
+          else if (pC >= 0) {
+            var lit = clamp(sx * L - li, 0, 1);
+            colTmp.copy(off).lerp(glowCol, 0.15 + 0.85 * lit);
+            if (lit > 0 && lit < 1) { colTmp.lerp(white, 0.5); }
+          } else { colTmp.copy(off).lerp(glowCol, 0.75); }
+          qaLights.setColorAt(li, colTmp);
+        }
+        qaLights.instanceColor.needsUpdate = true;
+
+        /* 3 · Learn: the tag flies into the network as a packet and pulses run through the links */
+        var pN = occ[3] >= 0 && arr[3] ? p : -1;
+        netFrame(pN, t);
+        if (pN >= 0.85 && learnB !== b) {
+          learnB = b; learned++;
+          links.forEach(function (lk, k) {
+            if (good) { lk.w = lk.pat ? Math.min(1, lk.w + 1.2 / Math.max(1, N)) : lk.w * 0.8; }
+            else { lk.w = act[k] ? Math.min(1, lk.w + 0.4) : lk.w * 0.7; }
+          });
+          drawCurve(Math.max(0.03, learned / Math.max(1, N)));
+        }
+
+        /* 4 · Test: the new example, the AI's guess, the correct answer, then the verdict */
+        if (occ[4] >= 0 && arr[4] && p >= 0) {
+          var tested = 0;
+          for (var j2 = 0; j2 < N; j2++) { if (stopOf(j2, b) > 4) { tested++; } }
+          drawTest(cards[plan.order[occ[4]]], p < 0.22 ? 0 : p < 0.45 ? 1 : p < 0.68 ? 2 : 3, tested + (p >= 0.68 ? 1 : 0));
+        }
+
+        /* 5 · Answer: the file, the AI thinking, then its answer */
+        if (occ[5] >= 0 && arr[5] && p >= 0) {
+          drawOut(cards[plan.order[occ[5]]], p < 0.22 ? 0 : p < 0.62 ? 1 + Math.floor((p - 0.22) / 0.134) % 3 : 4);
+        }
+
+        /* packets of data run through the pipes while the line moves */
+        packets.count = moving ? 4 : 0;
+        if (moving) {
+          for (var k3 = 0; k3 < 4; k3++) {
+            pipeCurves[k3].getPointAt(mv, dummy.position); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix();
+            packets.setMatrixAt(k3, dummy.matrix);
+          }
+          packets.instanceMatrix.needsUpdate = true;
+        }
       }
-      qaLights.instanceColor.needsUpdate = true;
 
-      /* station 3: with good data the rings line up and the curve settles; with bad data they wobble and it stays jagged */
-      var progress = clamp((sim - roundStart) / P, 0, 1), good = mode === "good";
-      rings.forEach(function (r, k) {
-        var tx2, tz, ty;
-        if (good) { var al = ease(progress * 1.4); tx2 = [0.9, -0.7, 0.45][k] * (1 - al); tz = [0.3, -0.4, 0.6][k] * (1 - al); ty = t * 0.9; }
-        else { tx2 = [0.9, -0.7, 0.45][k] + 0.45 * Math.sin(t * 1.9 + k * 2.1); tz = 0.4 * Math.sin(t * 2.6 + k); ty = t * (0.7 + 0.5 * k) * (k % 2 ? -1 : 1) + 0.3 * Math.sin(t * 3 + k); }
-        r.rotation.x += (tx2 - r.rotation.x) * smooth; r.rotation.z += (tz - r.rotation.z) * smooth; r.rotation.y = ty;
+      /* a station glows while it works on a file, and brightly when it is hovered or selected */
+      stations.forEach(function (st, i) {
+        var on = hovered === i || marked === i || (camMode === "station" && selected === i);
+        st.glow.emissiveIntensity = THREE.MathUtils.lerp(st.glow.emissiveIntensity, on ? 3.2 : (running ? (busy[i] ? 1.6 : 0.45) : 0.3), smooth);
       });
-      coreMat.emissiveIntensity = good ? 1.3 + 0.5 * progress : 0.5 + 0.5 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 3.1));
-      toggles.forEach(function (o, i) { o.rotation.x = Math.sin(tact + i) > 0 ? -0.4 : 0.4; });
-
-      /* station 4: the receipt feeds out after each print */
-      receipt.scale.y = 0.75 + 0.25 * ease((sim - printAt) / 0.6);
 
       /* station 5: the AI, one block per card */
       var n = 0, k2;
@@ -1090,11 +1364,9 @@ function mount(root, data, hooks) {
       aiCore.position.y += ((aiBase.y + k2 * GAP + 0.2) - aiCore.position.y) * smooth;
       podMat.emissiveIntensity = 0.4 + share;
 
-      if (sim - lastDraw > 1 / 12 || lastDraw < 0) {
-        updateBelt(sim);
-        if (Math.abs(progress - curveAt) > 0.012) { drawCurve(progress); curveAt = progress; }
-        lastDraw = sim;
-      }
+      /* the belt treads move with the line: one stop per beat, only while the line moves */
+      var beltOff = running && rt >= 0 ? (b + (moving ? mv : 1)) * STEP : beltAt;
+      if (Math.abs(beltOff - beltAt) > 1e-5) { updateBelt(beltOff); beltAt = beltOff; }
 
       /* camera */
       if (camMode === "station" && camAnim) { setGoal(); }
@@ -1115,7 +1387,14 @@ function mount(root, data, hooks) {
           pin.on = corner.z < 1 && pin.x > 16 && pin.x < width - 16 && pin.y > 4 && pin.y < height - 30;
           pin.y = Math.max(pin.y, 38); /* the pin hangs above its point: keep it inside the scene */
         }
-        hooks.onPins(pins);
+        /* the chip of the followed file: y is just under the file, ty just over it (the page picks the side that is free) */
+        if (spotShow) {
+          tmp2.copy(spotTop).project(camera); spotPin.ty = (-tmp2.y * 0.5 + 0.5) * height;
+          tmp2.copy(spotAt).project(camera);
+          spotPin.x = (tmp2.x * 0.5 + 0.5) * width; spotPin.y = (-tmp2.y * 0.5 + 0.5) * height;
+          spotPin.on = tmp2.z < 1 && spotPin.x > 10 && spotPin.x < width - 10 && spotPin.y > 10 && spotPin.y < height - 10;
+        } else { spotPin.on = false; }
+        hooks.onPins(pins, spotPin);
       }
       renderer.render(scene, camera);
       if (!readySent && sized) { readySent = true; if (hooks.onReady) { hooks.onReady(); } }
@@ -1125,6 +1404,7 @@ function mount(root, data, hooks) {
         if (measure > 4) { if (frames / measure < 43 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); } frames = 0; measure = 0; }
       }
     }
+    restart();
     renderer.compile(scene, camera);
     kick();
 
@@ -1135,8 +1415,8 @@ function mount(root, data, hooks) {
       overview: overview,
       focus: focus,
       mark: function (i) { marked = i == null ? -1 : i; kick(); },
-      current: function () { return current; },
-      info: function () { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio(), mode: mode, built: built, sim: sim, running: introT >= 3.1, auto: auto }; },
+      current: function () { return plan.order[spotJ]; },
+      info: function () { return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio(), mode: mode, built: built, sim: sim, running: introT >= 3.1, auto: auto, beat: curBeat, rt: sim - roundStart, spot: plan.order[spotJ], stops: plan.order.map(function (c, j) { return stopOf(j, curBeat); }) }; },
       destroy: destroy
     };
   }
