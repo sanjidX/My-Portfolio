@@ -203,7 +203,6 @@ window.PORTFOLIO = {
             ],
             edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?"] },
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
-            factory: { art: "road", good: "harsh braking", bad: "cornering", right: "Harsh braking", wrong: "Cornering" },
             tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
           { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Jun 2026", type: "Audio annotation",
             label: "Bengali transcription", word: "SPEECH",
