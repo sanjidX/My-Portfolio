@@ -184,6 +184,21 @@ window.PORTFOLIO = {
       live: "Project {n} of {total}: {title}",
       gallery: { full: "Full visual", prev: "Previous", next: "Next", close: "Close gallery" }
     },
+    /* Work page wall (top of work.html and of field links such as work.html#annotation; project links open their case study directly):
+       data points line up into the project cards as you scroll, and a card opens a quick look. The cards, the tags on the points
+       (the closeups names) and the quick look come from the projects below. A field with fewer than four projects shows no wall.
+       home is the button under the project showcase on the home page. {title} is replaced by the project title. */
+    wall: {
+      hint: "Scroll to line up the data. Click a card for a quick look.",
+      skip: "Skip to the projects",
+      all: "All projects",
+      card: "Quick look: {title}",
+      open: "Open case study",
+      close: "Close",
+      prev: "Previous project",
+      next: "Next project",
+      home: "See all my work"
+    },
     categories: [
       {
         id: "annotation", label: "Data Annotation", tagline: "Video, audio and text data, annotated and quality-checked against the guidelines.",
