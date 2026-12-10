@@ -117,28 +117,25 @@ window.PORTFOLIO = {
   work: {
     heading: "Explore my work",
     eyebrow: "03 · Selected work",
-    intro: "Choose a project to see the brief, how I worked and the results.",
+    intro: "Scroll through my projects to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
        It puts the project in the data flow on the home page; a project without it is left out of that diagram.
-       The home page shows the projects as a showcase, all in the site's accent colour. Per project (all optional): label (selector button), word (the large faded word),
-       and closeups: three close-ups of the visual, each with a caption taken from the project's
-       "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole edges list). */
+       The home page also shows every project as a numbered step ("Explore my work"), beside a window that follows the scroll. The window's
+       box takes its colour from the first data entry and visits three close-ups of the visual. closeups (optional) names them, each
+       with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
+       label (optional) is the project's caption on the work page cards. The few words around the steps are in steps. */
+    steps: {
+      open: "Open case study",
+      counter: "{n} / {total}",
+      illustrative: "Illustrative visual"
+    },
+    /* words used by the quick look on the work page */
     showcase: {
-      selector: "Choose a project",
       results: "Results",
       role: "Role",
-      period: "Period",
-      view: "View details",
-      copy: "Copy project link",
-      copied: "Link copied",
-      copiedShort: "Copied",
-      inspect: "Hold to inspect",
-      openGallery: "Open gallery",
       closeup: "Close-up",
-      illustrative: "Illustrative visual",
-      live: "Project {n} of {total}: {title}",
-      gallery: { full: "Full visual", prev: "Previous", next: "Next", close: "Close gallery" }
+      live: "Project {n} of {total}: {title}"
     },
     /* Work page wall (top of work.html and of field links such as work.html#annotation; project links open their case study directly):
        data points line up into the project cards as you scroll, and a card opens a quick look. The cards, the tags on the points
@@ -392,9 +389,34 @@ window.PORTFOLIO = {
       { name: "Languages", list: ["English (Fluent)", "Bengali (Native)", "Hindi", "Urdu"] }
     ]
   },
+  /* The data playground, just before Contact: the headline painted on a wall, and a heap of data points to push, pick up
+     (which labels one) and throw. Its last word is set in italic.
+     labels = the names handed out in turn to each kind of data point. In tag, {type} and {label} are filled in; in count,
+     {n} and {total}; in announce (read out by screen readers), {tag} and {count}.
+     How many of each kind there are follows the "data" fields of the projects in work, with at least four of each.
+     settings: desktop and phone = how many data points (at most 36). enabled: false removes the whole section. */
+  play: {
+    eyebrow: "09 · Playground",
+    heading: "Good AI starts with good data.",
+    help: "Push them. Pick one up to label it. Throw it.",
+    button: "Drop a new batch",
+    count: "{n} of {total} labeled",
+    done: "Dataset complete.",
+    tag: "{type} · {label}",
+    announce: "Labeled {tag}. {count}",
+    types: { video: "Video", audio: "Audio", text: "Text", image: "Image" },
+    labels: {
+      video: ["event", "driver behavior"],
+      audio: ["speech", "noise", "speaker"],
+      text: ["neutral", "insult", "PII"],
+      image: ["masked", "composite tile"]
+    },
+    describe: "A heap of glossy data points in front of the words \"Good AI starts with good data.\" Each point carries a video, audio, text or image icon. Push them with the pointer, pick one up to label it, and throw it.",
+    settings: { enabled: true, desktop: 36, phone: 22 }
+  },
   contact: {
     heading: "Let's work together",
-    eyebrow: "09 · Contact",
+    eyebrow: "10 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",

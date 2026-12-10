@@ -60,6 +60,7 @@
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
   };
+  window.PF_IC = IC; /* js/play.js prints the same icons on its data points */
 
   /* ---------- illustrative visuals (generated SVG, never real client data) ---------- */
   var vgc = 0;
@@ -524,9 +525,11 @@
     })(performance.now());
   }
 
-  /* ---------- home: project showcase ("Explore my work") ----------
-     Left: logo, data type, title, summary, close-ups. Centre: the project's animated visual on a floating glass plate. Right: results, role,
-     period, the project selector and the buttons. Every text block stacks all projects in one grid cell, so nothing moves when the project changes. */
+  /* ---------- home: project steps ("Explore my work") ----------
+     One numbered step per project on the left. On the right a window made like an annotation tool stays pinned and shows the project
+     being read: its drawing, an annotation box (the corner marks and a tag) that visits three close-up areas, a checklist and the first
+     result. When the step changes, the box glides from the last area of one project to the first area of the next. Scrolling is the
+     only control. Everything comes from work.categories; the few words around it are in work.steps. */
   var SC = C.work.showcase || {};
   /* close-up areas of each illustration (x, y, width, height in its 320 × 180 drawing) */
   var CROP = {
@@ -551,7 +554,6 @@
     var x = e.x, crops = CROP[x.visual] || CROP.video, cl = x.closeups || [], st = x.steps || x.highlights || [];
     return {
       label: x.label || x.title,
-      word: String(x.word || (x.type || x.title || "").split(" ")[0]).toUpperCase(),
       shots: [0, 1, 2].map(function (k) {
         var c = cl[k];
         return { crop: crops[k], name: c && c.name ? c.name : (SC.closeup || "Close-up") + " " + (k + 1), line: (c && lineFrom(x, c.from)) || st[k] || x.summary || "" };
@@ -564,284 +566,243 @@
     return vis(x, false).replace(/^<svg viewBox="0 0 320 180" role="img" aria-label="[^"]*"/, '<svg viewBox="' + c.join(" ") + '"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true" focusable="false"'));
   }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
-  function showcaseH(list, start) {
-    var info = list.map(scInfo);
-    function on(i) { return i === start ? " on" : ""; }
-    function stack(cls, fn) {
-      return '<div class="sc-stack ' + cls + '">' + list.map(function (e, i) { return '<div class="sc-ly' + on(i) + '" data-i="' + i + '">' + fn(e.x, i) + "</div>"; }).join("") + "</div>";
-    }
-    var left = '<div class="sc-col sc-l">' +
-      stack("sc-head", function (x) { return logoTile(x.org, "lg", true) + '<p class="sc-type k">' + esc(x.type) + '</p><h3 class="sc-t">' + esc(x.title) + "</h3>"; }) +
-      stack("sc-sum", function (x) { return "<p>" + esc(x.summary || "") + "</p>"; }) +
-      stack("sc-ths", function (x, i) {
-        return '<div class="sc-thr">' + info[i].shots.map(function (s, k) {
-          return '<button class="sc-th" type="button" data-g="' + (k + 1) + '" aria-label="' + esc(s.name + ": " + (SC.openGallery || "")) + '">' + cropSvg(x, s.crop) + '<span aria-hidden="true">' + esc(s.name) + "</span></button>";
-        }).join("") + "</div>";
-      }) + "</div>";
-    var mid = '<div class="sc-c"><div class="sc-word" aria-hidden="true">' + info.map(function (f, i) { return '<span class="' + on(i).trim() + '">' + esc(f.word) + "</span>"; }).join("") + "</div>" +
-      '<div class="sc-float"><div class="sc-tilt"><button class="sc-plates" type="button" aria-label="' + esc((SC.openGallery || "") + ": " + list[start].x.title) + '">' + list.map(function (e, i) {
-        return '<span class="sc-plate"' + (i === start ? "" : " hidden") + '><span class="viz">' + vis(e.x, true) + "</span></span>";
-      }).join("") + '</button><span class="sc-sweep" aria-hidden="true"><i></i></span></div></div>' +
-      '<span class="sc-ill k">' + esc(SC.illustrative) + '</span><span class="sc-hint k" aria-hidden="true">' + esc(SC.inspect) + '</span><div class="sc-lens" aria-hidden="true" hidden></div></div>';
-    var right = '<div class="sc-col sc-r">' +
-      stack("sc-res", function (x) {
-        var m = x.metrics || [];
-        if (!m.length) { return ""; }
-        return '<div class="sc-pills" role="group" aria-label="' + esc(SC.results) + '">' + m.map(function (q, k) {
-          return '<button class="sc-pill" type="button" data-k="' + k + '" aria-pressed="' + (k === 0) + '">' + esc(q.l) + "</button>";
-        }).join("") + '</div><p class="sc-num"><b' + (m[0].v.length > 8 ? ' class="is-word"' : "") + ">" + esc(m[0].v) + '</b></p><p class="sc-nl">' + esc(m[0].l) + "</p>";
-      }) +
-      stack("sc-meta", function (x) {
-        return '<dl class="sc-dl">' + [[SC.role, x.role], [SC.period, x.period]].filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt class="k">' + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>";
-      }) +
-      '<div class="sc-sel" role="group" aria-label="' + esc(SC.selector) + '">' + list.map(function (e, i) {
-        return '<button class="sc-sb" type="button" data-i="' + i + '" aria-pressed="' + (i === start) + '" tabindex="' + (i === start ? 0 : -1) + '">' + icon(DTI[e.x.visual] || IC.qa) + "<span>" + esc(info[i].label) + "</span></button>";
-      }).join("") + "</div>" +
-      '<div class="sc-btns"><a class="btn btn--pri sc-go" href="work.html#' + esc(list[start].f.id) + "/" + esc(list[start].x.id) + '">' + esc(SC.view) + ARROW + "</a>" +
-      (location.protocol === "file:" ? "" : '<button class="btn sc-copy" type="button"><span class="sc-ci">' + icon(IC.link) + "</span><span>" + esc(SC.copy) + "</span></button>") + "</div></div>";
-    return '<div class="sc" id="sc"><p class="sr" id="sclive" aria-live="polite"></p>' + left + mid + right + "</div>";
-  }
-  var toastEl = null, toastT = 0;
-  function toast(msg) {
-    if (!toastEl) { return; }
-    toastEl.innerHTML = icon(IC.check) + "<span>" + esc(msg) + "</span>";
-    toastEl.classList.add("on");
-    clearTimeout(toastT);
-    toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 2600);
-  }
-  function showcase(list, start) {
-    var sc = $("#sc");
-    if (!sc) { return; }
-    var n = list.length, cur = start, info = list.map(scInfo), anims = [], seen = true, fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    var live = $("#sclive", sc), plates = $$(".sc-plate", sc), words = $$(".sc-word span", sc), stacks = $$(".sc-stack", sc), sel = $$(".sc-sb", sc),
-      go = $(".sc-go", sc), copy = $(".sc-copy", sc), pbtn = $(".sc-plates", sc), tl = $(".sc-tilt", sc), sweep = $(".sc-sweep i", sc), lens = $(".sc-lens", sc), cc = $(".sc-c", sc);
-    toastEl = doc.createElement("div");
-    toastEl.className = "toast";
-    toastEl.setAttribute("role", "status");
-    doc.body.appendChild(toastEl);
-    function url(i) { return "work.html#" + list[i].f.id + "/" + list[i].x.id; }
-    function say(t) { live.textContent = ""; setTimeout(function () { live.textContent = t; }, 30); }
-    function apply(i) {
-      sel.forEach(function (b, k) { b.setAttribute("aria-pressed", k === i ? "true" : "false"); b.tabIndex = k === i ? 0 : -1; });
-      stacks.forEach(function (st) { [].forEach.call(st.children, function (l, k) { l.classList.toggle("on", k === i); }); });
-      words.forEach(function (w, k) { w.className = k === i ? "on" : ""; });
-      plates.forEach(function (pl, k) { pl.hidden = k !== i; });
-      go.setAttribute("href", url(i));
-      pbtn.setAttribute("aria-label", (SC.openGallery || "") + ": " + list[i].x.title);
-    }
-    function keep(a) { if (a) { anims.push(a); } return a; }
-    var EASE = "cubic-bezier(.2,.75,.2,1)";
-    /* about 0.7s: the old plate tilts up and out, the new one rises with a slight overshoot, the word slides past, a light sweeps the plate */
-    function change(i, dir) {
-      i = (i + n) % n;
-      if (i === cur) { return; }
-      var prev = cur;
-      cur = i;
-      dir = dir || (i > prev ? 1 : -1);
-      anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
-      anims = [];
-      apply(i);
-      say(fill(SC.live, { n: i + 1, total: n, title: list[i].x.title }));
-      if (reduce || !plates[i].animate) { return; }
-      var old = plates[prev], neu = plates[i];
-      old.hidden = false;
-      var out = keep(old.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-34px) rotateX(24deg) scale(.92)", opacity: 0 }], { duration: 300, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" }));
-      out.onfinish = function () { if (cur !== prev) { old.hidden = true; } out.cancel(); };
-      keep(neu.animate([{ transform: "translateY(64px) rotateX(-16deg) scale(.95)", opacity: 0 }, { transform: "translateY(-7px) rotateX(2deg) scale(1.01)", opacity: 1, offset: 0.72 }, { transform: "none", opacity: 1 }], { duration: 560, delay: 150, easing: EASE, fill: "backwards" }));
-      keep(words[prev].animate([{ transform: "none", opacity: 1 }, { transform: "translateX(" + (-dir * 18) + "%)", opacity: 0 }], { duration: 520, easing: EASE }));
-      keep(words[i].animate([{ transform: "translateX(" + (dir * 18) + "%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 640, delay: 80, easing: EASE, fill: "backwards" }));
-      keep(sweep.animate([{ transform: "translateX(-140%) skewX(-16deg)", opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "translateX(240%) skewX(-16deg)", opacity: 0 }], { duration: 700, delay: 220, easing: "ease-in-out", fill: "backwards" }));
-    }
-    /* result pills: numbers roll up to the new value; words and ranges fade in */
-    function roll(b, v) {
-      var id = (b._r = (b._r || 0) + 1), m = /^(\D*)([\d,]+)(\D*)$/.exec(v);
-      if (b._a) { try { b._a.cancel(); } catch (e) {} }
-      b.classList.toggle("is-word", v.length > 8);
-      b.textContent = v;
-      if (reduce || !b.animate) { return; }
-      if (!m) { b._a = b.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE }); return; }
-      var num = parseInt(m[2].replace(/,/g, ""), 10), comma = m[2].indexOf(",") > -1, t0 = performance.now();
-      b._a = b.animate([{ transform: "translateY(55%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 460, easing: EASE });
-      (function step(t) {
-        if (b._r !== id) { return; }
-        var k = Math.min(1, (t - t0) / 700), s = String(Math.round(num * (1 - Math.pow(1 - k, 3))));
-        b.textContent = k < 1 ? m[1] + (comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : s) + m[3] : v;
-        if (k < 1) { requestAnimationFrame(step); }
-      })(t0);
-    }
-    function metric(pl) {
-      var ly = pl.closest(".sc-ly"), x = list[+ly.getAttribute("data-i")].x, q = x.metrics[+pl.getAttribute("data-k")];
-      $$(".sc-pill", ly).forEach(function (o) { o.setAttribute("aria-pressed", o === pl ? "true" : "false"); });
-      $(".sc-nl", ly).textContent = q.l;
-      roll($(".sc-num b", ly), q.v);
-      say(q.v + " " + q.l);
-    }
-    function copyLink() {
-      var x = list[cur].x, href = new URL(url(cur), location.href).href, ci = $(".sc-ci", copy);
-      function done() {
-        copy.classList.add("ok");
-        ci.innerHTML = icon(IC.check);
-        toast((SC.copied || "") + ": " + x.title);
-        clearTimeout(copy._t);
-        copy._t = setTimeout(function () { copy.classList.remove("ok"); ci.innerHTML = icon(IC.link); }, 1800);
-      }
-      function fallback() { var ta = doc.createElement("textarea"); ta.value = href; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; doc.body.appendChild(ta); ta.select(); try { doc.execCommand("copy"); done(); } catch (e) {} doc.body.removeChild(ta); }
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(href).then(done, fallback); } else { fallback(); }
-    }
-    var suppress = false;
-    sc.addEventListener("click", function (e) {
-      var t = e.target, b;
-      if ((b = t.closest(".sc-pill"))) { metric(b); return; }
-      if ((b = t.closest(".sc-sb"))) { change(+b.getAttribute("data-i")); return; }
-      if ((b = t.closest(".sc-th"))) { gallery(+b.getAttribute("data-g"), b); return; }
-      if (t.closest(".sc-copy")) { copyLink(); return; }
-      if (t.closest(".sc-plates")) {
-        if (suppress) { suppress = false; return; }
-        gallery(0, pbtn);
-      }
-    });
-    $(".sc-sel", sc).addEventListener("keydown", function (e) {
-      var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key], to = d ? cur + d : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
-      if (to === null) { return; }
-      e.preventDefault();
-      change(to, d);
-      sel[cur].focus();
-      if (sel[cur].scrollIntoView && sel[0].parentNode.scrollWidth > sel[0].parentNode.clientWidth) { sel[cur].scrollIntoView({ block: "nearest", inline: "center", behavior: reduce ? "auto" : "smooth" }); }
-    });
 
-    /* the plate floats and tilts toward the mouse; holding the mouse opens a 2.2x magnifier; a sideways swipe changes project */
-    var rx = 0, ry = 0, trx = 0, try2 = 0, traf = 0, hold = 0, lensOn = false, ZM = 2.2, down = null;
-    function tilt() {
-      traf = 0;
-      rx += (trx - rx) * 0.1;
-      ry += (try2 - ry) * 0.1;
-      tl.style.setProperty("--rx", rx.toFixed(2) + "deg");
-      tl.style.setProperty("--ry", ry.toFixed(2) + "deg");
-      if (seen && (Math.abs(trx - rx) > 0.02 || Math.abs(try2 - ry) > 0.02)) { traf = requestAnimationFrame(tilt); }
+  function projectStepsH(list) {
+    var W = C.work.steps || {}, info = list.map(scInfo), ph = p.photo, initial = esc(p.short.charAt(0));
+    function colour(x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; }
+    var steps = list.map(function (e, i) {
+      var x = e.x, m = (x.metrics || [])[0];
+      var pts = [[x.role, x.engagement].filter(Boolean).join(" · "), m ? m.v + " " + m.l : ""].filter(Boolean);
+      return '<li class="ps-step" data-step="' + esc(x.id) + '" style="--c:' + colour(x) + '"><span class="ps-num" aria-hidden="true">' + pad2(i + 1) + '</span><div class="ps-body">' +
+        '<p class="ps-meta">' + logoTile(x.org, "sm", true) + '<span class="ps-when">' + esc(x.period || "") + "</span></p>" +
+        '<h3 class="ps-title">' + esc(x.title) + '</h3><p class="ps-sum">' + esc(x.summary || "") + "</p>" +
+        '<ul class="ps-pts">' + pts.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+        /* the window is hidden from screen readers, so its checklist is repeated here */
+        '<ul class="sr">' + info[i].shots.map(function (s) { return "<li>" + esc(s.name + ": " + s.line) + "</li>"; }).join("") + "</ul>" +
+        '<a class="ps-open" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(W.open) + '<span class="sr">: ' + esc(x.title) + "</span>" + ARROW + "</a></div></li>";
+    }).join("");
+    var scenes = list.map(function (e, i) {
+      var x = e.x, m = (x.metrics || [])[0];
+      return '<div class="ps-scene" data-scene="' + esc(x.id) + '" style="--ps-c:' + colour(x) + '">' +
+        '<div class="ps-draw" style="--i:0">' + vis(x, false) + "</div>" +
+        '<ul class="ps-checks" style="--i:1">' + info[i].shots.map(function (s) {
+          return '<li><i class="ps-tick">' + icon(IC.check) + "</i><b>" + esc(s.name) + "</b><span>" + esc(s.line) + "</span></li>";
+        }).join("") + "</ul>" +
+        '<div class="ps-foot" style="--i:2"><div class="ps-kind"><p>' + icon(DTI[x.visual] || IC.qa) + "<span>" + esc(x.type || "") + '</span></p><span class="ps-ill">' + esc(W.illustrative) + "</span></div>" +
+        (m ? '<p class="ps-metric"><b>' + esc(m.v) + "</b><span>" + esc(m.l) + "</span></p>" : "") + "</div>" +
+        '<div class="ps-box" data-shared><i class="bb"></i><span class="ps-tag"></span></div></div>';
+    }).join("");
+    var avatar = ph ? '<img class="ps-ava" src="' + esc(ph.base + "-" + ph.sizes[0]) + '.webp" alt="" loading="lazy" decoding="async" style="object-position:' + esc(ph.position || "50% 20%") + '">' : '<span class="ps-ava">' + initial + "</span>";
+    /* the window comes first in the markup, so it can stay on top of the steps when the two columns stack */
+    return '<div class="ps" data-project-steps><div class="ps-grid"><div class="ps-col"><div class="ps-stick"><div class="ps-fit"><div class="ps-win" aria-hidden="true">' +
+      '<div class="ps-bar"><span class="logo-m">' + initial + BB + '</span><span class="ps-field"></span><span class="ps-count"></span>' + avatar + "</div>" +
+      '<div class="ps-scenes">' + scenes + "</div></div></div></div></div>" +
+      '<div class="ps-track"><span class="ps-rail" aria-hidden="true"><i class="ps-fill"></i></span><ol class="ps-list">' + steps + "</ol></div></div></div>";
+  }
+
+  /* A story shows one project in the window: async (scene, { wait, still }). wait() gives up quietly once the visitor has moved on;
+     still() means "go straight to the finished state". A visual that deserves a story of its own gets an entry in STORY, by its name. */
+  var STORY = {};
+  async function psStory(scene, ctx) {
+    var ui = scene.ps;
+    if (ctx.still()) { ui.finish(); return; }
+    ui.tick(0);
+    await ctx.wait(1100);
+    ui.glide(1);
+    ui.tick(1);
+    await ctx.wait(1100);
+    ui.glide(2);
+    ui.tick(2);
+    await ctx.wait(620);
+    ui.result();
+  }
+
+  function projectSteps(list) {
+    var el = $("#work .ps");
+    if (!el) { return; }
+    var W = C.work.steps || {}, info = list.map(scInfo), total = list.length, EASE = "cubic-bezier(.2,.75,.2,1)";
+    var stick = $(".ps-stick", el), track = $(".ps-track", el), rail = $(".ps-fill", el), win = $(".ps-win", el), field = $(".ps-field", el), counter = $(".ps-count", el);
+    var steps = $$(".ps-step", el), motion = !reduce && !!el.animate;
+    el.classList.toggle("ps-still", !motion);
+
+    /* ---- the annotation box. It rests where left/top put it, in the window's own pixels (the window itself is scaled to fit).
+       Moves animate translate, width and height, never scale, so the corner marks and the tag never stretch ---- */
+    function rectOf(box) {
+      var t = (window.getComputedStyle(box).translate || "none").split(" ");
+      return { x: box.offsetLeft + (parseFloat(t[0]) || 0), y: box.offsetTop + (parseFloat(t[1]) || 0), w: box.offsetWidth, h: box.offsetHeight };
     }
-    function moveLens(e) {
-      var svg = $("svg", lens), src = $("svg", plates[cur]);
-      if (!svg || !src) { return; }
-      var r = src.getBoundingClientRect(), c = cc.getBoundingClientRect(), R = lens.offsetWidth / 2;
-      var x = Math.max(0, Math.min(r.width, e.clientX - r.left)), y = Math.max(0, Math.min(r.height, e.clientY - r.top));
-      svg.style.width = (r.width * ZM).toFixed(1) + "px";
-      svg.style.height = (r.height * ZM).toFixed(1) + "px";
-      svg.style.transform = "translate(" + (R - x * ZM).toFixed(1) + "px," + (R - y * ZM).toFixed(1) + "px)";
-      lens.style.left = (e.clientX - c.left).toFixed(1) + "px";
-      lens.style.top = (e.clientY - c.top).toFixed(1) + "px";
-    }
-    function openLens(e) {
-      lensOn = true;
-      trx = try2 = rx = ry = 0;
-      tilt();
-      lens.innerHTML = "";
-      lens.appendChild($("svg", plates[cur]).cloneNode(true));
-      lens.hidden = false;
-      moveLens(e);
-      sc.classList.add("is-lens");
-    }
-    function closeLens() { clearTimeout(hold); if (lensOn) { lensOn = false; lens.hidden = true; lens.innerHTML = ""; sc.classList.remove("is-lens"); } }
-    pbtn.addEventListener("pointerdown", function (e) {
-      down = { x: e.clientX, y: e.clientY, t: e.pointerType };
-      suppress = false;
-      if (e.pointerType !== "mouse" || e.button !== 0) { return; }
-      var ev = { clientX: e.clientX, clientY: e.clientY };
-      clearTimeout(hold);
-      hold = setTimeout(function () { openLens(ev); }, 240);
-    });
-    pbtn.addEventListener("pointermove", function (e) {
-      if (lensOn) { moveLens(e); return; }
-      if (down && down.t === "mouse" && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 6) { clearTimeout(hold); }
-    });
-    function up(e) {
-      var d = down;
-      down = null;
-      if (lensOn) { closeLens(); suppress = true; return; }
-      clearTimeout(hold);
-      if (!d || !e || d.t === "mouse") { return; }
-      var dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) { suppress = true; change(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); }
-    }
-    pbtn.addEventListener("pointerup", up);
-    pbtn.addEventListener("pointercancel", function () { down = null; closeLens(); });
-    pbtn.addEventListener("pointerleave", function () { if (lensOn) { closeLens(); suppress = false; } clearTimeout(hold); });
-    pbtn.addEventListener("contextmenu", function (e) { if (lensOn) { e.preventDefault(); } });
-    if (fine && !reduce) {
-      cc.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse" || lensOn || !seen) { return; }
-        var r = cc.getBoundingClientRect();
-        try2 = ((e.clientX - r.left) / r.width - 0.5) * 14;
-        trx = -((e.clientY - r.top) / r.height - 0.5) * 10;
-        if (!traf) { traf = requestAnimationFrame(tilt); }
-      }, { passive: true });
-      cc.addEventListener("pointerleave", function () { trx = try2 = 0; if (!traf) { traf = requestAnimationFrame(tilt); } });
-    }
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (en) { seen = en[0].isIntersecting; sc.classList.toggle("is-off", !seen); if (!seen) { closeLens(); } }).observe(sc);
+    function colourOf(box) { return window.getComputedStyle(box).getPropertyValue("--ps-c").trim(); }
+    /* keyframes that take a box from one rectangle to another */
+    function between(box, from, to) {
+      var x = box.offsetLeft, y = box.offsetTop;
+      return [from, to].map(function (r) { return { translate: n1(r.x - x) + "px " + n1(r.y - y) + "px", width: r.w + "px", height: r.h + "px" }; });
     }
 
-    /* gallery: the full visual and the three close-ups, each with its caption. Arrow keys, Escape, focus kept inside and returned on close */
-    var G = SC.gallery || {}, gal = null, gi = 0, gp = 0, opener = null;
-    function slides() {
-      var x = list[gp].x, f = info[gp], full = vis(x, true), alt = (/aria-label="([^"]*)"/.exec(full) || [])[1] || "";
-      return [{ svg: full, name: G.full, line: alt }].concat(f.shots.map(function (s) { return { svg: cropSvg(x, s.crop, (SC.closeup || "") + ": " + s.name), name: s.name, line: s.line }; }));
-    }
-    function galShow(k) {
-      var s = slides();
-      gi = (k + s.length) % s.length;
-      $(".gal-v", gal).innerHTML = s[gi].svg;
-      $(".gal-cap b", gal).textContent = s[gi].name;
-      $(".gal-cap span", gal).textContent = s[gi].line;
-      $(".gal-c", gal).textContent = pad2(gi + 1) + " / " + pad2(s.length);
-      $$(".gal-d", gal).forEach(function (d, j) { d.setAttribute("aria-current", j === gi ? "true" : "false"); });
-    }
-    function focusables() { return $$("button", gal).filter(function (b) { return b.offsetParent !== null; }); }
-    function galBuild() {
-      gal = doc.createElement("dialog");
-      gal.className = "gal";
-      gal.setAttribute("aria-labelledby", "galt");
-      gal.innerHTML = '<div class="gal-in"><div class="gal-top"><div><p class="k gal-k"></p><h2 class="gal-t" id="galt"></h2></div><span class="k gal-c"></span>' +
-        '<button class="icon-btn gal-x" type="button" aria-label="' + esc(G.close) + '">' + icon(IC.close) + '</button></div><figure class="gal-fig"><div class="viz gal-v"></div>' +
-        '<figcaption class="gal-cap"><b class="k"></b><span></span></figcaption></figure><div class="gal-nav"><button class="btn gal-p" type="button"><span aria-hidden="true">←</span>' + esc(G.prev) +
-        '</button><div class="gal-ds"></div><button class="btn gal-n" type="button">' + esc(G.next) + '<span aria-hidden="true">→</span></button></div></div>';
-      doc.body.appendChild(gal);
-      gal.addEventListener("click", function (e) {
-        var t = e.target;
-        if (t === gal || t.closest(".gal-x")) { galClose(); return; }
-        if (t.closest(".gal-p")) { galShow(gi - 1); return; }
-        if (t.closest(".gal-n")) { galShow(gi + 1); return; }
-        var d = t.closest(".gal-d");
-        if (d) { galShow(+d.getAttribute("data-j")); }
-      });
-      gal.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); galShow(gi + (e.key === "ArrowRight" ? 1 : -1)); return; }
-        if (e.key === "Escape") { e.preventDefault(); galClose(); return; }
-        if (e.key === "Tab") {
-          var f = focusables(), a = f.indexOf(doc.activeElement);
-          if (e.shiftKey && a <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && a === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    function build(sc, i) {
+      var x = list[i].x, shots = info[i].shots, m = (x.metrics || [])[0], anims = [], gone = 0, counting = 0;
+      var draw = $(".ps-draw", sc), box = $(".ps-box", sc), tag = $(".ps-tag", sc), rows = $$(".ps-checks li", sc), metric = $(".ps-metric", sc), num = metric && $("b", metric);
+      function keep(a) { anims.push(a); return a; }
+      function stop() { anims.forEach(function (a) { a.cancel(); }); anims = []; }
+      /* the box on close-up k; an area that reaches past the drawing is trimmed to it */
+      function place(k) {
+        var c = shots[k].crop, s = draw.offsetWidth / 320;
+        var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
+        box.style.left = n1(draw.offsetLeft + l * s) + "px";
+        box.style.top = n1(draw.offsetTop + t * s) + "px";
+        box.style.width = n1((r - l) * s) + "px";
+        box.style.height = n1((b - t) * s) + "px";
+        tag.textContent = shots[k].name;
+        box.classList.toggle("tag-in", t * s < 26);
+        box.classList.toggle("tag-end", l * s + tag.offsetWidth > draw.offsetWidth);
+      }
+      function glide(k) {
+        var from = rectOf(box);
+        stop();
+        place(k);
+        if (!motion) { return; }
+        keep(box.animate(between(box, from, rectOf(box)), { duration: 520, easing: EASE }));
+        keep(tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140, fill: "backwards" }));
+      }
+      function tick(k) { rows.forEach(function (row, j) { row.classList.toggle("is-on", j <= k); }); }
+      /* the first result: a number counts up and ends on its exact text; words simply fade in */
+      function result() {
+        if (!metric) { return; }
+        metric.classList.add("is-on");
+        var found = /^([\d,]+)(.*)$/.exec(m.v), id = ++counting;
+        if (!found || !motion) { num.textContent = m.v; return; }
+        var to = parseInt(found[1].replace(/,/g, ""), 10), comma = found[1].indexOf(",") > -1, t0 = performance.now();
+        (function step(t) {
+          if (id !== counting) { return; }
+          var k = Math.min(1, Math.max(0, (t - t0) / 900)), s = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+          num.textContent = k < 1 ? (comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : s) + found[2] : m.v;
+          if (k < 1) { requestAnimationFrame(step); }
+        })(t0);
+      }
+      function reset() {
+        stop();
+        counting++;
+        tick(-1);
+        if (metric) { metric.classList.remove("is-on"); num.textContent = m.v; }
+        place(0);
+      }
+      sc.ps = {
+        box: box, keep: keep, stop: stop, glide: glide, tick: tick, result: result,
+        finish: function () { stop(); place(2); tick(2); result(); },
+        enter: function () {
+          clearTimeout(gone);
+          sc.classList.remove("is-leaving");
+          draw.innerHTML = vis(x, true); /* only the project on show is animated */
+          reset();
+          sc.classList.add("is-active");
+        },
+        leave: function () {
+          sc.classList.remove("is-active");
+          sc.classList.add("is-leaving");
+          gone = setTimeout(function () { sc.classList.remove("is-leaving"); stop(); draw.innerHTML = vis(x, false); }, 700);
         }
+      };
+      return sc;
+    }
+    /* steps and scenes are paired by project id */
+    var byId = {};
+    $$(".ps-scene", el).forEach(function (s) { byId[s.getAttribute("data-scene")] = s; });
+    var scenes = steps.map(function (s, i) { return build(byId[s.getAttribute("data-step")], i); });
+
+    /* ---- one scene at a time ---- */
+    var cur = -1, run = 0, started = !motion, GIVE_UP = {};
+    function tell(i) {
+      var token = ++run;
+      function wait(ms) { return new Promise(function (ok, no) { setTimeout(function () { if (token === run) { ok(); } else { no(GIVE_UP); } }, ms); }); }
+      (STORY[list[i].x.visual] || psStory)(scenes[i], { wait: wait, still: function () { return !motion; } }).catch(function (e) { if (e !== GIVE_UP) { throw e; } });
+    }
+    function show(i) {
+      if (i === cur) { return; }
+      var old = cur >= 0 ? scenes[cur] : null, now = scenes[i], from = null, was = "";
+      cur = i;
+      run++; /* ends the story that was running */
+      if (old) {
+        if (motion) { from = rectOf(old.ps.box); was = colourOf(old.ps.box); } /* where the old box is now, mid-glide or not */
+        old.ps.stop();
+        old.ps.leave();
+      }
+      now.ps.enter();
+      if (from) { morph(old, now, from, was); }
+      else if (motion) { now.ps.keep(now.ps.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 250, fill: "backwards" })); }
+      steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); s.classList.toggle("is-past", k < i); });
+      field.textContent = list[i].f.label;
+      counter.textContent = fill(W.counter, { n: pad2(i + 1), total: pad2(total) });
+      if (started) { tell(i); }
+    }
+    /* the shared box: the new one starts where the old one is and comes home, fading in; the old one travels with it, fading out.
+       Their colours and tags cross over on the way */
+    function morph(old, now, from, was) {
+      var a = old.ps.box, b = now.ps.box, to = rectOf(b), is = colourOf(b), opt = { duration: 640, easing: "cubic-bezier(.2,.8,.2,1)" };
+      var inK = between(b, from, to), outK = between(a, from, to);
+      inK[0]["--ps-c"] = outK[0]["--ps-c"] = was;
+      inK[1]["--ps-c"] = outK[1]["--ps-c"] = is;
+      outK[0].opacity = 1;
+      outK[1].opacity = 0;
+      now.ps.keep(b.animate(inK, opt));
+      now.ps.keep(b.animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 1 }], opt));
+      old.ps.keep(a.animate(outK, { duration: opt.duration, easing: opt.easing, fill: "forwards" }));
+    }
+
+    /* ---- scrolling: the active step is the last one whose top has passed the reading line, the middle of the screen, or when
+       the columns are stacked, 40% of the way down the space under the window. A step with keyboard focus is active too ---- */
+    var stacked = false, vh = 0, under = 0, held = -1, queued = 0;
+    function update() {
+      queued = 0;
+      var line = stacked ? under + (vh - under) * 0.4 : vh / 2, at = 0, r;
+      steps.forEach(function (s, k) { if (s.getBoundingClientRect().top <= line) { at = k; } });
+      show(held >= 0 ? held : at);
+      /* the rail fill ends at the middle of the screen (css does the same where it has scroll-driven animations) */
+      r = track.getBoundingClientRect();
+      rail.style.setProperty("--p", Math.min(1, Math.max(0, (vh / 2 - r.top) / r.height)).toFixed(4));
+    }
+    function schedule() { if (!queued) { queued = requestAnimationFrame(update); } }
+    function size() {
+      vh = window.innerHeight;
+      stacked = el.clientWidth < 860;
+      var s = Math.min(1, stick.clientWidth / 520, (stacked ? vh * 0.55 : vh - navH() - 32) / 520);
+      el.style.setProperty("--s", s.toFixed(4));
+      el.style.setProperty("--ps-h", n1(520 * s) + "px");
+      under = navH() + stick.offsetHeight;
+      update();
+    }
+    steps.forEach(function (s, k) {
+      s.addEventListener("focusin", function (e) {
+        var keys = true, r;
+        try { keys = e.target.matches(":focus-visible"); } catch (err) {}
+        if (!keys) { return; }
+        held = k;
+        schedule();
+        /* stacked: the pinned window must not cover the focused link */
+        r = e.target.getBoundingClientRect();
+        if (stacked && (r.top < under + 12 || r.bottom > vh - 12)) { window.scrollBy(0, r.top - (under + vh) / 2); }
       });
-      gal.addEventListener("cancel", function (e) { e.preventDefault(); galClose(); });
-    }
-    function galClose() {
-      if (!gal || !gal.hasAttribute("open")) { return; }
-      if (gal.close) { gal.close(); } else { gal.removeAttribute("open"); }
-      doc.body.classList.remove("gal-open");
-      $(".gal-v", gal).innerHTML = "";
-      if (opener && opener.focus) { opener.focus({ preventScroll: true }); }
-    }
-    function gallery(k, from) {
-      if (!gal) { galBuild(); }
-      opener = from || doc.activeElement;
-      gp = cur;
-      var x = list[gp].x, s = slides();
-      $(".gal-k", gal).textContent = x.type + " · " + (SC.illustrative || "");
-      $(".gal-t", gal).textContent = x.title;
-      $(".gal-ds", gal).innerHTML = s.map(function (q, j) { return '<button class="gal-d" type="button" data-j="' + j + '" aria-label="' + esc(q.name) + '"></button>'; }).join("");
-      galShow(k);
-      if (gal.showModal) { gal.showModal(); } else { gal.setAttribute("open", ""); }
-      doc.body.classList.add("gal-open");
-      $(".gal-n", gal).focus();
+      s.addEventListener("focusout", function () { if (held === k) { held = -1; schedule(); } });
+    });
+    function release() { if (held >= 0) { held = -1; schedule(); } } /* scrolling by hand takes over again */
+    window.addEventListener("wheel", release, { passive: true });
+    window.addEventListener("touchmove", release, { passive: true });
+    doc.addEventListener("keydown", function (e) { if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) { release(); } });
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", size);
+    if ("ResizeObserver" in window) { new ResizeObserver(size).observe(stick); }
+    size();
+
+    /* the first story waits until a quarter of the window is on screen; the drawings rest while the section is away */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) { el.classList.toggle("is-off", !en[en.length - 1].isIntersecting); }).observe(el);
+      if (!started) {
+        var first = new IntersectionObserver(function (en) {
+          if (en[en.length - 1].intersectionRatio >= 0.25) { started = true; first.disconnect(); tell(cur); }
+        }, { threshold: [0.25] });
+        first.observe(win);
+      }
+    } else if (!started) {
+      started = true;
+      tell(cur);
     }
   }
 
@@ -1270,13 +1231,11 @@
         '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
     }).join("") + "</ul>"), "sec");
 
-    var scStart = 0;
-    allP.forEach(function (e, i) { if (e.x.id === "dashcam") { scStart = i; } });
     if (allP.length) {
-      put("work", wrap(secHead(C.work.eyebrow, C.work.heading, C.work.intro) + '<div class="reveal">' + showcaseH(allP, scStart) + "</div>" +
-        (C.work.wall && C.work.wall.home ? '<div class="sc-more"><a class="btn" href="work.html">' + esc(C.work.wall.home) + ARROW + "</a></div>" : "") +
+      put("work", wrap(secHead(C.work.eyebrow, C.work.heading, C.work.intro) + projectStepsH(allP) +
+        (C.work.wall && C.work.wall.home ? '<div class="ps-more"><a class="btn" href="work.html">' + esc(C.work.wall.home) + ARROW + "</a></div>" : "") +
         '<p class="note">' + esc(C.work.note) + "</p>"), "sec");
-      showcase(allP, scStart);
+      projectSteps(allP);
     }
 
     var A = C.about;
