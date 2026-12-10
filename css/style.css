@@ -6,8 +6,7 @@
    ========================================================================= */
 
 /* 1 · TOKENS ------------------------------------------------------------ */
-/* --dq is the colour of the data: mint with good data, coral with bad. The Good/Bad data switch of the AI data factory sets
-   data-dq on the page; the hero, its ID card band and the factory follow, and the change fades because the colour is registered. */
+/* --dq and --dq2 are the accent of the top of the page, the hero and the light behind it: mint and teal. */
 @property --dq{syntax:"<color>";inherits:true;initial-value:#6fe3a9}
 @property --dq2{syntax:"<color>";inherits:true;initial-value:#53d0c4}
 :root{
@@ -16,6 +15,7 @@
   --tx:#f2efe7; --mu:#aeaca3; --fa:#8d8b83;
   --ac:#6fe3a9; --ac2:#53d0c4; --ac-ink:#04170e; --acs:rgba(111,227,169,.09);
   --l2:#f2b65e; --l3:#ab9dff; --l4:#ff7d8c;           /* annotation label colours */
+  --fl-video:var(--l3); --fl-audio:var(--ac); --fl-text:var(--l2); --fl-image:var(--l4); /* the data colours of the data flow */
   /* depth and light */
   --surf:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.006) 55%),var(--sf); /* raised surface */
   --edge:rgba(255,255,255,.07);                        /* lit top edge of a surface */
@@ -36,7 +36,6 @@
   color-scheme:dark;
   transition:--dq .9s var(--ease),--dq2 .9s var(--ease);
 }
-:root[data-dq=bad]{--dq:var(--l4);--dq2:color-mix(in srgb,var(--l4) 62%,var(--l2))}
 :root[data-theme=light]{
   --bg:#f3f1ea; --bg2:#ece9e0; --sf:#fffdf9; --sf2:#f6f4ed;
   --ln:rgba(30,26,18,.09); --ln2:rgba(30,26,18,.17);
@@ -192,15 +191,21 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dd-i small{display:block;margin-top:2px;color:var(--mu);font-size:.78rem;line-height:1.3}
 
 /* 5 · HOME -------------------------------------------------------------- */
-/* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. Its accent is the colour of the data (--dq),
-   so the AI data factory's Good/Bad data switch right under it recolours it: mint and teal with good data, coral with bad. */
+/* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. Its accent is --dq: mint and teal. */
 #hero{--ac:var(--dq);--ac2:var(--dq2);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d10;position:relative}
 :root[data-theme=light] #hero{--glow:color-mix(in srgb,var(--ac) 16%,transparent);--acs:color-mix(in srgb,var(--ac) 8%,transparent);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
-/* a fine grid; the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
+/* a fine grid; with the data strands off, the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
 .hx::before,.hx-cells{-webkit-mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%);mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%)}
 .hx::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px}
 .hx-cells{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+/* the data strands (js/strands.js) run behind everything in the hero, in place of the lit cells. A scrim between them and the text keeps
+   the words on dark background; it comes in with the strands */
+.hx-strands{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none;touch-action:pan-y;opacity:0;transition:opacity .8s var(--ease)}
+.hx-strands.is-on{opacity:1}
+.hx--strands .hx-main::before{content:"";position:absolute;inset:-64px -56px -80px -200px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 85%,transparent) 66%,transparent);opacity:0;transition:opacity .8s var(--ease)}
+.hx--strands.has-strands .hx-main::before{opacity:1}
+@media(max-width:999px){.hx--strands .hx-main::before{inset:-14px calc(-1 * var(--gut)) -30px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 34px),transparent)}}
 .hx-shell{position:relative;display:grid;grid-template-columns:minmax(0,1fr);max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
 .hx-stage{position:relative;display:grid;gap:44px}
 .hx-main{position:relative;z-index:4;min-width:0}
@@ -333,295 +338,102 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .reveal:not(.in) .stat-bar i{transform:scaleX(0)}
 .stat-l{margin-top:16px;max-width:24ch;color:var(--mu);font-size:.98rem;line-height:1.45}
 .stat-bar+.stat-l{margin-top:14px}
-/* AI data factory (js/main.js, 3D scene in js/factory.js), right under the hero: the header with the Good/Bad data switch, then the
-   panel with the machine, its pins, the flow of steps and the results. --df is the colour of the data (--dq). The stage keeps its size
-   from the start, so nothing moves when the scene appears. */
-#factory.sec{padding-top:clamp(28px,4vw,52px);padding-bottom:clamp(44px,5vw,72px)}
-.df,.df-top{--df:var(--dq);--df2:var(--dq2)}
-.df svg,.df-top svg{width:1em;height:1em;flex:none}
-.df-top{position:relative;display:grid;gap:22px 48px;align-items:end;padding-top:22px;margin-bottom:22px}
-.df-top::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--df),transparent 150px),linear-gradient(var(--ln),var(--ln))}
-.df-top .shead-k b{--c:var(--df);color:var(--df)}
-.df-intro h2{margin-top:14px;font-size:clamp(2.2rem,4.4vw,3.7rem);line-height:1}
-.df-intro h2 .acc{color:var(--df)}
-.df-intro .sub{margin-top:12px;max-width:46ch;color:var(--mu);font-size:1.02rem}
-@media(min-width:900px){.df-top{grid-template-columns:minmax(0,1fr) minmax(0,450px)}}
-/* the switch: two large buttons, each with its sign and a short hint */
-.df-pick{display:grid;gap:12px;padding:16px;border:1px solid color-mix(in srgb,var(--df) 38%,var(--ln));border-radius:22px;background:radial-gradient(80% 90% at 100% 0,color-mix(in srgb,var(--df) 12%,transparent),transparent 70%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),0 26px 60px -38px var(--df)}
-.df-choose{display:flex;align-items:center;gap:9px;color:var(--mu)}
-.df-try{position:relative;width:8px;height:8px;border-radius:50%;background:var(--df)}
-.df-try::after{content:"";position:absolute;inset:-5px;border:1.5px solid var(--df);border-radius:50%;animation:dftry 1.6s ease-out infinite}
-@keyframes dftry{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:scale(1.6)}}
-.df-top.is-tried .df-try::after{animation:none;opacity:0}
-.df-sw{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border:1px solid var(--ln);border-radius:18px;background:var(--bg2)}
-.df-m{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 14px;border:1px solid transparent;border-radius:14px;background:none;color:var(--mu);text-align:left;transition:border-color .3s,background .3s,color .3s}
-.df-m:hover{color:var(--tx);background:var(--sf2)}
-.df-mi{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1.5px solid currentColor;border-radius:50%;font-size:1.05rem;transition:background .3s,color .3s,border-color .3s}
-.df-m--good .df-mi{color:var(--ac)}
-.df-m--bad .df-mi{color:var(--l4)}
-.df-mt{min-width:0}
-.df-mt b{display:block;color:var(--tx);font:500 1rem/1.2 var(--sans)}
-.df-mt small{display:block;margin-top:3px;color:var(--fa);font-size:.78rem;line-height:1.3}
-.df-m--good[aria-pressed=true]{border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 11%,transparent)}
-.df-m--bad[aria-pressed=true]{border-color:color-mix(in srgb,var(--l4) 55%,transparent);background:color-mix(in srgb,var(--l4) 11%,transparent)}
-.df-m--good[aria-pressed=true] .df-mi{border-color:var(--ac);background:var(--ac);color:#0b0d10}
-.df-m--bad[aria-pressed=true] .df-mi{border-color:var(--l4);background:var(--l4);color:#0b0d10}
-.df-m[aria-pressed=true] small{color:var(--mu)}
-.df-line{display:flex;align-items:center;gap:10px;color:var(--tx);font:500 .8rem/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase}
-.df-li{display:inline-grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--df) 18%,transparent);color:var(--df);font-size:.95rem}
-/* the panel */
-.df{position:relative;isolation:isolate;display:grid;gap:18px;padding:clamp(16px,2.4vw,30px);border:1px solid var(--ln);border-radius:28px;background:radial-gradient(60% 70% at 40% 50%,color-mix(in srgb,var(--df) 9%,transparent),transparent 76%) padding-box,var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
-.df-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px}
-.df-now{display:flex;align-items:center;gap:10px}
-.df-now .k{color:var(--fa)}
-.df-nt{color:var(--df);font:600 .8rem/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
-/* the signs: tick, cross, sent back, block (also used by the steps and the pins) */
-.df-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-right:auto;list-style:none;color:var(--mu);font-size:.8rem}
-.df-legend li{display:flex;align-items:center;gap:7px}
-.df-sg,.df-ps{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:.72rem}
-.df-sg svg,.df-ps svg{stroke-width:2.6}
-.df-sg--r{background:color-mix(in srgb,var(--ac) 18%,transparent);color:var(--ac)}
-.df-sg--w{background:color-mix(in srgb,var(--l4) 18%,transparent);color:var(--l4)}
-.df-sg--f{background:color-mix(in srgb,var(--l2) 20%,transparent);color:var(--l2)}
-.df-sg--n{background:var(--sf2)}
-.df-sg--n b{width:6px;height:6px;border-radius:50%;background:var(--fa)}
-.df-sg--q{background:var(--sf2);color:var(--mu);font:700 .68rem/1 var(--mono)}
-.df-sg--d{display:inline-flex;gap:2px;background:color-mix(in srgb,var(--df) 15%,transparent)}
-.df-sg--d b,.df-pd i{width:3px;height:3px;border-radius:50%;background:var(--df);animation:dfdot 1s ease-in-out infinite}
-.df-sg--d b:nth-child(2),.df-pd i:nth-child(2){animation-delay:.15s}
-.df-sg--d b:nth-child(3),.df-pd i:nth-child(3){animation-delay:.3s}
-@keyframes dfdot{0%,80%,100%{opacity:.3;transform:none}40%{opacity:1;transform:translateY(-2px)}}
-.df-sg--t{border:1.5px dashed var(--ln2)}
-.df-sg--l{background:color-mix(in srgb,var(--df) 18%,transparent);color:var(--df)}
-.df-sg--b{border-radius:5px;background:var(--sf2)}
-.df-sg--b b{width:10px;height:10px;border-radius:2px;background:var(--df)}
-.df-ctl{display:flex;gap:8px;visibility:hidden}
-.df.is-3d .df-ctl{visibility:visible}
-.df.is-still .df-ctl{display:none}
-.df-ctl .btn{min-height:40px;padding:0 16px;font-size:.85rem}
-.df-pi{position:relative;width:10px;height:11px;border-inline:3px solid currentColor}
-.df-pause[aria-pressed=true] .df-pi{border:0;border-left:10px solid currentColor;border-block:5.5px solid transparent;width:0;height:0}
-.df-body{display:grid;gap:22px}
-.df-main{display:grid;gap:16px;min-width:0}
-.df-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--ln);border-radius:20px;background:radial-gradient(70% 70% at 50% 60%,color-mix(in srgb,var(--df) 7%,transparent),transparent 70%),var(--bg2)}
-.df-still,.df-3d{position:absolute;inset:0}
-.df-still{display:grid;place-items:center;padding:4% 3%;transition:opacity .6s}
-.df.is-3d .df-still{opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
-.df-canvas{display:block}
-.df-3d .df-bb{--s:12px;inset:auto;transition:opacity .2s}
-/* pins over the machine: number, name (not on phones) and the sign of each station; they ring when a file passes */
-.df-pins{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s}
-.df.is-run .df-pins{opacity:1}
-.df.is-still .df-pins{display:none}
-.df-pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;margin-top:-12px;padding:3px 6px 3px 3px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--sf) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 10px 22px -12px rgba(0,0,0,.9);color:var(--tx);font:500 .68rem/1 var(--mono);letter-spacing:.04em;white-space:nowrap;pointer-events:auto;cursor:pointer;translate:-50% -100%;transition:opacity .3s,border-color .3s}
-.df-pin::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:12px;background:linear-gradient(var(--ln2),transparent)}
-.df-pin>b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--df);color:#0b0d10;font-size:.62rem;font-weight:700}
-.df-pn{display:none;text-transform:uppercase}
-.df-pin.is-sel .df-pn,.df-pin.is-hot .df-pn,.df-pin:hover .df-pn{display:inline}
-.df-pin.is-sel,.df-pin.is-hot,.df-pin:hover{z-index:2}
-.df-ps{width:16px;height:16px;font-size:.62rem}
-.df-ps:empty{display:none}
-.df-pin.is-off{opacity:0;pointer-events:none}
-.df-pin.is-sel,.df-pin.is-hot,.df-pin:hover{border-color:var(--df)}
-.df-pv{display:none}
-.df-pd{display:none;align-items:center;gap:3px;padding:0 3px}
-.df-pd i{width:4px;height:4px}
-.df-pin.is-busy .df-pd{display:inline-flex}
-.df-pin.is-busy .df-ps{display:none}
-.df-pin.is-spot{z-index:2;border-color:var(--df);box-shadow:0 10px 22px -12px rgba(0,0,0,.9),0 0 0 3px color-mix(in srgb,var(--df) 16%,transparent)}
-.df-pin.is-spot.is-busy .df-pv{display:inline;color:var(--df);text-transform:uppercase}
-.df-pin.is-spot.is-busy .df-pn{display:none}
-.df-pin.is-busy>b{animation:dfbusy 1.4s ease-in-out infinite}
-@keyframes dfbusy{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--df) 22%,transparent)}}
-/* the chip of the followed file: its kind, name and tag, with the sign of its state */
-.df-chip{position:absolute;left:0;top:0;z-index:3;display:flex;align-items:center;gap:7px;max-width:min(320px,72%);padding:3px 10px 3px 3px;border:1px solid color-mix(in srgb,var(--df) 60%,var(--ln2));border-radius:999px;background:color-mix(in srgb,var(--sf) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 12px 26px -14px rgba(0,0,0,.95),0 0 0 3px color-mix(in srgb,var(--df) 12%,transparent);color:var(--tx);font:500 .74rem/1.2 var(--sans);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .3s,border-color .3s}
-.df-chip::after{content:"";position:absolute;left:var(--tx,50%);top:0;width:8px;height:8px;margin:-5px 0 0 -4px;border-left:1px solid color-mix(in srgb,var(--df) 60%,var(--ln2));border-top:1px solid color-mix(in srgb,var(--df) 60%,var(--ln2));background:inherit;transform:rotate(45deg)}
-.df-chip.is-up::after{top:100%;border:0;border-right:1px solid color-mix(in srgb,var(--df) 60%,var(--ln2));border-bottom:1px solid color-mix(in srgb,var(--df) 60%,var(--ln2))}
-.df.is-run .df-chip{opacity:1}
-.df .df-chip.is-off,.df .df-chip.is-done,.df.is-still .df-chip{opacity:0}
-.df-ci{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--df);color:#0b0d10;font-size:.78rem}
-.df-cf{overflow:hidden;text-overflow:ellipsis;font-weight:500}
-.df-ctg{display:inline-flex;align-items:center;gap:6px;min-width:0;padding-left:8px;border-left:1px solid var(--ln2);font:500 .7rem/1 var(--mono);letter-spacing:.02em}
-.df-ctg .df-sg{width:17px;height:17px;font-size:.6rem}
-.df-chip[data-t=q] .df-ctt{color:var(--fa);text-transform:uppercase}
-.df-chip[data-t=f]{border-color:var(--l2)}
-.df-chip[data-t=f] .df-ctt{color:var(--l2)}
-.df-chip[data-t=w] .df-ctt{color:var(--l4)}
-/* the AI meter: one block per file, straight with good data, crooked with gaps with bad data */
-.df-meter{position:absolute;right:12px;bottom:12px;z-index:1;display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border:1px solid var(--ln2);border-radius:14px;background:color-mix(in srgb,var(--sf) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--mu);font:500 .7rem/1.2 var(--mono);letter-spacing:.03em;pointer-events:none}
-.df-mk{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--df);color:#0b0d10;font-weight:700}
-.df-blocks{display:flex;gap:4px}
-.df-blocks i{width:11px;height:11px;border:1px solid var(--ln2);border-radius:2px;transition:background .3s,border-color .3s,transform .5s var(--ease),opacity .3s}
-.df-blocks i.is-on{border-color:var(--df);background:var(--df);box-shadow:0 0 8px -2px var(--df)}
-.df[data-mode=bad] .df-blocks i.is-on{opacity:.7;box-shadow:none;transform:rotate(var(--r)) translateY(1px)}
-.df[data-mode=bad] .df-blocks i.is-on.df-gap{border-style:dashed;background:none}
-.df-tip{position:absolute;z-index:2;display:grid;gap:4px;width:max-content;max-width:250px;padding:10px 12px;border:1px solid var(--ln2);border-radius:12px;background:color-mix(in srgb,var(--sf2) 92%,transparent);box-shadow:var(--shadow);color:var(--mu);font-size:.85rem;line-height:1.4;pointer-events:none;transform:translate(-50%,calc(-100% - 34px))}
-.df-tip b{color:var(--tx);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
-.df-tip[hidden]{display:none}
-/* the still drawing (also the poster while the scene loads) */
-.df .df-svg{width:100%;height:auto;max-height:100%}
-.df-pl{fill:#1a1f25;stroke:rgba(255,255,255,.08)}
-.df-pl2{fill:rgba(255,255,255,.05)}
-.df-gr{fill:#2b3139}
-.df-dark{fill:#12161b}
-.df-ivory{fill:#d8d4c9}
-.df-chr{fill:#9aa2aa}
-.df-scr{fill:#141a20}
-.df-scr2{fill:#ecebe3}
-.df-r1{fill:#28303a}
-.df-ln{fill:#c9cbc4}
-.df-nolab{fill:none;stroke:var(--fa);stroke-width:1.4;stroke-dasharray:3 3}
-.df-zone{fill:rgba(242,239,231,.025);stroke:rgba(242,239,231,.38);stroke-width:1.6;stroke-dasharray:10 7}
-.df-zt{fill:rgba(242,239,231,.7);font:600 11px var(--mono);letter-spacing:.1em}
-.df-beam{stroke:var(--df);stroke-width:2;stroke-dasharray:4 5;opacity:.7}
-.df-led{fill:var(--df)}
-.df-led0{fill:#1d2228;stroke:rgba(255,255,255,.12)}
-.df-badge{fill:var(--ac)}
-.df-badge0{fill:none;stroke:var(--l4);stroke-width:2}
-.df-bt{fill:#0b0d10;font:700 13px var(--mono);letter-spacing:.08em}
-.df-bt0{fill:var(--l4);font:700 13px var(--mono);letter-spacing:.08em}
-.df-badge+.df-tk{stroke:#0b0d10}
-.df-tk,.df-xx{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.df-tk{stroke:var(--ac)}
-.df-xx{stroke:var(--l4)}
-.df-crv{fill:none;stroke:var(--df);stroke-width:2.4;stroke-linejoin:round}
-.df-qc{fill:#2a3038}
-.df-qt{fill:#e9e6dd;font:700 8px var(--mono)}
-.df-sheet{fill:var(--df);opacity:.28}
-.df-lk{stroke:rgba(255,255,255,.12);stroke-width:1.2}
-.df-lk1{stroke:var(--df);stroke-width:2.2}
-.df-lk2{stroke:var(--l4);stroke-width:1.6;stroke-dasharray:3 3}
-.df-node{fill:#4a535e}
-.df-node1{fill:var(--df)}
-.df-node2{fill:color-mix(in srgb,var(--l4) 55%,#4a535e)}
-.df-ln2{fill:rgba(233,230,221,.55)}
-.df-okc{fill:var(--ac)}
-.df-noc{fill:var(--l4)}
-.df-tk.df-tkd,.df-xx.df-tkd{stroke:#0b0d10;stroke-width:2.4}
-.df-bub{fill:#fff;stroke:#d3d5cd}
-.df-stp{fill:#0b0d10;stroke:var(--ac);stroke-width:1.4}
-.df-nc{fill:none;stroke:var(--l4);stroke-width:1.4;stroke-dasharray:3 2}
-.df-core{fill:var(--df);filter:drop-shadow(0 0 6px var(--df))}
-.df-core0{fill:color-mix(in srgb,var(--l4) 40%,#2b3139)}
-.df-pod{fill:var(--df);opacity:.55}
-.df-blk{fill:#e7efe9;stroke:var(--ac);stroke-width:1.2}
-.df-blk0{fill:#9b8f92;stroke:color-mix(in srgb,var(--l4) 60%,transparent);stroke-width:1.2}
-.df-belt{fill:#12161b;stroke:rgba(255,255,255,.1)}
-.df-lit{stroke:var(--df);stroke-width:1.6;opacity:.8}
-.df-chev{fill:none;stroke:rgba(242,239,231,.35);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.df-card{fill:#e0ded4}
-.df-cart{fill:#2b333d}
-.df-cl{fill:var(--df)}
-.df-cbb{fill:none;stroke:var(--df);stroke-width:1.6}
-.df[data-mode=bad] .df-cart{filter:blur(1.4px)}
-.df-glow{fill:var(--df);opacity:.45;transition:opacity .3s}
-.df-plq{fill:#151a20;stroke:rgba(255,255,255,.12)}
-.df-num{fill:#e9e6dd;font:500 15px var(--mono)}
-.df[data-mode=good] .df-b,.df[data-mode=bad] .df-g{display:none}
-.df[data-sel="0"] .df-s[data-i="0"] .df-glow,.df[data-sel="1"] .df-s[data-i="1"] .df-glow,.df[data-sel="2"] .df-s[data-i="2"] .df-glow,.df[data-sel="3"] .df-s[data-i="3"] .df-glow,.df[data-sel="4"] .df-s[data-i="4"] .df-glow{opacity:1;filter:drop-shadow(0 0 6px var(--df))}
-.df[data-sel="0"] .df-s[data-i="0"] .df-plq,.df[data-sel="1"] .df-s[data-i="1"] .df-plq,.df[data-sel="2"] .df-s[data-i="2"] .df-plq,.df[data-sel="3"] .df-s[data-i="3"] .df-plq,.df[data-sel="4"] .df-s[data-i="4"] .df-plq{stroke:var(--df);stroke-width:2}
-/* the flow under the machine: five steps joined by arrows with a moving dot; each shows its icon, name and sign with a short status.
-   Hover or focus shows what a step does, a click looks closer, and a step rings when a file passes it */
-.df-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;list-style:none}
-.df-flow li{position:relative;display:flex}
-.df-st{position:relative;display:grid;align-content:start;gap:8px;width:100%;padding:12px;border:1px solid var(--ln);border-radius:14px;background:var(--surf);color:var(--mu);text-align:left;transition:border-color .25s,background .25s}
-.df-st:hover,.df-st[aria-pressed=true]{border-color:color-mix(in srgb,var(--df) 55%,transparent)}
-.df-st[aria-pressed=true]{background:color-mix(in srgb,var(--df) 7%,var(--sf))}
-.df-st .bb{--c:var(--df);--s:8px;inset:-5px;opacity:0;transform:scale(.94);transition:opacity .25s,transform .35s var(--ease)}
-.df-st[aria-pressed=true] .bb{opacity:1;transform:none}
-.df-sh{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.df-sn{color:var(--df);font:500 .72rem/1 var(--mono);letter-spacing:.06em}
-.df-si{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--df) 13%,transparent);color:var(--df);font-size:1.1rem}
-.df-sm{color:var(--tx);font:500 .92rem/1.25 var(--sans)}
-.df-ss{display:flex;align-items:flex-start;gap:7px;color:var(--mu);font-size:.78rem;line-height:1.35}
-.df-ss .df-sg{width:18px;height:18px;margin-top:-1px;font-size:.66rem}
-.df-ss{min-height:2.7em}
-.df-st.is-todo{opacity:.5}
-.df-st.is-cur{border-color:var(--df);background:color-mix(in srgb,var(--df) 8%,var(--sf));box-shadow:0 0 0 3px color-mix(in srgb,var(--df) 13%,transparent)}
-.df-st.is-cur .df-sst{color:var(--tx)}
-.df-st.is-cur .df-sg--f+.df-sst{color:var(--l2)}
-.df-pb{display:block;height:3px;border-radius:2px;background:var(--sf2);overflow:hidden;opacity:0;transition:opacity .25s}
-.df-st.is-cur .df-pb{opacity:1}
-.df-pb i{display:block;width:0;height:100%;border-radius:inherit;background:var(--df)}
-.df-st.is-work .df-pb i{animation:dfbar var(--dur,1.5s) linear forwards}
-@keyframes dfbar{to{width:100%}}
-.df.is-paused .df-pb i,.df.is-paused .df-sg--d b,.df.is-paused .df-pd i,.df.is-paused .df-pin>b{animation-play-state:paused}
-.df-flow li.is-lead .df-arr{height:3px;box-shadow:0 0 10px var(--df)}
-.df-follow{display:flex;align-items:center;gap:10px;min-height:28px;margin-bottom:-4px;visibility:hidden;color:var(--mu)}
-.df.is-run .df-follow{visibility:visible}
-.df.is-still .df-follow{display:none}
-.df-follow .k{color:var(--fa)}
-.df-fw{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--df) 14%,transparent);color:var(--df);font-size:.9rem}
-.df-fn{color:var(--tx);font-weight:500}
-.df-arr{position:absolute;left:100%;top:50%;width:22px;height:2px;background:linear-gradient(90deg,var(--ln2),var(--df))}
-.df-arr::after{content:"";position:absolute;right:1px;top:-3px;width:6px;height:6px;border-top:2px solid var(--df);border-right:2px solid var(--df);transform:rotate(45deg)}
-.df-arr i{position:absolute;left:0;top:-2px;width:6px;height:6px;border-radius:50%;background:var(--df);box-shadow:0 0 8px var(--df);animation:dfflow 1.8s linear infinite}
-@keyframes dfflow{0%{opacity:0;transform:translateX(0)}25%,75%{opacity:1}100%{opacity:0;transform:translateX(12px)}}
-.df.is-paused .df-arr i,.df.is-still .df-arr i{animation-play-state:paused}
-.df-cap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:baseline;min-height:2.9em;color:var(--mu);font-size:.95rem;line-height:1.45}
-.df-cn{color:var(--tx);font:500 .72rem/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
-.df-cn:empty{display:none}
-.df-cn:empty+.df-ct{grid-column:1/-1;color:var(--fa)}
-/* the results panel: the current file with both outcomes side by side */
-.df-res{display:flex;flex-direction:column;gap:14px;min-width:0;padding:20px;border:1px solid var(--ln);border-radius:20px;background:var(--bg2)}
-.df-rt{display:flex;justify-content:space-between;gap:10px}
-.df-cnt{color:var(--fa)}
-.df-file{position:relative;display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--sf2)}
-.df-file .bb{--c:var(--df);--s:8px;inset:-4px;opacity:.8}
-.df-fi{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--df) 14%,transparent);color:var(--df);font-size:1.25rem;transition:color .5s,background .5s}
-.df-ft{display:block;color:var(--tx);font-size:.95rem;font-weight:500;line-height:1.3}
-.df-fs{display:block;margin-top:3px;color:var(--fa);font-size:.82rem}
-.df-row{padding:12px 14px;border:1px solid var(--ln);border-radius:12px;opacity:.62;transition:opacity .4s,border-color .4s,background .4s}
-.df-row.is-now{opacity:1}
-.df-row--good.is-now{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 6%,transparent)}
-.df-row--bad.is-now{border-color:color-mix(in srgb,var(--l4) 50%,transparent);background:color-mix(in srgb,var(--l4) 6%,transparent)}
-.df-rh{display:flex;align-items:center;gap:8px;margin-bottom:8px;color:var(--tx);font:500 .76rem/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase}
-.df-row--good .df-rh svg{color:var(--ac)}
-.df-row--bad .df-rh svg{color:var(--l4)}
-.df-row dl{display:grid;gap:6px}
-.df-row dl div{display:grid;grid-template-columns:82px minmax(0,1fr);gap:10px;align-items:baseline}
-.df-row dt{color:var(--fa);font-size:.64rem}
-.df-row dd{color:var(--tx);font-size:.92rem}
-.df-row dd[class$="-a"]{font:400 1.25rem/1.15 var(--serif)}
-.df-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
-.df-link{display:inline-flex;align-items:center;gap:8px;color:var(--tx);font-weight:500;border-bottom:1px solid color-mix(in srgb,var(--df) 50%,transparent);padding-bottom:2px}
-.df-link:hover .arr{transform:translateX(3px)}
-.df-link .arr{transition:transform .3s var(--ease)}
-.df-nav{display:none;gap:6px}
-.df.is-still .df-nav{display:flex}
-.df-nav .btn{min-height:40px;width:40px;padding:0}
-@media(min-width:1000px){.df-body{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.df-res{position:sticky;top:calc(var(--nav-h) + 20px)}}
-@media(min-width:700px) and (max-width:999px){.df-flow{gap:18px}.df-arr{width:18px}.df-st{padding:10px}.df-ss .df-sst{font-size:.74rem}}
-@media(max-width:699px){
-  .df-flow{grid-template-columns:1fr;gap:14px}
-  .df-st{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;padding:10px 12px}
-  .df-sh{grid-row:1/3;flex-direction:column;gap:5px}
-  .df-arr{left:30px;top:100%;width:2px;height:14px;background:linear-gradient(var(--ln2),var(--df))}
-  .df-arr::after{right:auto;left:-2px;top:auto;bottom:1px;transform:rotate(135deg)}
-  .df-arr i{left:-2px;top:0;animation-name:dfflowv}
-  .df-pin.is-sel .df-pn,.df-pin.is-hot .df-pn,.df-pin:hover .df-pn{display:none}
-  .df-pin.is-spot.is-busy .df-pv{display:none}
-  .df-pin{padding:3px}
-  .df-pin .df-ps,.df-pin.is-busy .df-pd{display:none} /* phones: only the number; a busy station pulses */
-  .df-cf{display:none}
-  .df-chip{gap:6px;padding-right:8px}
-  .df-ss{min-height:0}
+/* data flow (js/main.js), right under the hero: a header, then one panel with data types on the left, the hub in the middle and projects
+   on the right. Its colour all comes from the four data colours (--fl-*, section 1). The wires are an SVG behind the cards; the comets
+   travel in .fl-packets, above the wires and below the cards, so they seem to leave one card and enter the next */
+#flow{--fl-spring:linear(0,.033,.116,.23,.358,.487,.61,.721,.815,.893,.955,1.001,1.033,1.053,1.064,1.068,1.066,1.061,1.054,1.045,1.036,1.028,1.02,1.013,1.008,1.004,1,.998,.997,.996,1)} /* a damped spring */
+#flow.sec{padding-top:clamp(28px,4vw,52px);padding-bottom:clamp(44px,5vw,72px)}
+.fl-head{margin-bottom:clamp(22px,3vw,34px)}
+.fl-head .shead-k{padding-top:0}
+.fl-head h2{margin-top:14px}
+.fl-lede .sub{margin-top:0}
+.fl-lede .btn{margin-top:20px;min-height:46px}
+@media(min-width:900px){.fl-head{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}}
+.fl-panel{position:relative;isolation:isolate;overflow:hidden;padding:clamp(14px,2.6vw,34px);border:1px solid var(--ln);border-radius:28px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
+/* two soft discs drift behind the diagram, so the glass cards have light to bend */
+.fl-disc{position:absolute;z-index:-1;width:min(70%,520px);aspect-ratio:1;border-radius:50%;filter:blur(56px);pointer-events:none;animation:fldrift 19s ease-in-out infinite alternate}
+.fl-disc--a{left:4%;top:-14%;background:var(--glow2)}
+.fl-disc--b{right:2%;bottom:-18%;background:color-mix(in srgb,var(--l3) 11%,transparent);animation-duration:25s;animation-direction:alternate-reverse}
+@keyframes fldrift{from{transform:translate(-8%,-5%)}to{transform:translate(18%,14%) scale(1.14)}}
+#flow.is-off .fl-disc{animation-play-state:paused}
+.fl-map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.3fr);align-items:center;column-gap:clamp(30px,7vw,112px)}
+.fl-wires,.fl-packets{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.fl-packets{z-index:1}
+.fl-sources,.fl-mid,.fl-projects{position:relative;z-index:2;min-width:0}
+.fl-sources{display:grid;gap:14px}
+.fl-projects{display:grid;gap:10px}
+.fl-wire{fill:none;stroke:var(--c);stroke-width:1.2;stroke-opacity:.2;transition:stroke .3s,stroke-opacity .3s}
+.fl-wire--out{stroke:var(--tx);stroke-opacity:.1}
+.fl-map.has-active .fl-wire{stroke-opacity:.05}
+.fl-map.has-active .fl-wire.is-on{stroke:var(--c);stroke-opacity:.75}
+/* the cards: glass, with the pointer light of the bento cards */
+.fl-node{position:relative;isolation:isolate;display:flex;align-items:center;gap:13px;width:100%;height:100%;padding:13px 15px;border:1px solid var(--ln);border-radius:var(--r-lg);background:color-mix(in srgb,var(--sf) 48%,transparent);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 var(--edge);color:var(--tx);text-align:left;transition:transform .4s var(--ease),opacity .3s,border-color .3s,box-shadow .3s}
+.fl-prj:hover{border-color:var(--ln2)}
+.fl-ic{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
+.fl-ic svg{width:21px;height:21px}
+.fl-txt{display:grid;gap:3px;min-width:0}
+.fl-txt b{font:500 .93rem/1.3 var(--sans)}
+.fl-fig{color:var(--mu);font:500 .7rem/1.4 var(--mono);letter-spacing:.02em}
+.fl-sent i{font-style:normal}
+.fl-badge{position:absolute;right:14px;top:-9px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--flash,var(--c)) 55%,transparent);border-radius:999px;background:var(--sf2);color:var(--tx);font:500 .62rem/1.5 var(--mono);letter-spacing:.02em;white-space:nowrap}
+.fl-badge[hidden]{display:none}
+.fl-flash{position:absolute;inset:-1px;border:1px solid var(--flash,var(--c));border-radius:inherit;box-shadow:0 0 28px -4px var(--flash,var(--c)),inset 0 0 20px -12px var(--flash,var(--c));opacity:0;pointer-events:none}
+/* one data type pointed at: it slides toward the hub, the others and their routes step back */
+.fl-sources:has(.fl-src.is-on) .fl-src:not(.is-on){opacity:.4}
+.fl-src.is-on{border-color:var(--c);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--c),0 16px 36px -22px var(--c);transform:translateX(6px)}
+.fl-map.has-active .fl-prj:not(.is-on){opacity:.4}
+@media(hover:hover) and (pointer:fine){
+  .fl-node::before{content:"";position:absolute;inset:-1px;padding:1px;border-radius:inherit;pointer-events:none;background:radial-gradient(180px circle at var(--mx,50%) var(--my,50%),var(--c),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:var(--o,0);transition:opacity .25s}
+  .fl-node::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),var(--spot),transparent 68%);opacity:0;transition:opacity .35s}
+  .fl-node:hover::after{opacity:1}
 }
-@keyframes dfflowv{0%{opacity:0;transform:translateY(0)}25%,75%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
-@media(max-width:640px){
-  .df-sw{grid-template-columns:1fr}
-  .df-bar{align-items:flex-start}
-  .df-ctl{width:100%}
-  .df-ctl .btn{flex:1}
-  .df-stage{aspect-ratio:3/2}
-  .df-still{padding:2%}
-  .df-cap{grid-template-columns:1fr}
-  .df-meter{right:8px;bottom:8px;gap:7px;padding:5px 8px 5px 5px}
-  .df-mtx{display:none}
-  .df-mk{width:22px;height:22px}
-  .df-blocks i{width:9px;height:9px}
+/* a comet: a short streak from nothing through its data colour to a bright head */
+.fl-pk{position:absolute;left:0;top:0;width:34px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--c) 62%,var(--fl-head,#fff));filter:drop-shadow(0 0 4px var(--c));offset-anchor:100% 50%;offset-rotate:auto}
+:root[data-theme=light] .fl-pk{--fl-head:var(--c)}
+/* the hub takes the colour of whatever just arrived (--hub) */
+.fl-mid{--hub:var(--ac);display:grid;justify-items:center;align-content:center;gap:9px;text-align:center}
+.fl-hub{position:relative;width:120px;height:120px;margin-bottom:6px}
+.fl-core{position:relative;display:grid;place-items:center;width:100%;height:100%;border:1px solid var(--ln2);border-radius:30px;background:linear-gradient(180deg,color-mix(in srgb,var(--tx) 8%,var(--sf2)),var(--sf2) 46%,var(--sf));box-shadow:inset 0 1px 0 var(--edge),0 0 60px -10px color-mix(in srgb,var(--hub) 60%,transparent);transition:box-shadow .3s}
+.fl-flare,.fl-ring{position:absolute;border:1.5px solid var(--hub);border-radius:30px;opacity:0;pointer-events:none}
+.fl-flare{inset:-1px;box-shadow:0 0 44px 2px color-mix(in srgb,var(--hub) 60%,transparent),inset 0 0 30px -8px var(--hub)}
+.fl-ring{inset:0}
+.fl-glyph{position:relative;display:grid;place-items:center;width:46px;height:46px;color:var(--hub);transition:color .3s}
+.fl-glyph .bb{--c:var(--hub);--s:11px;inset:-4px}
+.fl-glyph svg{width:26px;height:26px;stroke-width:2.2}
+.fl-hubt{font:500 .98rem/1.3 var(--sans)}
+.fl-pips{display:flex;justify-content:center;gap:6px}
+.fl-pips li{width:14px;height:4px;border-radius:2px;background:var(--ln2);transition:background .25s,box-shadow .25s}
+.fl-pips li.is-on{background:var(--hub);box-shadow:0 0 8px var(--hub)}
+.fl-checked{min-height:2.8em;color:var(--mu);font:500 .68rem/1.4 var(--mono);letter-spacing:.02em}
+.fl-status{min-height:calc(3.1em + 15px);margin-top:clamp(18px,2.6vw,28px);padding-top:15px;border-top:1px solid var(--ln);color:var(--mu);font-size:.95rem;line-height:1.55;text-align:center}
+.fl-note{margin-top:14px;color:var(--fa);line-height:1.6}
+/* nothing moving (reduced motion, or no motion paths): the counts of this visit are left out */
+.fl-still .fl-sent,.fl-still .fl-badge,.fl-still .fl-checked{display:none}
+.fl-still .fl-disc{animation:none}
+/* the entrance: heading words rise from their boxes; the rest sharpens from a blur and settles on a spring */
+.fl-wd{display:inline-block;overflow:hidden;vertical-align:top;margin:0 -.1em -.16em;padding:0 .1em .16em}
+.fl-wd>span{display:inline-block}
+.fl-anim .fl-wd>span{transform:translateY(115%);transition:transform .9s var(--ease);transition-delay:calc(var(--i) * 55ms)}
+.fl-anim .fl-lede,.fl-anim .fl-map,.fl-anim .fl-status{opacity:0;filter:blur(12px);transform:translateY(28px);transition:opacity .9s var(--ease),filter .9s var(--ease),transform .9s var(--ease)}
+.fl-anim .fl-lede{transition-delay:.15s}
+.fl-anim .fl-map{transition-delay:.25s}
+.fl-anim .fl-status{transition-delay:.35s}
+@supports (animation-timing-function:linear(0,1)){.fl-anim .fl-wd>span,.fl-anim .fl-lede,.fl-anim .fl-map,.fl-anim .fl-status{transition-timing-function:var(--fl-spring)}}
+.fl-anim.is-in .fl-wd>span{transform:none}
+.fl-anim.is-in .fl-lede,.fl-anim.is-in .fl-map,.fl-anim.is-in .fl-status{opacity:1;filter:blur(0);transform:none}
+/* settled: the filter goes for good, so the glass cards see the light behind them again */
+.fl-anim.is-settled .fl-lede,.fl-anim.is-settled .fl-map,.fl-anim.is-settled .fl-status{filter:none;transform:none;transition:none}
+@media print{.fl-anim .fl-wd>span,.fl-anim .fl-lede,.fl-anim .fl-map,.fl-anim .fl-status{opacity:1!important;filter:none!important;transform:none!important}}
+/* phones: data types two by two, then the hub, then the projects two by two; the wires run downwards */
+@media(max-width:759px){
+  .fl-map{grid-template-columns:minmax(0,1fr);row-gap:56px}
+  .fl-sources,.fl-projects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .fl-node{flex-direction:column;align-items:flex-start;gap:10px;padding:13px 12px}
+  .fl-txt b{font-size:.88rem}
+  .fl-sent{display:block}
+  .fl-sent i{display:none}
+  .fl-src.is-on{transform:translateY(6px)}
 }
-@media(prefers-reduced-motion:reduce){:root{transition:none}.df-try::after,.df-arr i,.df-sg--d b,.df-pd i,.df-pin>b{animation:none}}
 /* project showcase ("Explore my work"): picking a project swaps the plate, the tint and the text.
    Each text block stacks every project in one grid cell (.sc-stack), so its height never changes. All six use one colour, --tint (the site accent). */
 .sc,.gal{--tint:var(--ac)}

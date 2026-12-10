@@ -266,7 +266,7 @@
   /* ---------- home hero ----------
      Text on the left. On the right the 3D ID card on a lanyard (js/lanyard.js): drag it or click to flip it. It is the only photo on the
      home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
-     The grid lights up near the cursor; hovering the name shows an annotation frame around it. */
+     The data strands (js/strands.js) run behind it all; hovering the name shows an annotation frame around it. */
   var HX = C.hero || {};
   var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
   var hxGrab = function () {};
@@ -289,7 +289,9 @@
     var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
     var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
-    return '<div class="hx" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+    /* with the data strands turned off (hero.strands in content.js) their canvas gives way to the grid cells that light up under the cursor */
+    var strands = !!(HX.strands && HX.strands.enabled);
+    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="' + (strands ? "hx-strands" : "hx-cells") + '" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
       '<div class="hx-ov" aria-hidden="true"></div></div></div></div>';
   }
   function heroCanvas() {
@@ -325,8 +327,8 @@
       name.addEventListener("pointerleave", hideSel);
     }
 
-    /* the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
-    var cctx = cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
+    /* without the data strands, the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
+    var cctx = cells && cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
     function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#6fe3a9"; }
     function sizeCells() {
       cdpr = Math.min(2, window.devicePixelRatio || 1);
@@ -874,7 +876,7 @@
     });
   }
 
-  /* scripts loaded on demand (each once, shared by the ID card and the AI data factory), the site's fonts and waiting for them */
+  /* scripts loaded on demand (each once), the site's fonts and waiting for them */
   var needs = {};
   function need(src) {
     return needs[src] || (needs[src] = new Promise(function (ok, no) { var s = doc.createElement("script"); s.src = src; s.async = true; s.onload = ok; s.onerror = no; doc.head.appendChild(s); }));
@@ -902,8 +904,6 @@
     var cn = navigator.connection;
     return !(reduce || (cn && cn.saveData) || !("IntersectionObserver" in window) || !("ResizeObserver" in window) || !window.Promise || !glOK());
   }
-  /* recolours the ID card's band (set by lanyard() once the card is up; the AI data factory's switch calls it) */
-  var lyTint = function () {};
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
@@ -935,21 +935,10 @@
         return Promise.all([photo(), fonts()]);
       }).then(function (r) {
         if (dead) { return; }
-        var S = LY.settings || {}, arts = {}, shown = "";
-        /* the band takes the colour of the data: LY.band.colors with good data, LY.band.badColors with bad data */
-        function paint(m) {
-          m = m === "bad" && LY.band.badColors ? "bad" : "good";
-          shown = m;
-          return arts[m] || (arts[m] = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
-            band: m === "bad" ? LY.band.badColors : LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius));
-        }
-        function images(a) { return Object.assign({}, S, { frontImage: a.front, backImage: a.back, strapImage: a.strap }); }
-        var art = paint(root.getAttribute("data-dq"));
-        lyTint = function (m) {
-          if (!ctl || dead || (m === "bad" && LY.band.badColors ? "bad" : "good") === shown) { return; }
-          ctl.update(images(paint(m)));
-        };
-        ctl = window.SanjidLanyard.mount(box, images(art), {
+        var S = LY.settings || {};
+        var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
+          band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
@@ -970,404 +959,310 @@
     seen.observe(st);
   }
 
-  /* ---------- AI data factory (home, right under the hero) ----------
-     The same raw files go through the same machine with good or with bad labels. The cards are the projects in work that have a
-     "factory" entry, the check lights are process.steps and the plate shows hero.facts, so the section follows content.js.
-     The 3D scene (js/factory.js, on the three.js copy in js/lanyard.js) loads when the section comes near. With reduced motion,
-     data saver, no WebGL or any error, a still drawing of the five stations stays, with the same switch and results panel. */
-  var DF_ICON = { road: "video", overlap: "audio", wave: "audio", noise: "audio", chat: "text", face: "image" };
-  function factoryCards() {
-    var out = [];
+  /* ---------- data flow (home, right under the hero) ----------
+     Data types on the left, my annotation and QA step in the middle, projects on the right, joined by fine curved wires. Items travel the
+     wires as small comets of light: the hub flares in their colour, then they fan out to every project that handles that kind of data.
+     It has no list of its own: the types are the focus items with these four icons, the projects are those in work with a "data" field,
+     the pips on the hub are process.steps. The words are in content.js (flow). The wires are measured from the boxes on screen, so the
+     layout can reflow freely, and the comets are plain elements moved along CSS motion paths. With reduced motion (or no offset-path)
+     nothing moves, but pointing and clicking still light the routes. */
+  var FL_TYPES = ["video", "audio", "text", "image"];
+  function flColour(id) { return "var(--fl-" + id + ")"; }
+  function flowData() {
+    var items = (C.focus && C.focus.items) || [], types = [], projects = [];
+    FL_TYPES.forEach(function (id) {
+      var it = items.filter(function (i) { return i.icon === id; })[0];
+      if (it) { types.push({ id: id, name: it.title, to: [] }); } /* to: the projects it goes to */
+    });
     cats.forEach(function (f) {
-      f.items.forEach(function (x) {
-        var y = x.factory;
-        if (y && y.art) { out.push({ id: x.id, title: x.title, label: x.label || x.title, href: "work.html#" + f.id + "/" + x.id, art: y.art, good: y.good, bad: y.bad, right: y.right, wrong: y.wrong }); }
+      (f.items || []).forEach(function (x) {
+        var on = types.filter(function (t) { return (x.data || []).indexOf(t.id) >= 0; });
+        if (!on.length) { return; }
+        on.forEach(function (t) { t.to.push(projects.length); });
+        projects.push({ f: f, x: x, type: on[0].id });
       });
     });
-    return out.slice(0, 12); /* the belt holds at most 12 cards */
+    return { types: types, projects: projects };
   }
-  function dfSvg(L, X, steps) {
-    var S = X.scene || {}, cx = [110, 300, 500, 700, 890], o = "", i;
-    function both(g, b) { return '<g class="df-g">' + g + '</g><g class="df-b">' + b + "</g>"; }
-    function tk(x, y, s, c) { return '<path class="df-tk' + (c ? " " + c : "") + '" d="M' + n1(x - s * 0.42) + " " + n1(y) + "l" + n1(s * 0.3) + " " + n1(s * 0.3) + "l" + n1(s * 0.57) + " " + n1(-s * 0.64) + '"/>'; }
-    function xx(x, y, s, c) { var h = s * 0.34; return '<path class="df-xx' + (c ? " " + c : "") + '" d="M' + n1(x - h) + " " + n1(y - h) + "l" + n1(2 * h) + " " + n1(2 * h) + "M" + n1(x + h) + " " + n1(y - h) + "l" + n1(-2 * h) + " " + n1(2 * h) + '"/>'; }
-    function dot(c, x, y, r) { return '<circle class="' + c + '" cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + r + '"/>'; }
-    function q(x, y) { return dot("df-qc", x, y, 5.5) + txt("df-qt", x, y + 3, "?", true); }
-    /* a file: its picture, the label box (tight or off target) and the tag */
-    function file(x, y, inner) { return rect("df-card", x, y, 34, 44, 4) + '<rect class="df-cart" x="' + (x + 4) + '" y="' + (y + 4) + '" width="26" height="22" rx="2"/>' + (inner || ""); }
-    function boxAt(x, y, d) { return '<path class="df-cbb" d="M' + (x + 6 + d) + " " + (y + 10 + d) + "v-4h4M" + (x + 28 + d) + " " + (y + 10 + d) + "v-4h-4M" + (x + 6 + d) + " " + (y + 20 + d) + "v4h4M" + (x + 28 + d) + " " + (y + 20 + d) + "v4h-4" + '"/>'; }
-    function lab(x, y) { return both(boxAt(x, y, 0) + rect("df-cl", x + 4, y + 30, 26, 9, 4), boxAt(x, y, 6) + rect("df-cl", x + 4, y + 30, 26, 9, 4)); }
-    o += '<rect class="df-pl" x="16" y="314" width="968" height="70" rx="18"/><rect class="df-pl2" x="24" y="314" width="952" height="8" rx="4"/>';
-    /* the train-test zone under stations 3 and 4 */
-    o += '<rect class="df-zone" x="404" y="26" width="392" height="304" rx="18"/>' + txt("df-zt", 420, 44, esc(String(S.zone || "").toUpperCase()));
-    /* 1 raw data: files wait in the inbox on top, the screen lists kinds of files with no label */
-    o += rect("df-gr", 40, 110, 140, 176, 10) + rect("df-scr", 52, 124, 116, 136, 6) + rect("df-dark", 50, 98, 120, 12, 4);
-    for (i = 0; i < 4; i++) { o += rect("df-r1", 60, 132 + i * 32, 100, 24, 5) + rect("df-nolab", 108, 138 + i * 32, 44, 12, 6); }
-    [64, 86, 108].forEach(function (x, k) { o += rect("df-card", x, 58 - k * 2, 28, 40 + k * 2, 4) + q(x + 14, 76); });
-    /* 2 annotation and QA: the label head on the left, the scanner on the right, one light per process step */
-    o += rect("df-gr", 236, 88, 10, 124, 3) + rect("df-gr", 354, 88, 10, 124, 3) + rect("df-gr", 228, 80, 144, 16, 5) +
-      rect("df-dark", 250, 96, 26, 26, 5) + '<path class="df-beam" d="M263 122V246"/>' + rect("df-dark", 320, 96, 36, 12, 4) +
-      both('<rect class="df-sheet" x="324" y="108" width="28" height="138"/>', "") + rect("df-ivory", 230, 208, 140, 78, 10);
-    var dots = "", off = "";
-    for (i = 0; i < steps; i++) { var lx = steps === 1 ? 300 : 248 + i * 104 / (steps - 1); dots += '<circle class="df-led" cx="' + n1(lx) + '" cy="230" r="6"/>'; off += '<circle class="df-led0" cx="' + n1(lx) + '" cy="230" r="6"/>'; }
-    o += both(dots + rect("df-badge", 236, 36, 128, 32, 16) + tk(258, 52, 18) + txt("df-bt", 312, 57, esc(String((S.badge || {}).good || "").toUpperCase()), true),
-      off + '<rect class="df-badge0" x="237" y="37" width="126" height="30" rx="15"/>' + xx(258, 52, 16) + txt("df-bt0", 312, 57, esc(String((S.badge || {}).bad || "").toUpperCase()), true));
-    /* 3 train: the AI model, a small network; the same links light up with good data, scattered ones with bad data */
-    o += rect("df-ivory", 430, 40, 140, 98, 8) + rect("df-scr", 437, 47, 126, 84, 5) + rect("df-chr", 497, 138, 6, 70, 3) +
-      rect("df-gr", 432, 206, 136, 80, 10) + rect("df-scr", 444, 218, 112, 56, 5);
-    var NXs = [466, 500, 534], NY = [[66, 89, 112], [58, 78, 98, 118], [78, 100]], lk = "", lg = "", lb = "", nd = "", nb = "", k = 0;
-    for (var l = 0; l < 2; l++) {
-      NY[l].forEach(function (ya, ia) {
-        NY[l + 1].forEach(function (yb, ib) {
-          var d = "M" + NXs[l] + " " + ya + "L" + NXs[l + 1] + " " + yb, pat = l === 0 ? ib % 3 === ia : ib === (ia < 2 ? 0 : 1);
-          lk += '<path class="df-lk" d="' + d + '"/>';
-          if (pat) { lg += '<path class="df-lk1" d="' + d + '"/>'; }
-          if ([1, 4, 6, 9, 13, 17].indexOf(k) >= 0) { lb += '<path class="df-lk2" d="' + d + '"/>'; }
-          k++;
-        });
-      });
-    }
-    NY.forEach(function (col, l2) { col.forEach(function (y, n) { nd += dot("df-node1", NXs[l2], y, 5); nb += dot((n + l2) % 2 ? "df-node2" : "df-node", NXs[l2], y, 5); }); });
-    o += lk + both(lg + nd, lb + nb);
-    o += both('<path class="df-crv" d="M450 226C470 258 486 264 506 266S540 268 550 268"/>',
-      '<path class="df-crv" d="M450 246L458 232L465 258L473 238L480 262L489 228L497 252L505 236L513 264L522 240L530 256L538 230L546 250L552 242"/>');
-    /* 4 test: a new example, the AI's guess beside the correct answer, the verdict; one mark per file tested */
-    o += rect("df-chr", 685, 178, 6, 34, 3) + rect("df-gr", 624, 82, 128, 96, 8) + rect("df-scr", 631, 89, 114, 82, 5) + rect("df-r1", 638, 100, 38, 48, 4) +
-      rect("df-ln2", 684, 104, 44, 6, 3) + rect("df-ln2", 684, 124, 34, 6, 3) + rect("df-ivory", 632, 212, 136, 74, 10);
-    o += both(dot("df-okc", 726, 152, 12) + tk(726, 152, 14, "df-tkd") + tk(668, 244, 13) + tk(692, 244, 13) + tk(716, 244, 13),
-      dot("df-noc", 726, 152, 12) + xx(726, 152, 13, "df-tkd") + xx(668, 244, 12) + xx(692, 244, 12) + xx(716, 244, 12));
-    /* 5 AI output: the answer in a bubble with its verdict, and the AI built from blocks */
-    o += rect("df-chr", 852, 200, 6, 30, 3) + rect("df-ivory", 800, 104, 112, 100, 8) + rect("df-scr2", 808, 112, 96, 84, 5) + rect("df-r1", 814, 122, 30, 26, 4) +
-      '<path class="df-bub" d="M854 128h40a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-30l-10 10v-10a6 6 0 0 1-6-6v-28a6 6 0 0 1 6-6z"/>' +
-      rect("df-ln", 856, 140, 34, 6, 3) + rect("df-ln", 856, 152, 24, 6, 3) + rect("df-gr", 790, 226, 128, 60, 10) + '<ellipse class="df-pod" cx="950" cy="282" rx="30" ry="7"/>';
-    var gb = "", bb = "";
-    for (k = 0; k < 6; k++) {
-      var bx = 934 + (k % 2) * 18, by = 262 - Math.floor(k / 2) * 18;
-      gb += rect("df-blk", bx, by, 16, 16, 3);
-      if (k !== 3) { bb += '<rect class="df-blk0" x="' + (bx + [2, -3, 4, 0, -4, 3][k]) + '" y="' + (by - [0, 2, 3, 0, 6, 8][k]) + '" width="16" height="16" rx="3" transform="rotate(' + [8, -14, 18, 0, -22, 12][k] + " " + (bx + 8) + " " + (by + 8) + ')"/>'; }
-    }
-    o += both(dot("df-okc", 898, 128, 9) + tk(898, 128, 10, "df-tkd") + gb + '<circle class="df-core" cx="951" cy="198" r="7"/>',
-      dot("df-noc", 898, 128, 9) + xx(898, 128, 9, "df-tkd") + bb + '<circle class="df-core0" cx="951" cy="192" r="6"/>');
-    /* the belt: a file with no label, one being labelled, one checked, one on its way to the test */
-    o += rect("df-belt", 36, 290, 928, 22, 11) + '<path class="df-lit" d="M50 301H950"/>';
-    [228, 412, 612, 780].forEach(function (x) { o += '<path class="df-chev" d="M' + x + " 296l6 5-6 5" + '"/>'; });
-    o += file(188, 248, rect("df-nolab", 192, 278, 26, 9, 4) + q(205, 282));
-    o += file(246, 248, lab(246, 248));
-    o += file(322, 248, lab(322, 248) + both(dot("df-stp", 350, 254, 8) + tk(350, 254, 9), '<rect class="df-nc" x="318" y="262" width="42" height="10" rx="2"/>'));
-    o += file(582, 248, lab(582, 248) + both(dot("df-okc", 612, 252, 7) + tk(612, 252, 8, "df-tkd"), dot("df-noc", 612, 252, 7) + xx(612, 252, 7, "df-tkd")));
-    /* station numbers on the plate */
-    cx.forEach(function (x, n) { o += '<g class="df-s" data-i="' + n + '"><rect class="df-glow" x="' + (x - 78) + '" y="282" width="156" height="5" rx="2.5"/><rect class="df-plq" x="' + (x - 26) + '" y="334" width="52" height="28" rx="7"/>' + txt("df-num", x, 354, pad2(n + 1), true) + "</g>"; });
-    return '<svg class="df-svg" viewBox="0 22 1000 368" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">' + o + "</svg>";
+  /* the status line: where data type i goes, or the summary when nothing is pointed at (i < 0) */
+  function flowWords(D, i) {
+    var S = C.flow.status;
+    if (i < 0) { return fill(S.rest, { types: D.types.length, projects: D.projects.length }); }
+    var t = D.types[i], names = t.to.map(function (j) { return D.projects[j].x.title; });
+    if (!names.length) { return fill(S.none, { name: t.name }); }
+    var end = names.pop();
+    return fill(S.active, { name: t.name, list: names.length ? names.join(", ") + " " + S.and + " " + end : end });
   }
-  /* station icons for the flow strip (24px line icons) */
-  var DF_ST_IC = [
-    '<path d="M4 13l2.2-7h11.6l2.2 7v5H4z"/><path d="M4 13h5l1 2h4l1-2h5"/>',
-    '<path d="M3.5 11.5V4.5h7l9 9-7 7z"/><circle cx="7.6" cy="8.4" r="1.4"/>',
-    '<circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="9" ry="3.8"/><ellipse cx="12" cy="12" rx="3.8" ry="9"/>',
-    '<rect x="5" y="4.5" width="14" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M9 13l2 2 4-4.5"/>',
-    '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/>'
-  ];
-  var DF_FIX = '<path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M4 4v4h4"/>';
-  function factoryH(L) {
-    var X = C.factory, R = X.results, St = X.stations, H = X.modeHints || {}, G = X.legend || {}, steps = (C.process && C.process.steps || []).length || 5;
-    var sw = '<div class="df-sw" role="group" aria-label="' + esc(X.switchLabel) + '">' + ["good", "bad"].map(function (m) {
-      return '<button class="df-m df-m--' + m + '" type="button" data-m="' + m + '" aria-pressed="' + (m === "good") + '"><span class="df-mi">' + icon(m === "good" ? IC.check : IC.close) + '</span><span class="df-mt"><b>' +
-        esc(X.modes[m]) + "</b>" + (H[m] ? "<small>" + esc(H[m]) + "</small>" : "") + "</span></button>";
-    }).join("") + "</div>";
-    function row(m) {
-      return '<div class="df-row df-row--' + m + '"><p class="df-rh">' + icon(m === "good" ? IC.check : IC.close) + esc(R[m]) + '</p><dl><div><dt class="k">' + esc(R.label) + '</dt><dd class="df-' + m + '-l"></dd></div><div><dt class="k">' +
-        esc(R.answer) + '</dt><dd class="df-' + m + '-a"></dd></div></dl></div>';
-    }
-    var legend = '<ul class="df-legend" aria-label="' + esc(G.label || "") + '">' +
-      '<li><i class="df-sg df-sg--q">?</i>' + esc(G.none || "") + '</li><li><i class="df-sg df-sg--d"><b></b><b></b><b></b></i>' + esc(G.working || "") + "</li>" +
-      '<li><i class="df-sg df-sg--r">' + icon(IC.check) + "</i>" + esc(G.right) + '</li><li><i class="df-sg df-sg--w">' + icon(IC.close) + "</i>" + esc(G.wrong) + "</li>" +
-      '<li><i class="df-sg df-sg--f">' + icon(DF_FIX) + "</i>" + esc(G.fixed) + '</li><li><i class="df-sg df-sg--b"><b></b></i>' + esc(G.block) + "</li></ul>";
-    var meter = '<div class="df-meter" aria-hidden="true"><span class="df-mk">' + esc((X.meter || {}).label || "AI") + '</span><span class="df-blocks">' +
-      L.map(function (c, n) { return '<i style="--r:' + [-12, 9, -6, 14, -10, 7, -14, 11, -5, 13, -9, 6][n] + 'deg"' + (n % 5 === 3 ? ' class="df-gap"' : "") + "></i>"; }).join("") + '</span><span class="df-mtx"></span></div>';
-    var pins = '<div class="df-pins" aria-hidden="true">' + St.map(function (st, n) {
-      return '<span class="df-pin" data-i="' + n + '"><b>' + pad2(n + 1) + '</b><span class="df-pn">' + esc(st.name) + '</span><span class="df-pv"></span><span class="df-pd"><i></i><i></i><i></i></span><i class="df-ps"></i></span>';
-    }).join("") + "</div>";
-    /* the chip of the followed file: its kind, name and tag */
-    var chip = '<div class="df-chip is-off" aria-hidden="true"><span class="df-ci"></span><b class="df-cf"></b><span class="df-ctg"><i class="df-sg"></i><span class="df-ctt"></span></span></div>';
-    var follow = '<p class="df-follow"><span class="df-fw" aria-hidden="true"></span><span class="k">' + esc(X.following || "") + '</span><b class="df-fn"></b></p>';
-    var flow = '<ol class="df-flow" aria-label="' + esc(X.stationsLabel) + '">' + St.map(function (st, n) {
-      return '<li><button class="df-st" type="button" data-i="' + n + '" aria-pressed="false" aria-describedby="df-sx' + n + '">' +
-        '<span class="df-sh"><span class="df-sn">' + pad2(n + 1) + '</span><span class="df-si" aria-hidden="true">' + icon(DF_ST_IC[n] || DF_ST_IC[0]) + '</span></span>' +
-        '<span class="df-sm">' + esc(st.name) + '</span><span class="df-ss"><i class="df-sg" aria-hidden="true"></i><span class="df-sst"></span></span><span class="df-pb" aria-hidden="true"><i></i></span>' + BB +
-        '</button><span class="sr" id="df-sx' + n + '">' + esc(st.text) + "</span>" + (n < St.length - 1 ? '<span class="df-arr" aria-hidden="true"><i></i></span>' : "") + "</li>";
-    }).join("") + "</ol>";
-    return wrap(
-      '<header class="df-top reveal"><div class="df-intro">' + kicker(X.eyebrow, X.heading) + "<h2>" + accent(X.heading) + '</h2><p class="sub">' + esc(X.intro) + "</p></div>" +
-        '<div class="df-pick"><p class="k df-choose"><span class="df-try" aria-hidden="true"></span>' + esc(X.choose || X.switchLabel) + "</p>" + sw +
-        '<p class="df-line"><span class="df-li" aria-hidden="true"></span><span class="df-lt"></span></p></div></header>' +
-      '<div class="df reveal" id="df" data-mode="good">' +
-        '<div class="df-bar"><p class="df-now"><span class="df-li" aria-hidden="true"></span><span class="k">' + esc(X.now || "") + '</span><b class="df-nt"></b></p>' + legend +
-          '<div class="df-ctl"><button class="btn df-pause" type="button" aria-pressed="false"><span class="df-pi" aria-hidden="true"></span>' + esc(X.pause) + '</button><button class="btn df-ov" type="button">' + esc(X.overview) + "</button></div></div>" +
-        '<div class="df-body"><div class="df-main">' +
-          '<div class="df-stage" role="img" aria-label="' + esc(X.describe) + '"><div class="df-still">' + dfSvg(L, X, steps) + '</div><div class="df-3d"></div>' + pins + chip + meter +
-            '<div class="df-tip" aria-hidden="true" hidden><b></b><span></span></div></div>' +
-          follow + flow + '<p class="df-cap" aria-hidden="true"><span class="df-cn"></span><span class="df-ct"></span></p></div>' +
-          '<aside class="df-res" aria-labelledby="df-rh"><div class="df-rt"><p class="k" id="df-rh">' + esc(R.heading) + '</p><span class="k df-cnt"></span></div>' +
-            '<div class="df-file"><span class="df-fi" aria-hidden="true"></span><div><b class="df-ft"></b><small class="df-fs"></small></div><span class="bb" aria-hidden="true"></span></div>' +
-            row("good") + row("bad") +
-            '<div class="df-foot"><a class="df-link" href="#">' + esc(R.link) + ARROW + '</a><div class="df-nav"><button class="btn df-prev" type="button" aria-label="' + esc(R.prev) + '">' + icon('<path d="M19 12H5M11 6l-6 6 6 6"/>') +
-            '</button><button class="btn df-next" type="button" aria-label="' + esc(R.next) + '">' + icon(IC.arrow) + "</button></div></div></aside></div>" +
-        '<p class="sr df-live" aria-live="polite"></p>' +
-      '</div><p class="note">' + esc(X.note) + "</p>");
+  function flowH(D) {
+    var X = C.flow, S = X.source, steps = (C.process && C.process.steps) || [];
+    /* the heading is read once, as plain text; on screen each word rises from its own clipping box */
+    var words = accent(X.heading).split(/\s+(?![^<]*>)/).map(function (w, i) { return '<span class="fl-wd"><span style="--i:' + i + '">' + w + "</span></span>"; }).join(" ");
+    var head = '<header class="shead fl-head"><div class="fl-title">' + kicker(X.eyebrow, X.heading) + '<h2><span class="sr">' + esc(X.heading) + '</span><span aria-hidden="true">' + words + "</span></h2></div>" +
+      '<div class="fl-lede"><p class="sub">' + esc(X.intro) + "</p>" + (X.cta ? '<a class="btn" href="' + esc(X.cta.href) + '">' + esc(X.cta.label) + ARROW + "</a>" : "") + "</div></header>";
+    var sources = '<ul class="fl-sources">' + D.types.map(function (t) {
+      var count = t.to.length === 1 ? S.project : fill(S.projects, { n: t.to.length });
+      return '<li><button class="fl-node fl-src" type="button" style="--c:' + flColour(t.id) + '" aria-label="' + esc(fill(S.button, { name: t.name, projects: count })) + '" aria-describedby="fl-s-' + t.id + '">' +
+        '<span class="fl-ic" aria-hidden="true">' + icon(IC[t.id]) + '</span><span class="fl-txt"><b>' + esc(t.name) + '</b><span class="fl-fig" id="fl-s-' + t.id + '"><span>' + esc(count) + "</span>" +
+        '<span class="fl-sent"><i aria-hidden="true"> · </i><span class="fl-n">' + esc(fill(S.sent, { n: 0 })) + "</span></span></span></span></button></li>";
+    }).join("") + "</ul>";
+    var hub = '<div class="fl-mid"><div class="fl-hub" aria-hidden="true"><i class="fl-ring"></i><div class="fl-core"><i class="fl-flare"></i><span class="fl-glyph">' + BB + icon(IC.check) + "</span></div></div>" +
+      '<p class="fl-hubt">' + esc(X.hub.title) + '</p><ol class="fl-pips">' + steps.map(function (s) { return '<li><span class="sr">' + esc(s.title) + "</span></li>"; }).join("") + "</ol>" +
+      '<p class="fl-checked">' + esc(fill(X.hub.checked, { n: 0 })) + "</p></div>";
+    var projects = '<ul class="fl-projects">' + D.projects.map(function (q, j) {
+      var x = q.x, m = (x.metrics || [])[0];
+      return '<li><a class="fl-node fl-prj" style="--c:' + flColour(q.type) + '" href="work.html#' + esc(q.f.id) + "/" + esc(x.id) + '" aria-label="' + esc(fill(X.open, { title: x.title })) + '" aria-describedby="fl-p-' + j + " fl-b-" + j + '">' +
+        logoTile(x.org, "sm") + '<span class="fl-txt"><b>' + esc(x.title) + '</b><span class="fl-fig" id="fl-p-' + j + '">' + (m ? esc(m.v + " " + m.l) : "") + "</span></span>" +
+        '<span class="fl-badge" id="fl-b-' + j + '" hidden></span><i class="fl-flash" aria-hidden="true"></i></a></li>';
+    }).join("") + "</ul>";
+    return head + '<div class="fl-panel"><i class="fl-disc fl-disc--a" aria-hidden="true"></i><i class="fl-disc fl-disc--b" aria-hidden="true"></i>' +
+      '<div class="fl-map" role="group" aria-label="' + esc(X.describe) + '"><svg class="fl-wires" aria-hidden="true" focusable="false"></svg><div class="fl-packets" aria-hidden="true"></div>' +
+      sources + hub + projects + "</div>" + '<p class="fl-status" role="status">' + esc(flowWords(D, -1)) + "</p></div>" +
+      '<p class="fl-note k">' + esc(X.note) + "</p>";
   }
-  function factory(L) {
-    var X = C.factory, el = $("#df"), top = $(".df-top");
-    if (!el) { return; }
-    var box = $(".df-3d", el), tip = $(".df-tip", el), live = $(".df-live", el), pauseB = $(".df-pause", el), pinEls = $$(".df-pin", el), blockEls = $$(".df-blocks i", el);
-    var stB = $$(".df-st", el), mB = $$(".df-m", top), mode = "good", cur = 0, ctl = null, dead = false, sel = -1, act = -1, started = false, fixing = false, nBuilt = 0;
-    var chipEl = $(".df-chip", el), trk = null, STN = [0, 1, 1, 2, 3, 4], FIXS = { cls: "f", ic: DF_FIX, txt: X.fixing || "" };
-    function stText(i) { var s = X.stations[i]; return i === 1 && mode === "bad" && s.bad ? s.bad : s.text; }
-    function caption() {
-      var i = act >= 0 ? act : sel;
-      $(".df-cn", el).textContent = i >= 0 ? pad2(i + 1) + " · " + X.stations[i].name : "";
-      $(".df-ct", el).textContent = i >= 0 ? stText(i) : (ctl ? X.hint : "");
-    }
-    function show(i) {
-      var c = L[i];
-      if (!c) { return; }
-      cur = i;
-      $(".df-fi", el).innerHTML = icon(IC[DF_ICON[c.art] || "image"]);
-      $(".df-ft", el).textContent = c.title;
-      $(".df-fs", el).textContent = X.results.file + ": " + c.label;
-      $(".df-cnt", el).textContent = (i + 1) + " / " + L.length;
-      $(".df-good-l", el).textContent = c.good; $(".df-good-a", el).textContent = c.right;
-      $(".df-bad-l", el).textContent = c.bad; $(".df-bad-a", el).textContent = c.wrong;
-      $(".df-link", el).setAttribute("href", c.href);
-    }
-    /* the signs. The steps under the scene track the file the scene follows, like parcel tracking: done steps show their outcome,
-       the current one what is being done with a bar that fills, the ones to come stay grey. Without the scene every step shows its
-       outcome. The pins show which stations are working; the station of the followed file says what it does. */
-    function outcome(n) {
-      if (n === 0) { return { cls: "n", ic: "", txt: (X.stations[0].status || {})[mode] || "" }; }
-      return { cls: mode === "good" ? "r" : "w", ic: mode === "good" ? IC.check : IC.close, txt: (X.stations[n].status || {})[mode] || "" };
-    }
-    function verb(stop) { return (X.doing || [])[Math.max(0, Math.min(5, stop))] || ""; }
-    function stateOf(n) {
-      if (!trk || dead) { return "all"; }
-      var st = trk.stop < 0 ? 0 : trk.stop > 5 ? 5 : STN[trk.stop];
-      return trk.stop > 5 || n < st ? "done" : n === st ? "cur" : "todo";
-    }
-    function stepSign(n) {
-      var st = stateOf(n);
-      if (st === "all") { return outcome(n); }
-      if (st === "done") { return n === 1 && trk.fix === 2 ? FIXS : outcome(n); }
-      if (st === "cur") { return n === 1 && trk.fix === 1 ? FIXS : { cls: "d", ic: "", txt: verb(trk.stop) + "…" }; }
-      return { cls: "t", ic: "", txt: "" };
-    }
-    function paintSign(e, base, g) { e.className = base + " df-sg--" + g.cls; e.innerHTML = g.ic ? icon(g.ic) : g.cls === "d" ? "<b></b><b></b><b></b>" : g.cls === "n" ? "<b></b>" : ""; }
-    function signs() {
-      stB.forEach(function (b, n) {
-        var st = stateOf(n), g = stepSign(n);
-        paintSign($(".df-sg", b), "df-sg", g);
-        $(".df-sst", b).textContent = g.txt;
-        b.classList.toggle("is-done", st === "done"); b.classList.toggle("is-cur", st === "cur"); b.classList.toggle("is-todo", st === "todo");
-        b.classList.toggle("is-work", st === "cur" && trk.work);
-        if (st === "cur") { b.setAttribute("aria-current", "step"); } else { b.removeAttribute("aria-current"); }
-        b.parentNode.classList.toggle("is-lead", stateOf(n + 1) === "cur");
-      });
-      pinEls.forEach(function (pe, n) {
-        var live3d = !!trk && !dead, busy = live3d && trk.busy[n], spot = live3d && stateOf(n) === "cur";
-        paintSign($(".df-ps", pe), "df-ps", n === 1 && fixing && mode === "good" ? FIXS : outcome(n));
-        pe.classList.toggle("is-busy", busy); pe.classList.toggle("is-spot", spot);
-        $(".df-pv", pe).textContent = spot && busy ? verb(trk.stop) + "…" : "";
-      });
-    }
-    /* the scene moved on: the followed file, its stop, its tag and which stations are working */
-    function track(t) {
-      trk = t; fixing = !!t.fixing;
-      el.style.setProperty("--dur", t.dur + "s");
-      signs();
-      var c = L[t.card];
-      if (!c) { return; }
-      var ic = icon(IC[DF_ICON[c.art] || "image"]);
-      $(".df-fw", el).innerHTML = ic; $(".df-fn", el).textContent = c.label;
-      $(".df-ci", chipEl).innerHTML = ic; $(".df-cf", chipEl).textContent = c.label;
-      var g = t.tag === "none" ? { cls: "q", ic: "", txt: (X.scene || {}).noLabel || "" } :
-        { cls: t.mark === "check" ? "r" : t.mark === "cross" ? "w" : t.mark === "fix" ? "f" : "l", ic: t.mark === "check" ? IC.check : t.mark === "cross" ? IC.close : t.mark === "fix" ? DF_FIX : DF_ST_IC[1], txt: t.tag === "good" ? c.good : c.bad };
-      var sg = $(".df-sg", chipEl);
-      paintSign(sg, "df-sg", g);
-      if (g.cls === "q") { sg.textContent = "?"; }
-      $(".df-ctt", chipEl).textContent = g.txt;
-      chipEl.setAttribute("data-t", g.cls);
-      chipEl.classList.toggle("is-done", t.stop > 5);
-    }
-    /* The chip hangs under the followed file, so the machine working above it stays in view.
-       It slides sideways, or moves over the file, to keep clear of the build meter and the edges. */
-    function place(spot) {
-      var W = box.clientWidth, H = box.clientHeight, cw = chipEl.offsetWidth, ch = chipEl.offsetHeight,
-        m = $(".df-meter", el), x = spot.x, up = false, L, T, tx;
-      function fit(below) {
-        var lo = 6, hi = W - 6 - cw;
-        T = below ? spot.y + 9 : spot.ty - 9 - ch;
-        if (m && T + ch > m.offsetTop - 6 && T < m.offsetTop + m.offsetHeight + 6) { hi = Math.min(hi, m.offsetLeft - 8 - cw); }
-        L = Math.max(lo, Math.min(hi, x - cw / 2));
-        tx = x - L;
-        return tx >= 14 && tx <= cw - 14 && T + ch <= H - 4;
-      }
-      if (!fit(true)) { up = fit(false); if (!up) { fit(true); } }
-      tx = Math.max(14, Math.min(cw - 14, tx));
-      chipEl.style.transform = "translate3d(" + L.toFixed(1) + "px," + T.toFixed(1) + "px,0)";
-      chipEl.style.setProperty("--tx", tx.toFixed(0) + "px");
-      chipEl.classList.toggle("is-up", up);
-      chipEl.classList.toggle("is-off", !spot.on);
-    }
-    function meter(n) {
-      nBuilt = n;
-      blockEls.forEach(function (b, k) { b.classList.toggle("is-on", k < n); });
-      $(".df-mtx", el).textContent = fill((X.meter || {}).text, { n: n, total: L.length });
-    }
-    function setMode(m, by) {
-      mode = m === "bad" ? "bad" : "good";
-      el.setAttribute("data-mode", mode);
-      root.setAttribute("data-dq", mode); /* the hero, the ID card band and the factory share the colour of the data */
-      lyTint(mode);
-      mB.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-m") === mode ? "true" : "false"); });
-      $$(".df-li", top.parentNode).forEach(function (e) { e.innerHTML = icon(mode === "good" ? IC.check : IC.close); });
-      $(".df-lt", top).textContent = X.lines[mode];
-      $(".df-nt", el).textContent = X.modes[mode];
-      $("#df-sx1").textContent = stText(1);
-      $(".df-row--good", el).classList.toggle("is-now", mode === "good");
-      $(".df-row--bad", el).classList.toggle("is-now", mode === "bad");
-      if (mode === "bad") { fixing = false; }
-      signs();
-      caption();
-      if (by === "user") {
-        top.classList.add("is-tried");
-        if (ctl) { ctl.setMode(mode, true); }
-        var c = L[cur];
-        live.textContent = fill(X.announce, { mode: X.modes[mode], line: X.lines[mode], file: c.label, answer: mode === "good" ? c.right : c.wrong });
-      }
-    }
-    function select(i) {
-      sel = i;
-      stB.forEach(function (b, n) { b.setAttribute("aria-pressed", n === i ? "true" : "false"); });
-      pinEls.forEach(function (pe, n) { pe.classList.toggle("is-sel", n === i); });
-      el.setAttribute("data-sel", i >= 0 ? String(i) : "");
-      caption();
-    }
-    function pick(n) {
-      if (sel === n) { select(-1); if (ctl) { ctl.overview(); } return; }
-      select(n);
-      if (ctl) { ctl.focus(n); }
-    }
-    function on(n) { act = n; if (ctl) { ctl.mark(n); } caption(); }
-    function out(n) { if (act === n) { act = -1; if (ctl) { ctl.mark(-1); } caption(); } }
-    /* the still version: the switch, the steps and the results panel still work, with buttons to step through the files */
-    function still() {
-      if (dead) { return; }
-      dead = true;
-      if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
-      el.classList.remove("is-3d", "is-run");
-      el.classList.add("is-still");
-      tip.hidden = true;
-      trk = null;
-      signs();
-      meter(L.length);
-      caption();
-    }
-    mB.forEach(function (b) { b.addEventListener("click", function () { setMode(b.getAttribute("data-m"), "user"); }); });
-    stB.forEach(function (b, n) {
-      b.addEventListener("click", function () { pick(n); });
-      b.addEventListener("mouseenter", function () { on(n); }); b.addEventListener("focus", function () { on(n); });
-      b.addEventListener("mouseleave", function () { out(n); }); b.addEventListener("blur", function () { out(n); });
-    });
-    pinEls.forEach(function (pe, n) {
-      pe.addEventListener("click", function () { pick(n); });
-      pe.addEventListener("mouseenter", function () { on(n); });
-      pe.addEventListener("mouseleave", function () { out(n); });
-    });
-    $(".df-ov", el).addEventListener("click", function () { select(-1); if (ctl) { ctl.overview(); } });
-    pauseB.addEventListener("click", function () {
-      var paused = pauseB.getAttribute("aria-pressed") !== "true";
-      pauseB.setAttribute("aria-pressed", paused ? "true" : "false");
-      el.classList.toggle("is-paused", paused);
-      if (ctl) { if (paused) { ctl.pause(); } else { ctl.play(); } }
-    });
-    $(".df-prev", el).addEventListener("click", function () { show((cur - 1 + L.length) % L.length); });
-    $(".df-next", el).addEventListener("click", function () { show((cur + 1) % L.length); });
-    show(0);
-    setMode("good");
-    meter(0);
-    if (!lanyardOK()) { still(); return; }
+  function flow() {
+    var el = $("#flow"), D = flowData();
+    if (!el || !D.types.length || !D.projects.length) { return; }
+    put("flow", wrap(flowH(D)), "sec");
+    var X = C.flow, map = $(".fl-map", el), svg = $(".fl-wires", el), layer = $(".fl-packets", el), mid = $(".fl-mid", el), core = $(".fl-core", el);
+    var ring = $(".fl-ring", el), flare = $(".fl-flare", el), pips = $$(".fl-pips li", el), checkedEl = $(".fl-checked", el), status = $(".fl-status", el);
+    var src = $$(".fl-src", el), prj = $$(".fl-prj", el), stacked = window.matchMedia("(max-width: 759px)");
+    var motion = !reduce && !!(window.CSS && CSS.supports && CSS.supports("offset-path", 'path("M0 0")')) && !!el.animate;
+    el.classList.toggle("fl-still", !motion);
 
-    function start() {
-      if (started) { return; }
-      started = true;
-      var F = siteFonts();
-      Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js")]).then(function () {
-        return window.SanjidFactory ? 0 : need("js/factory.js");
-      }).then(function () {
-        if (!window.SanjidFactory || !window.SanjidLanyard || !window.SanjidLanyard.THREE) { throw new Error("factory files missing"); }
-        return fontsReady(["400 64px " + F.serif, "500 24px " + F.sans, "500 20px " + F.mono, "600 20px " + F.mono, "700 20px " + F.mono]);
-      }).then(function () {
-        if (dead) { return; }
-        var cs = window.getComputedStyle(root), v = function (n) { return cs.getPropertyValue(n).trim(); }, nProj = 0;
-        cats.forEach(function (f) { nProj += f.items.length; });
-        var S = X.scene || {};
-        ctl = window.SanjidFactory.mount(box, {
-          cards: L,
-          steps: (C.process && C.process.steps || []).length || 5,
-          plate: ((C.hero && C.hero.facts) || []).map(function (f) { return { value: f.value === "projects" ? String(nProj) : String(f.value), label: f.label }; }),
-          text: { stations: X.stations.map(function (s) { return s.name; }), modes: X.modes, badge: S.badge || {}, zone: S.zone, plateTitle: S.plateTitle, noLabel: S.noLabel, labelWord: S.labelWord,
-            sentBack: S.sentBack, notChecked: S.notChecked, types: S.types || [], curve: S.curve, model: S.model, newExample: S.newExample, guess: S.guess, key: S.key,
-            rawFile: S.rawFile, answer: S.answer, art: S.art || {} },
-          colors: { good: v("--ac"), good2: v("--ac2"), bad: v("--l4"), fix: v("--l2"), fa: v("--fa"), mu: v("--mu"), goodInk: "#0a6e47", badInk: "#c42d47" },
-          fonts: F,
-          mode: mode,
-          auto: !top.classList.contains("is-tried")
-        }, {
-          onReady: function () { if (!dead) { el.classList.add("is-3d"); caption(); } },
-          onError: still,
-          onCard: function (i) { show(i); },
-          onMode: function (m) { setMode(m, "auto"); },
-          onStation: function (i) { select(i); },
-          onTrack: track,
-          onBuilt: function (n) { meter(n); },
-          onPins: function (list, spot) {
-            if (!el.classList.contains("is-run")) { el.classList.add("is-run"); }
-            list.forEach(function (q, n) {
-              var pe = pinEls[n];
-              if (!pe) { return; }
-              pe.style.transform = "translate3d(" + q.x.toFixed(1) + "px," + q.y.toFixed(1) + "px,0)";
-              pe.classList.toggle("is-off", !q.on);
-            });
-            if (spot) { place(spot); }
-          },
-          onHover: function (i, x, y) {
-            pinEls.forEach(function (pe, n) { pe.classList.toggle("is-hot", n === i); });
-            if (i < 0) { tip.hidden = true; return; }
-            $("b", tip).textContent = pad2(i + 1) + " · " + X.stations[i].name;
-            $("span", tip).textContent = stText(i);
-            var w = box.clientWidth;
-            tip.style.left = Math.max(130, Math.min(w - 130, x)) + "px";
-            tip.style.top = Math.max(90, y) + "px";
-            tip.hidden = false;
+    /* ---- wires: one curve into the hub for each data type, one out of it for each project ---- */
+    function newWire(cls, id) {
+      var w = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+      w.setAttribute("class", cls);
+      w.style.setProperty("--c", flColour(id));
+      svg.appendChild(w);
+      return w;
+    }
+    var wIn = D.types.map(function (t) { return newWire("fl-wire", t.id); });
+    var wOut = D.projects.map(function (q) { return newWire("fl-wire fl-wire--out", q.type); });
+    var dIn = [], dOut = [];
+    function pt(x, y) { return n1(x) + " " + n1(y); }
+    function measure() {
+      var m = map.getBoundingClientRect(), down = stacked.matches;
+      if (!m.width) { return; }
+      function box(e) {
+        var r = e.getBoundingClientRect(), l = r.left - m.left, t = r.top - m.top;
+        return { l: l, t: t, r: l + r.width, b: t + r.height, x: l + r.width / 2, y: t + r.height / 2 };
+      }
+      var h = box(core);
+      /* each curve leaves and arrives level (upright when stacked), starting 8px inside the card edge; on the hub they sit 9px apart */
+      function paths(nodes, into) {
+        var boxes = nodes.map(box), d = [];
+        boxes.map(function (b, i) { return i; }).sort(function (i, k) {
+          var a = boxes[i], b = boxes[k];
+          return down ? Math.round(a.x - b.x) || a.y - b.y : Math.round(a.y - b.y) || a.x - b.x;
+        }).forEach(function (i, n) {
+          var b = boxes[i], off = (n - (boxes.length - 1) / 2) * 9, from, to, c;
+          if (down) {
+            from = into ? [b.x, b.b - 8] : [h.x + off, h.b - 8];
+            to = into ? [h.x + off, h.t + 8] : [b.x, b.t + 8];
+            c = (from[1] + to[1]) / 2;
+            d[i] = "M" + pt(from[0], from[1]) + "C" + pt(from[0], c) + " " + pt(to[0], c) + " " + pt(to[0], to[1]);
+          } else {
+            from = into ? [b.r - 8, b.y] : [h.r - 8, h.y + off];
+            to = into ? [h.l + 8, h.y + off] : [b.l + 8, b.y];
+            c = (from[0] + to[0]) / 2;
+            d[i] = "M" + pt(from[0], from[1]) + "C" + pt(c, from[1]) + " " + pt(c, to[1]) + " " + pt(to[0], to[1]);
           }
         });
-        if (!ctl) { still(); }
-      }).catch(still);
+        return d;
+      }
+      svg.setAttribute("viewBox", "0 0 " + m.width + " " + m.height);
+      dIn = paths(src, true);
+      dOut = paths(prj, false);
+      dIn.forEach(function (d, i) { wIn[i].setAttribute("d", d); });
+      dOut.forEach(function (d, j) { wOut[j].setAttribute("d", d); });
     }
-    var near = new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting) { near.disconnect(); start(); }
-    }, { rootMargin: "600px 0px" });
-    near.observe(el);
+    var queued = 0;
+    function remeasure() { if (!queued) { queued = requestAnimationFrame(function () { queued = 0; measure(); }); } }
+    if ("ResizeObserver" in window) { new ResizeObserver(remeasure).observe(map); } else { window.addEventListener("resize", remeasure); }
+    if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(remeasure); }
+    measure();
+
+    /* ---- pointing, focus and clicks: one data type at a time lights its routes ---- */
+    var hover = -1, focused = -1, pinned = -1, tapped = -1, active = -1, touch = false;
+    function light() {
+      var a = hover >= 0 ? hover : focused >= 0 ? focused : pinned >= 0 ? pinned : tapped;
+      if (a === active) { return; }
+      active = a;
+      var goes = a >= 0 ? D.types[a].to : [];
+      map.classList.toggle("has-active", a >= 0);
+      src.forEach(function (e, i) { e.classList.toggle("is-on", i === a); });
+      wIn.forEach(function (w, i) { w.classList.toggle("is-on", i === a); });
+      prj.forEach(function (e, j) {
+        var on = goes.indexOf(j) >= 0;
+        e.classList.toggle("is-on", on);
+        wOut[j].classList.toggle("is-on", on);
+        wOut[j].style.setProperty("--c", flColour(on ? D.types[a].id : D.projects[j].type));
+      });
+      status.textContent = flowWords(D, a);
+    }
+    /* without motion a click holds the selection, so the button still does something */
+    function pin(i) {
+      pinned = i;
+      src.forEach(function (e, k) { e.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+      light();
+    }
+    if (!motion) { pin(-1); }
+    src.forEach(function (b, i) {
+      b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { hover = i; light(); } });
+      b.addEventListener("pointerleave", function () { if (hover === i) { hover = -1; light(); } });
+      b.addEventListener("pointerdown", function (e) { touch = e.pointerType === "touch"; });
+      b.addEventListener("focus", function () {
+        var keys = true;
+        try { keys = b.matches(":focus-visible"); } catch (e) {}
+        if (keys) { focused = i; light(); }
+      });
+      b.addEventListener("blur", function () { if (focused === i) { focused = -1; light(); } });
+      b.addEventListener("click", function () {
+        var tap = touch;
+        touch = false;
+        if (!motion) { pin(pinned === i ? -1 : i); return; }
+        if (tap) { tapped = i; light(); } /* a tap lights the routes and sends the batch */
+        burst(i);
+      });
+    });
+    doc.addEventListener("pointerdown", function (e) { if (tapped >= 0 && !(e.target.closest && e.target.closest(".fl-src"))) { tapped = -1; light(); } }, { passive: true });
+    doc.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") { return; }
+      tapped = -1;
+      if (pinned >= 0) { pin(-1); } else { light(); }
+    });
+
+    /* ---- traffic ---- */
+    var MAX = 40, load = 0, flying = [], waiting = [], sent = D.types.map(function () { return 0; }), got = D.projects.map(function () { return 0; });
+    var checked = 0, pip = -1, ready = false, seen = false, running = false, steady = 0, batching = 0;
+    function comet(d, id, delay, done) {
+      var c = doc.createElement("i");
+      c.className = "fl-pk";
+      c.style.setProperty("--c", flColour(id));
+      c.style.offsetPath = 'path("' + d + '")'; /* its own copy of the wire, so a resize never moves an item already on its way */
+      layer.appendChild(c);
+      var a = c.animate([{ offsetDistance: "0%", opacity: 0 }, { opacity: 1, offset: 0.1 }, { offsetDistance: "100%", opacity: 1 }],
+        { duration: 620 + Math.random() * 260, delay: delay, easing: "cubic-bezier(.5,0,.8,.6)", fill: "both" });
+      flying.push(a);
+      if (!running) { a.pause(); }
+      a.onfinish = function () {
+        flying.splice(flying.indexOf(a), 1);
+        layer.removeChild(c);
+        done();
+      };
+    }
+    /* one item from a data type. It leaves only when there is room for it and for the copies it fans into: 40 in flight at most */
+    function send(i) {
+      var t = D.types[i], n = t.to.length;
+      if (!n || !dIn[i] || load + n > MAX) { return false; }
+      load += n;
+      $(".fl-n", src[i]).textContent = fill(X.source.sent, { n: ++sent[i] });
+      comet(dIn[i], t.id, 0, function () { atHub(t); });
+      return true;
+    }
+    function atHub(t) {
+      mid.style.setProperty("--hub", flColour(t.id));
+      ring.animate([{ transform: "scale(.92)", opacity: 0.9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "ease-out" });
+      flare.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-out" });
+      if (pips.length) {
+        pip = (pip + 1) % pips.length;
+        pips.forEach(function (e, k) { e.classList.toggle("is-on", k === pip); });
+      }
+      checkedEl.textContent = fill(X.hub.checked, { n: ++checked });
+      t.to.forEach(function (j, k) { comet(dOut[j], t.id, k * 70, function () { load--; atProject(j, t.id); }); });
+    }
+    function atProject(j, id) {
+      var badge = $(".fl-badge", prj[j]);
+      badge.textContent = fill(X.badge, { n: ++got[j] });
+      badge.hidden = false;
+      prj[j].style.setProperty("--flash", flColour(id));
+      $(".fl-flash", prj[j]).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
+    }
+    /* every 230ms one item, from a data type picked by how many projects it has; while one is pointed at, only from that one */
+    function tick() {
+      if (waiting.length) { return; }
+      if (active >= 0) { send(active); return; }
+      var r = Math.random() * D.types.reduce(function (sum, t) { return sum + t.to.length; }, 0), i;
+      for (i = 0; i < D.types.length; i++) {
+        r -= D.types[i].to.length;
+        if (r < 0) { send(i); return; }
+      }
+    }
+    function drain() {
+      if (waiting.length && send(waiting[0])) { waiting.shift(); }
+      if (!waiting.length) { clearInterval(batching); batching = 0; }
+    }
+    /* a click: ten items, 55ms apart */
+    function burst(i) {
+      if (!D.types[i].to.length || waiting.length > 20) { return; }
+      for (var k = 0; k < 10; k++) { waiting.push(i); }
+      if (running && !batching) { batching = setInterval(drain, 55); drain(); }
+    }
+    /* nothing is sent in a hidden tab or off screen, and nothing piles up meanwhile */
+    function run() {
+      var on = motion && ready && seen && !doc.hidden;
+      if (on === running) { return; }
+      running = on;
+      if (on) {
+        flying.forEach(function (a) { if (a.playState === "paused") { a.play(); } });
+        steady = setInterval(tick, 230);
+        if (waiting.length) { batching = setInterval(drain, 55); }
+      } else {
+        clearInterval(steady);
+        clearInterval(batching);
+        batching = 0;
+        flying.forEach(function (a) { if (a.playState === "running") { a.pause(); } });
+      }
+    }
+    doc.addEventListener("visibilitychange", run);
+
+    /* ---- entrance, once: the words rise, the rest sharpens and settles on a spring, then the traffic starts ---- */
+    var entered = false;
+    if (motion && "IntersectionObserver" in window) {
+      el.classList.add("fl-anim");
+      new IntersectionObserver(function (en) {
+        var e = en[en.length - 1];
+        if (!entered && e.isIntersecting && e.intersectionRatio >= 0.12) {
+          entered = true;
+          el.classList.add("is-in");
+          setTimeout(function () { el.classList.add("is-settled"); measure(); ready = true; run(); }, 1400);
+        }
+      }, { threshold: [0.12] }).observe(el);
+      /* traffic runs only while the diagram itself is on screen; merely touching the edge of the window doesn't count */
+      new IntersectionObserver(function (en) {
+        seen = en[en.length - 1].isIntersecting;
+        el.classList.toggle("is-off", !seen);
+        run();
+      }, { rootMargin: "-1px 0px" }).observe(map);
+    } else if (motion) {
+      ready = seen = true;
+      run();
+    }
+
+    /* the same light as the bento cards: a pool under the pointer and a lit stretch of border on the cards nearby */
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      var cards = src.concat(prj), px = 0, py = 0, raf = 0;
+      var paint = function () {
+        raf = 0;
+        cards.forEach(function (c) {
+          var r = c.getBoundingClientRect(), dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
+          c.style.setProperty("--mx", (px - r.left).toFixed(1) + "px");
+          c.style.setProperty("--my", (py - r.top).toFixed(1) + "px");
+          c.style.setProperty("--o", Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 200).toFixed(3));
+        });
+      };
+      el.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; if (!raf) { raf = requestAnimationFrame(paint); } }, { passive: true });
+      el.addEventListener("pointerleave", function () { cancelAnimationFrame(raf); raf = 0; cards.forEach(function (c) { c.style.setProperty("--o", "0"); }); });
+    }
   }
 
   if (page === "home") {
     put("hero", heroH());
     heroCanvas();
     lanyard();
-    /* the AI data factory sits right under the ID card and the bio; its switch recolours the hero */
-    var dfL = C.factory ? factoryCards() : [];
-    if (dfL.length) {
-      put("factory", factoryH(dfL), "sec");
-      factory(dfL);
-    }
+    /* the data flow sits right under the hero */
+    if (C.flow) { flow(); }
     put("worked", clientsH());
     clients();
 
