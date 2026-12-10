@@ -489,7 +489,7 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .ps-rail{position:absolute;left:15px;top:0;bottom:0;width:2px;background:var(--ln2)}
 .ps-fill{position:absolute;inset:0;background:var(--ac);box-shadow:0 0 10px -1px var(--ac);transform:scaleY(var(--p,0));transform-origin:50% 0}
 @supports (animation-timeline:view()){
-  .ps-track{view-timeline:--ps-track block}
+  .ps-track{view-timeline:--ps-track block;view-timeline-inset:0px} /* the whole screen: not shortened by the page's scroll-padding */
   .ps-fill{animation:psfill linear both;animation-timeline:--ps-track;animation-range:cover 50vh cover calc(100% - 50vh)}
 }
 .ps-still .ps-fill{animation:none}
@@ -516,7 +516,7 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
   .ps-grid{display:block}
   .ps-col{display:contents}
   .ps-stick{top:var(--nav-h);z-index:3;height:auto;padding-block:8px;background:var(--bg)}
-  .ps-stick::after{content:"";position:absolute;left:0;right:0;top:100%;height:40px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
+  .ps-stick::after{content:"";position:absolute;left:0;right:0;top:100%;height:56px;background:linear-gradient(var(--bg) 18%,color-mix(in srgb,var(--bg) 82%,transparent) 52%,transparent);pointer-events:none}
   .ps-rail{display:none}
   .ps-step{grid-template-columns:minmax(0,1fr);align-content:start;row-gap:14px;min-height:58vh;padding-block:22px}
 }

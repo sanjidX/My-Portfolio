@@ -18,7 +18,7 @@
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  function rgb(c) { return "rgb(" + c.map(function (v) { return Math.round(v * 255); }).join(",") + ")"; }
+  function rgb(c, a) { return "rgba(" + c.map(function (v) { return Math.round(v * 255); }).join(",") + "," + (a === undefined ? 1 : a) + ")"; }
   function linear(c) { return c.map(function (v) { return Math.pow(v, 2.2); }); }
   function shuffle(a) { var i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
@@ -421,14 +421,19 @@
   }
 
   function drawFlat(fade) {
-    var w = canvas.width, h = canvas.height, g = ctx.createRadialGradient(w / 2, h * 0.45, 0, w / 2, h * 0.45, Math.max(w, h) * 0.6);
-    g.addColorStop(0, rgb(WALL));
-    g.addColorStop(0.5, rgb(WALL));
-    g.addColorStop(1, rgb(BG));
+    var w = canvas.width, h = canvas.height;
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.fillStyle = g;
+    ctx.fillStyle = rgb(WALL);
     ctx.fillRect(0, 0, w, h);
+    /* the wall melts into the page at all four edges */
+    [[0, 0, w * 0.13, 0], [w, 0, w * 0.87, 0], [0, 0, 0, h * 0.24], [0, h, 0, h * 0.83]].forEach(function (e) {
+      var g = ctx.createLinearGradient(e[0], e[1], e[2], e[3]);
+      g.addColorStop(0, rgb(BG));
+      g.addColorStop(1, rgb(BG, 0));
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
     ctx.globalCompositeOperation = "screen";
     ctx.globalAlpha = 0.93 * fade;
     ctx.drawImage(words, 0, 0);

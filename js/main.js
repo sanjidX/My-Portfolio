@@ -720,6 +720,7 @@
       var old = cur >= 0 ? scenes[cur] : null, now = scenes[i], from = null, was = "";
       cur = i;
       run++; /* ends the story that was running */
+      scenes.forEach(function (s) { if (s !== old && s !== now) { s.ps.stop(); } }); /* and any box still fading from before */
       if (old) {
         if (motion) { from = rectOf(old.ps.box); was = colourOf(old.ps.box); } /* where the old box is now, mid-glide or not */
         old.ps.stop();
