@@ -71,7 +71,7 @@ window.PORTFOLIO = {
   },
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
-  clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Sigma AI", "Innodata", "Babel Audio", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
+  clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
   impact: {
     heading: "Results in numbers",
     eyebrow: "02 · Results",
@@ -93,7 +93,6 @@ window.PORTFOLIO = {
     cta: { label: "See my work", href: "work.html" },
     hub: { title: "Annotation & QA", checked: "{n} items checked this visit" },
     source: { projects: "{n} projects", project: "1 project", sent: "{n} sent", button: "{name}, {projects}. Send a batch" },
-    badge: "+{n} this visit",
     open: "{title}: open case study",
     status: {
       rest: "{types} kinds of data, {projects} projects, one quality check in between.",
@@ -177,6 +176,21 @@ window.PORTFOLIO = {
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
             data: ["video"],
             tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
+          { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026 – Present", type: "Audio annotation",
+            label: "Noise tagging", word: "SOUND",
+            closeups: [{ name: "speech", from: "steps.0" }, { name: "noise", from: "steps.1" }, { name: "transcript lines", from: "steps.2" }],
+            role: "Audio Annotator", engagement: "Part-time · Remote",
+            summary: "Ongoing part-time audio annotation for AI training data: speech tagging, noise tagging and transcription.",
+            brief: "Clean training data starts with knowing exactly what is in each recording. For Babel Audio I annotate audio for AI training data, separating speech from noise and transcribing what is said, using structured labeling conventions.",
+            steps: [
+              "Tag the parts of each recording that contain speech.",
+              "Tag background noise separately from speech.",
+              "Transcribe the speech.",
+              "Apply the project's structured labeling conventions consistently across all audio."
+            ],
+            metrics: [{ v: "Ongoing", l: "since Jul 2026" }],
+            data: ["audio"],
+            tags: ["Speech tagging", "Noise tagging", "Transcription"] },
           { visual: "transcript", id: "transcription", title: "Bengali Speech & Audio Transcription", org: "Sigma AI", period: "Feb 2026 – Jun 2026", type: "Audio annotation",
             label: "Bengali transcription", word: "SPEECH",
             closeups: [{ name: "speaker labels", from: "steps.1" }, { name: "overlapping speech", from: "edges.1" }, { name: "noise tag", from: "edges.2" }],
@@ -229,21 +243,6 @@ window.PORTFOLIO = {
             metrics: [{ v: "100+", l: "recordings" }, { v: "100%", l: "guideline adherence" }],
             data: ["audio"],
             tags: ["Audio QA", "SoT guidelines", "Data Compute", "Reference-based evaluation"] },
-          { visual: "noise", id: "noise-tagging", title: "Speech & Noise Tagging", org: "Babel Audio", period: "Jul 2026 – Present", type: "Audio annotation",
-            label: "Noise tagging", word: "SOUND",
-            closeups: [{ name: "speech", from: "steps.0" }, { name: "noise", from: "steps.1" }, { name: "transcript lines", from: "steps.2" }],
-            role: "Audio Annotator", engagement: "Part-time · Remote",
-            summary: "Ongoing part-time audio annotation for AI training data: speech tagging, noise tagging and transcription.",
-            brief: "Clean training data starts with knowing exactly what is in each recording. For Babel Audio I annotate audio for AI training data, separating speech from noise and transcribing what is said, using structured labeling conventions.",
-            steps: [
-              "Tag the parts of each recording that contain speech.",
-              "Tag background noise separately from speech.",
-              "Transcribe the speech.",
-              "Apply the project's structured labeling conventions consistently across all audio."
-            ],
-            metrics: [{ v: "Ongoing", l: "since Jul 2026" }],
-            data: ["audio"],
-            tags: ["Speech tagging", "Noise tagging", "Transcription"] },
           { visual: "dataset", id: "image-datasets", title: "Image Dataset Preparation", org: "DataKothon Research Lab", period: "May 2024 – Aug 2025", type: "Computer vision data",
             label: "Image datasets", word: "IMAGES",
             closeups: [{ name: "composite tiles", from: "steps.0" }, { name: "masked areas", from: "steps.2" }, { name: "weekly output", from: "steps.1" }],
@@ -324,7 +323,7 @@ window.PORTFOLIO = {
   experience: {
     heading: "Work Experience",
     tagline: "My full-time role and earlier work in data validation, research and operations, newest first.",
-    note: "My annotation contract work with Sigma AI, Innodata and Babel Audio is shown as projects in",
+    note: "My annotation contract work with Babel Audio, Sigma AI and Innodata is shown as projects in",
     noteLink: { label: "See my work", href: "work.html" },
     filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
     items: [

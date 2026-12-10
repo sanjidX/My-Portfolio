@@ -33,4 +33,4 @@ The section "Four kinds of data. One standard of quality." sits right under the 
 - **Check pips on the hub:** one per step in `process.steps`.
 - **Words:** the `flow` block.
 
-The counts ("sent", "this visit") are only what has moved on screen during this visit. The only real figure on a card is the project's first `metrics` entry. With reduced motion nothing moves; pointing at a data type still lights its routes, and a click keeps them lit.
+The counts ("sent" and "items checked") are only what has moved on screen during this visit. The only real figure on a card is the project's first `metrics` entry. With reduced motion nothing moves; pointing at a data type still lights its routes, and a click keeps them lit.

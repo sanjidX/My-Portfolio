@@ -1010,9 +1010,9 @@
       '<p class="fl-checked">' + esc(fill(X.hub.checked, { n: 0 })) + "</p></div>";
     var projects = '<ul class="fl-projects">' + D.projects.map(function (q, j) {
       var x = q.x, m = (x.metrics || [])[0];
-      return '<li><a class="fl-node fl-prj" style="--c:' + flColour(q.type) + '" href="work.html#' + esc(q.f.id) + "/" + esc(x.id) + '" aria-label="' + esc(fill(X.open, { title: x.title })) + '" aria-describedby="fl-p-' + j + " fl-b-" + j + '">' +
+      return '<li><a class="fl-node fl-prj" style="--c:' + flColour(q.type) + '" href="work.html#' + esc(q.f.id) + "/" + esc(x.id) + '" aria-label="' + esc(fill(X.open, { title: x.title })) + '" aria-describedby="fl-p-' + j + '">' +
         logoTile(x.org, "sm") + '<span class="fl-txt"><b>' + esc(x.title) + '</b><span class="fl-fig" id="fl-p-' + j + '">' + (m ? esc(m.v + " " + m.l) : "") + "</span></span>" +
-        '<span class="fl-badge" id="fl-b-' + j + '" hidden></span><i class="fl-flash" aria-hidden="true"></i></a></li>';
+        '<i class="fl-flash" aria-hidden="true"></i></a></li>';
     }).join("") + "</ul>";
     return head + '<div class="fl-panel"><i class="fl-disc fl-disc--a" aria-hidden="true"></i><i class="fl-disc fl-disc--b" aria-hidden="true"></i>' +
       '<div class="fl-map" role="group" aria-label="' + esc(X.describe) + '"><svg class="fl-wires" aria-hidden="true" focusable="false"></svg><div class="fl-packets" aria-hidden="true"></div>' +
@@ -1134,7 +1134,7 @@
     });
 
     /* ---- traffic ---- */
-    var MAX = 40, load = 0, flying = [], waiting = [], sent = D.types.map(function () { return 0; }), got = D.projects.map(function () { return 0; });
+    var MAX = 40, load = 0, flying = [], waiting = [], sent = D.types.map(function () { return 0; });
     var checked = 0, pip = -1, ready = false, seen = false, running = false, steady = 0, batching = 0;
     function comet(d, id, delay, done) {
       var c = doc.createElement("i");
@@ -1173,9 +1173,6 @@
       t.to.forEach(function (j, k) { comet(dOut[j], t.id, k * 70, function () { load--; atProject(j, t.id); }); });
     }
     function atProject(j, id) {
-      var badge = $(".fl-badge", prj[j]);
-      badge.textContent = fill(X.badge, { n: ++got[j] });
-      badge.hidden = false;
       prj[j].style.setProperty("--flash", flColour(id));
       $(".fl-flash", prj[j]).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
     }
