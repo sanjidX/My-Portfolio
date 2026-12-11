@@ -2105,7 +2105,7 @@
       '<p class="wrap st-note k">' + esc(ST.note || "") + "</p></div>";
 
     var st = $("#st"), secs = $$(".st-sc", st), txts = secs.map(function (s) { return $(".st-txt", s); }), links = $$(".st-rail a", st), pjs = $$(".st-pj", st), pips = $$(".st-steps li", st);
-    var fbBots = $$(".st-fb-bot", st), geo = [], navh = 68, vh = 1, raf = 0, g = 0, curI = -1, curP = -1, curN = -1, api = null, fb = false, loaded = false;
+    var noteEl = $(".st-note", st), fbBots = $$(".st-fb-bot", st), geo = [], navh = 68, vh = 1, raf = 0, g = 0, curI = -1, curP = -1, curN = -1, api = null, fb = false, loaded = false;
     function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
     function sm(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
     /* the shared timeline: js/story.js uses the same three functions, so the text and the 3D always agree */
@@ -2131,9 +2131,11 @@
     function fitStmt() {
       if (!stmt) { return; }
       var box = stmt.parentNode.clientWidth;
-      stmt.style.fontSize = "100px";
-      var w = stmt.offsetWidth || 1;
-      stmt.style.fontSize = Math.max(32, Math.min(box / w * 100, vh * 0.34)).toFixed(1) + "px";
+      /* measured small, so the word never spills past the page while it is measured (a phone would zoom the page out) */
+      stmt.style.fontSize = "20px";
+      var w = stmt.offsetWidth || 1, s = Math.max(32, Math.min(box / w * 20, vh * 0.34));
+      stmt.style.fontSize = s.toFixed(1) + "px";
+      if (stmt.offsetWidth > box && box > 0) { stmt.style.fontSize = Math.max(24, s * box / stmt.offsetWidth * 0.99).toFixed(1) + "px"; }
     }
     function update() {
       raf = 0;
@@ -2157,6 +2159,7 @@
       if (j !== curP) { curP = j; pjs.forEach(function (li, n) { li.classList.toggle("is-on", n === j); }); }
       var lit = i < 2 ? 0 : i > 2 ? pips.length : Math.floor(cross(g - 2) * pips.length + 1e-6);
       if (lit !== curN) { curN = lit; pips.forEach(function (li, n) { li.classList.toggle("is-on", n < lit); }); }
+      st.classList.toggle("is-end", noteEl.getBoundingClientRect().top < vh - 8); /* the footer is in view: the rail and the skip pill step aside */
       if (fb) { /* the still robot: dim before the frame, lit after it, waving at the end */
         var pose = g < 2.6 ? 0 : g < 5.05 ? 1 : 2;
         fbBots.forEach(function (b, n) { b.classList.toggle("is-on", n === pose); });
@@ -2183,7 +2186,7 @@
     st.addEventListener("focusout", function (e) { hl(e, false); });
     st.addEventListener("focusin", function (e) {
       var li = e.target.closest && e.target.closest(".st-pj");
-      if (li && +li.getAttribute("data-i") !== curP && geo[3]) { /* a project out of sight: bring its station into view */
+      if (li && (curI !== 3 || +li.getAttribute("data-i") !== curP) && geo[3]) { /* a project out of sight: bring its station into view */
         var q = wkEnt() + (+li.getAttribute("data-i") + 0.55) / N * (1 - wkEnt());
         window.scrollTo({ top: Math.max(0, geo[3].t + q * geo[3].l - vh / 2), behavior: "instant" });
         update();

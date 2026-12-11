@@ -1100,3 +1100,143 @@ main{animation:pagein .6s var(--ease) backwards}
   .btn{padding-inline:20px}
   .flt{font-size:.66rem}
 }
+
+/* 11 · MY STORY (story.html; js/story.js draws the 3D, js/main.js the words and the timeline) ---------------------
+   One fixed stage (a canvas) sits behind six tall sections. Each section pins its text (.st-pin is sticky) while the stage plays the scene.
+   Without 3D (reduced data, no WebGL, an error) the same words sit over .st-fb, a still robot in three poses over CSS gradients. */
+.st{position:relative;--stl:calc(100svh - var(--nav-h))}
+.st-stage{position:fixed;left:0;top:0;z-index:0;display:block;width:100%;height:100%;height:100lvh;pointer-events:none;opacity:0;transition:opacity 1s var(--ease);background:var(--bg)}
+.st.is-live .st-stage{opacity:1}
+.st-stills canvas{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0}
+/* the strands over the stage, under the words; "screen" lets them add light without covering the scene */
+body[data-page=story] .strands{z-index:1;mix-blend-mode:screen}
+body[data-page=story] .foot{position:relative;z-index:2;background:var(--bg)}
+.st-sc{position:relative;z-index:2;height:var(--len)}
+.st-pin{position:sticky;top:var(--nav-h);display:flex;align-items:center;height:calc(100vh - var(--nav-h));height:var(--stl);pointer-events:none}
+.st-txt{position:relative;width:100%;max-width:var(--wrap);margin-inline:auto;padding-inline:var(--gut);will-change:opacity,transform;text-shadow:0 2px 26px rgba(7,8,10,.9)}
+.st-txt a,.st-txt .btn{pointer-events:auto}
+.st-txt.is-off,.st-txt.is-off a{pointer-events:none}
+.st-kick{display:inline-flex;align-items:center;gap:10px;margin:0 0 22px;padding:8px 15px 8px 13px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);text-shadow:none}
+.st-kick::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.st-h1,.st-h2{max-width:11em;letter-spacing:-.028em}
+.st-h1{max-width:9.2em;font-size:clamp(2.9rem,7.6vw,7.4rem);line-height:.93}
+.st-h2{font-size:clamp(2.4rem,5.4vw,5rem);line-height:.98}
+.st-work .st-h2{max-width:9em}
+.st-lead{max-width:27em;margin-top:24px;color:var(--mu);font-size:clamp(1rem,1.45vw,1.2rem);line-height:1.55}
+.st-scroll{display:inline-flex;align-items:center;gap:14px;margin-top:38px;text-shadow:none}
+.st-scroll i{display:block;width:1px;height:46px;background:linear-gradient(var(--ac),transparent);transform-origin:top;animation:st-cue 2.4s var(--ease) infinite}
+@keyframes st-cue{0%{transform:scaleY(0)}55%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+/* the box strands.js reads to know where the fan goes in the first scene: the robot's side of the screen */
+.st-anchor{position:absolute;right:clamp(16px,6vw,110px);top:calc(var(--nav-h) + 6svh);width:min(44vw,600px);height:min(72svh,600px);pointer-events:none}
+/* "Unlabeled": js/main.js sizes the word to the width the screen allows */
+.st-stmt{font:700 clamp(2rem,12vw,9rem)/.88 var(--sans);letter-spacing:-.05em;text-transform:uppercase;white-space:nowrap}
+.st-stmt span{display:inline-block;background:linear-gradient(180deg,var(--tx),color-mix(in srgb,var(--tx) 58%,transparent));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.st-unknown .st-lead{margin-top:22px}
+/* the five steps light up one by one as the robot goes through the frame */
+.st-steps{display:grid;gap:9px;max-width:25rem;margin-top:28px;padding:0;list-style:none}
+.st-steps li{display:flex;align-items:center;gap:12px;color:var(--fa);font-size:.98rem;opacity:.62;transition:color .4s,opacity .4s}
+.st-steps li .k{min-width:1.6em;color:inherit}
+.st-steps li.is-on{color:var(--tx);opacity:1}
+.st-pip{display:grid;place-items:center;flex:none;width:26px;height:26px;border:1px solid var(--ln2);border-radius:50%;color:transparent;background:color-mix(in srgb,var(--bg) 70%,transparent);transition:background .4s,border-color .4s,color .4s,box-shadow .4s}
+.st-pip svg{width:14px;height:14px;stroke-width:2.6}
+.st-steps li.is-on .st-pip{border-color:var(--ac);background:var(--ac);color:var(--ac-ink);box-shadow:0 0 16px var(--glow)}
+/* projects: all in one grid cell, one shown at a time; the others stay in the tab order, and focusing one scrolls its station into view */
+.st-pjs{display:grid;max-width:31rem;margin-top:26px;padding:0;list-style:none}
+.st-pj{grid-area:1/1;align-self:start;opacity:0;transform:translateY(16px);transition:opacity .5s var(--ease),transform .6s var(--ease);pointer-events:none}
+.st-pj.is-on{opacity:1;transform:none;pointer-events:auto}
+.st-pj:not(.is-on) a{pointer-events:none}
+.st-pj-top{display:flex;align-items:center;gap:16px}
+.st-pj-n{display:inline-flex;align-items:center;gap:10px;text-shadow:none}
+.st-pj-n::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.st-pj-n b{color:var(--tx);font-weight:500}
+.st-pj h3{margin-top:18px;font:400 clamp(1.9rem,3.4vw,2.9rem)/1.02 var(--serif);letter-spacing:-.02em}
+.st-pj-p{margin-top:12px}
+.st-pj-m{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin-top:18px;color:var(--mu)}
+.st-pj-m b{color:var(--c);font:400 clamp(2rem,3.4vw,2.8rem)/1 var(--serif)}
+.st-pj .btn{margin-top:26px}
+.st-pj .btn:focus-visible{outline:2px solid var(--c);outline-offset:3px}
+/* archive links: each lights its cards in 3D */
+.st-arch{display:flex;flex-wrap:wrap;gap:10px;max-width:36rem;margin-top:26px;padding:0;list-style:none}
+.st-arch a{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--tx);font:500 .9rem/1 var(--sans);text-shadow:none;transition:border-color .25s,transform .3s var(--ease)}
+.st-arch a:hover,.st-arch a:focus-visible{border-color:var(--c,var(--ac));transform:translateY(-2px)}
+.st-ad{width:8px;height:8px;border-radius:50%;background:var(--c,var(--ac));box-shadow:0 0 10px var(--c,var(--ac))}
+.st-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.st-note{position:relative;z-index:2;max-width:none;margin:0;padding-block:20px 22px;background:var(--bg);text-align:center}
+/* chapter rail (right), skip pill (top right) */
+.st-rail{position:fixed;right:clamp(10px,2vw,28px);top:50%;z-index:6;transform:translateY(-50%)}
+.st-rail ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.st-rail a{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:12px;min-height:28px;color:var(--fa)}
+.st-dot{flex:none;width:9px;height:9px;border:1.5px solid var(--fa);border-radius:50%;transition:background .3s,border-color .3s,box-shadow .3s,transform .3s var(--ease)}
+.st-rl{white-space:nowrap;opacity:0;transform:translateX(6px);transition:opacity .3s,transform .4s var(--ease)}
+.st-rl b{color:var(--tx);font-weight:500}
+.st-rail a:hover .st-rl,.st-rail a:focus-visible .st-rl,.st-rail a[aria-current] .st-rl{opacity:1;transform:none}
+.st-rail a:hover .st-dot,.st-rail a:focus-visible .st-dot{border-color:var(--tx)}
+.st-rail a[aria-current] .st-dot{border-color:var(--ac);background:var(--ac);box-shadow:0 0 12px var(--ac);transform:scale(1.2)}
+.st-rail a:focus-visible{outline:2px solid var(--ac);outline-offset:4px;border-radius:999px}
+.st-skip{position:fixed;right:clamp(14px,2.4vw,32px);top:calc(var(--nav-h) + 14px);z-index:6;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--bg) 62%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--mu);font:500 .86rem/1 var(--sans);transition:color .25s,border-color .25s,opacity .4s}
+.st-skip:hover,.st-skip:focus-visible{color:var(--tx);border-color:color-mix(in srgb,var(--ac) 60%,transparent)}
+.st:has(.st-rail li:last-child a[aria-current]) .st-skip,.st.is-end .st-skip,.st.is-end .st-rail{opacity:0;pointer-events:none;visibility:hidden}
+/* loading */
+.st-load{position:fixed;left:50%;bottom:clamp(22px,6svh,56px);z-index:7;display:grid;justify-items:center;gap:12px;transform:translateX(-50%);pointer-events:none;transition:opacity .7s var(--ease)}
+.st-load.is-done{opacity:0}
+.st-load-l{position:relative;display:block;width:150px;height:2px;overflow:hidden;background:var(--ln2)}
+.st-load-l::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:var(--ac);box-shadow:0 0 12px var(--ac);animation:st-load 1.3s var(--ease) infinite}
+@keyframes st-load{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+/* no 3D: a still robot in three poses over soft light */
+.st-fb{position:fixed;left:0;top:0;z-index:0;display:none;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.st.is-fb .st-fb{display:block}
+.st-fb-haze{position:absolute;inset:0;background:radial-gradient(48% 46% at 70% 62%,color-mix(in srgb,var(--ac) 11%,transparent),transparent 72%),radial-gradient(40% 36% at 24% 22%,var(--glow2),transparent 70%),linear-gradient(180deg,var(--bg),var(--bg2))}
+.st-fb-portal{position:absolute;right:clamp(24px,10vw,180px);top:calc(var(--nav-h) + 11svh);width:min(32vw,400px);aspect-ratio:4/5;opacity:var(--fbp,0);filter:drop-shadow(0 0 10px var(--glow));background:
+ linear-gradient(var(--ac),var(--ac)) 0 0/36px 3px no-repeat,linear-gradient(var(--ac),var(--ac)) 0 0/3px 36px no-repeat,
+ linear-gradient(var(--ac),var(--ac)) 100% 0/36px 3px no-repeat,linear-gradient(var(--ac),var(--ac)) 100% 0/3px 36px no-repeat,
+ linear-gradient(var(--ac),var(--ac)) 0 100%/36px 3px no-repeat,linear-gradient(var(--ac),var(--ac)) 0 100%/3px 36px no-repeat,
+ linear-gradient(var(--ac),var(--ac)) 100% 100%/36px 3px no-repeat,linear-gradient(var(--ac),var(--ac)) 100% 100%/3px 36px no-repeat,
+ linear-gradient(180deg,transparent,color-mix(in srgb,var(--ac) 9%,transparent))}
+.st-fb-bot{position:absolute;right:clamp(30px,13vw,230px);bottom:clamp(30px,11svh,120px);width:min(30vw,330px);opacity:0;transform:translateY(10px);transition:opacity .7s var(--ease),transform .8s var(--ease)}
+.st-fb-bot.is-on{opacity:1;transform:none}
+.st-fb-bot svg{display:block;width:100%;height:auto;overflow:visible}
+@media(max-width:999px){.st-rail{right:10px}}
+@media(max-width:759px){
+  .st-pin{align-items:flex-start;padding-top:clamp(14px,3.2svh,34px)}
+  .st-txt::before{content:"";position:absolute;left:0;right:0;top:-40px;bottom:-44px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 90%,transparent) 66%,transparent)}
+  .st-kick{margin-bottom:14px}
+  .st-h1{font-size:clamp(2.45rem,12.4vw,3.7rem)}
+  .st-h2{font-size:clamp(2rem,9.4vw,3rem)}
+  .st-lead{margin-top:14px;font-size:.98rem}
+  .st-scroll{margin-top:18px}
+  .st-scroll i{height:30px}
+  .st-anchor{left:12%;right:12%;top:calc(var(--nav-h) + 50svh);width:auto;height:38svh}
+  .st-steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  .st-steps li{gap:8px;padding:4px 12px 4px 5px;border:1px solid var(--ln);border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);font-size:.8rem}
+  .st-steps li .k{display:none}
+  .st-pip{width:20px;height:20px}
+  .st-pip svg{width:11px;height:11px}
+  .st-pj h3{margin-top:12px;font-size:clamp(1.6rem,7.4vw,2.1rem)}
+  .st-pj-p{margin-top:8px}
+  .st-pj-m{margin-top:10px}
+  .st-pj .btn{margin-top:14px}
+  .st-arch{flex-wrap:nowrap;gap:8px;max-width:none;margin:16px calc(-1 * var(--gut)) 0;padding:0 var(--gut) 6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .st-arch::-webkit-scrollbar{display:none}
+  .st-arch li{flex:none}
+  .st-arch a{padding:0 14px;font-size:.84rem}
+  .st-btns{margin-top:18px}
+  .st-btns .btn{flex:1 1 auto}
+  .st-skip{top:auto;right:14px;bottom:clamp(14px,3svh,28px);padding:0 13px;font-size:.78rem}
+  /* the rail collapses to one label ("01 / 06 · Origin"); the other links stay for the keyboard */
+  .st-rail{top:auto;bottom:clamp(14px,3svh,28px);left:14px;right:auto;transform:none}
+  .st-rail ol{display:block}
+  .st-rail li:not(:has(>a[aria-current])){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .st-rail:focus-within li:not(:has(>a[aria-current])){position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .st-rail:focus-within ol{display:grid;padding:8px 14px;border:1px solid var(--ln2);border-radius:var(--r);background:color-mix(in srgb,var(--bg) 88%,transparent)}
+  .st-rail a{flex-direction:row;min-height:44px;padding:0 13px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .st-rail:focus-within a{border-color:transparent;background:none}
+  .st-rl{opacity:1;transform:none;font-size:.64rem;letter-spacing:.06em}
+  .st-load{bottom:calc(clamp(14px,3svh,28px) + 64px)}
+  .st-fb-portal{right:auto;left:50%;top:calc(var(--nav-h) + 46svh);width:min(54vw,240px);transform:translateX(-50%)}
+  .st-fb-bot{right:auto;left:50%;bottom:clamp(60px,9svh,110px);width:min(60vw,250px);margin-left:calc(min(60vw,250px) / -2)}
+}
+@media(prefers-reduced-motion:reduce){
+  .st-stage,.st-pj,.st-fb-bot,.st-steps li,.st-pip,.st-dot,.st-rl{transition:none}
+  .st-scroll i,.st-load-l::after{animation:none}
+  .st-pj{transform:none}
+}
