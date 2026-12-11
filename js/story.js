@@ -719,7 +719,7 @@
       ref.getWorldDirection(fwd);
       var gz = ZW - 1 - 3.5 * sm(seg(g0, 4.2, 5.3)), shift = phone ? 0 : 0.18;
       var cells = phone ? [[-0.56, 0.12], [0.56, 0.12], [-0.56, -0.26], [0.56, -0.26], [-0.56, -0.62], [0.56, -0.62], [0.0, 0.14]] :
-        [[0.5, 0.2], [0.78, 0.72], [0.78, 0.2], [0.5, 0.72], [0.22, 0.72], [0.22, 0.2], [0.5, -0.34], [0.78, -0.34], [0.5, -0.86], [0.78, -0.86]];
+        [[0.25, 0.22], [0.55, 0.22], [0.85, 0.22], [0.25, 0.66], [0.55, 0.66], [0.85, 0.66], [0.55, -0.36], [0.85, -0.36], [0.55, -0.78], [0.85, -0.78]];
       function hal(n, b) { var f = 1, r = 0; while (n > 0) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r; }
       function size(it, ndcW, dpt) { visH = 2 * dpt * Math.tan(ref.fov * Math.PI / 360); visW = visH * asp; w = ndcW * visW; h = w / it.asp; return { w: w, sx: 2 * w / visW, sy: 2 * h / visH }; }
       function toWorld(u, v, dpt, wd) {
@@ -729,7 +729,7 @@
       }
       var near = items.filter(function (it) { return it.near && it.cell < cells.length; }), far = items.filter(function (it) { return !(it.near && it.cell < cells.length); }), ci = 0;
       near.forEach(function (it, n) {
-        var c = cells[Math.min(cells.length - 1, it.big ? [0, 1, 2][it.i % 3] : n + (n >= 0 ? 0 : 0))], dp = 7.5 + (n % 4) * 0.7, z = size(it, it.big ? (phone ? 0.3 : 0.2) : (phone ? 0.25 : 0.145), dp);
+        var c = cells[Math.min(cells.length - 1, it.big ? [0, 1, 2][it.i % 3] : n + (n >= 0 ? 0 : 0))], dp = 7.5 + (n % 4) * 0.7, z = size(it, it.big ? (phone ? 0.3 : 0.14) : (phone ? 0.25 : 0.11), dp);
         c = cells[it.cell % cells.length];
         var jit = (cardRnd() - 0.5) * 0.05, r = toWorld(c[0] + jit, c[1] + (cardRnd() - 0.5) * 0.05, dp, z.w);
         placed.push({ u: c[0], v: c[1], sx: z.sx, sy: z.sy }); out[items.indexOf(it)] = r;
@@ -739,7 +739,8 @@
         best = null; bo = 1e9;
         for (tries = 0; tries < 80; tries++) {
           hn++; u = (phone ? -0.95 : 0.08) + hal(hn, 2) * (phone ? 1.9 : 0.86); v = -0.9 + hal(hn, 3) * 1.85;
-          if (u - z.sx / 2 < (phone ? -1.02 : 0.06) || u + z.sx / 2 > (phone ? 1.03 : 0.97) || v + z.sy / 2 > (phone ? 0.2 : 0.99) || v - z.sy / 2 < -1.0) { continue; }
+          if (u - z.sx / 2 < (phone ? -1.02 : 0.12) || u + z.sx / 2 > (phone ? 1.03 : 0.97) || v + z.sy / 2 > (phone ? 0.2 : 0.84) || v - z.sy / 2 < -1.0) { continue; }
+          if (!phone && u + z.sx / 2 > 0.72 && v + z.sy / 2 > -0.2 && v - z.sy / 2 < 0.06) { continue; } /* where the chapter rail names the scene */
           if (u - z.sx / 2 < 0.4 && v - z.sy / 2 < (phone ? -0.1 : 0.0) && u + z.sx / 2 > (phone ? -0.42 : -0.04)) { continue; }
           o = 0;
           for (j = 0; j < placed.length; j++) {
@@ -749,7 +750,7 @@
           if (o < bo) { bo = o; best = { u: u, v: v }; }
           if (o === 0) { break; }
         }
-        if (!best) { best = { u: 0.7, v: 0.0 }; }
+        if (!best || (bo > 0 && !it.first)) { out[items.indexOf(it)] = null; return; } /* no free place: this one is left out (every project keeps its first close-up) */
         placed.push({ u: best.u, v: best.v, sx: z.sx, sy: z.sy, far: true });
         out[items.indexOf(it)] = toWorld(best.u, best.v, dp, z.w);
       });
@@ -761,15 +762,17 @@
         var info = (ctx.info && ctx.info[i]) || { shots: [] };
         info.shots.forEach(function (s) {
           var asp = s.crop[2] / s.crop[3], Hi = Math.round(480 / asp);
-          items.push({ kind: "cards", i: i, e: e, s: s, Hi: Hi, asp: 480 / (Hi + 58), near: items.filter(function (z) { return z.kind === "cards" && z.i === i; }).length === 0 });
+          var first = items.filter(function (z) { return z.kind === "cards" && z.i === i; }).length === 0;
+          items.push({ kind: "cards", i: i, e: e, s: s, Hi: Hi, asp: 480 / (Hi + 58), near: first, first: first });
         });
       });
-      (ctx.certs || []).forEach(function (title, i) { items.push({ kind: "certs", i: i, title: title, asp: 480 / 270, near: i === 0 }); });
+      (ctx.certs || []).forEach(function (title, i) { items.push({ kind: "certs", i: i, title: title, asp: 480 / 270, near: i === 0, first: i === 0 }); });
       big.forEach(function (f, i) { items.push({ kind: "figure", i: i, f: f, big: true, near: true, asp: 640 / 420 }); });
       var cn = 3; /* cells 0 to 2 are for the figures; the other prominent cards take the next ones in turn */
       items.forEach(function (it) { if (it.near) { it.cell = it.big ? it.i : cn++; } });
       var lay = layoutCards(items);
       items.forEach(function (it, n) {
+        if (!lay[n]) { return; }
         var pos = lay[n].pos, sz = lay[n].w, yaw = -pos.x * 0.03 + (cardRnd() - 0.5) * 0.26, ph = cardRnd() * 6, Wc = 480, o, c, x;
         if (it.kind === "cards") {
           var Hc = it.Hi + 58, Hi = it.Hi, s = it.s, e = it.e, i = it.i;

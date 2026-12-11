@@ -205,6 +205,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .strands.is-on{opacity:1}
 .hx--strands .hx-main::before{content:"";position:absolute;inset:-64px -56px -80px -200px;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 85%,transparent) 66%,transparent);opacity:0;transition:opacity .8s var(--ease)}
 .hx--strands.has-strands .hx-main::before{opacity:1}
+/* on narrow screens the fan reaches over the intro lines of the other pages: a halo in the page colour keeps them clear */
+@media(max-width:999px){.strands.is-on~* .phead .plead{text-shadow:0 0 12px var(--bg),0 0 5px var(--bg),0 0 2px var(--bg)}}
 @media(max-width:999px){.hx--strands .hx-main::before{inset:-14px calc(-1 * var(--gut)) -30px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 34px),transparent)}}
 .hx-shell{position:relative;display:grid;grid-template-columns:minmax(0,1fr);max-width:1320px;margin-inline:auto;padding-inline:var(--gut)}
 .hx-stage{position:relative;display:grid;gap:44px}
