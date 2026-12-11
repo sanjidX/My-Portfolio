@@ -40,6 +40,7 @@ window.PORTFOLIO = {
   },
   nav: [
     { label: "See my work", href: "work.html", dynamic: "projects" },
+    { label: "My story", href: "story.html" },
     { label: "Education", href: "education.html" },
     { label: "Work Experience", href: "experience.html" },
     { label: "Skills", href: "skills.html" },
@@ -55,19 +56,30 @@ window.PORTFOLIO = {
     { label: "Contact me", href: "#contact", accent: true }
   ],
   /* Home hero: the text is in profile above; the ID card is profile.lanyard. hello is the label over the framed portrait (when it stands in for the card),
-     nameTag the tag on the frame that appears when the mouse is over the name.
-     strands are the glowing data streams behind the hero (js/strands.js): enabled: false turns them off; strands is how many and
-     points how smooth, on desktop (1000 px wide and up) and on phone (below that).
-     facts are not shown on the site at the moment. */
+     nameTag the tag on the frame that appears when the mouse is over the name. The data strands behind it are set in strands below.
+     facts are not shown on the home page at the moment; the story page shows them as its three big figures ("projects" is replaced
+     by the number of projects in work). */
   hero: {
     hello: "Hi, I'm Sanjid",
     nameTag: "Name",
-    strands: { enabled: true, desktop: { strands: 46, points: 60 }, phone: { strands: 26, points: 40 } },
     facts: [
       { value: "projects", label: "annotation projects" },
       { value: "4", label: "data types: video, audio, text, images" },
       { value: "2", label: "main languages: Bengali and English" }
     ]
+  },
+  /* The data strands (js/strands.js): glowing data streams behind the top of every page, clear at the top and softer and fainter
+     further down. enabled: false turns them off everywhere; remove a page's name from pages to turn them off there (home, work,
+     education, experience, skills, certs, story). desktop (1000 px wide and up) and phone: how many strands and how smooth (points).
+     fade: floor is the faintest they get (they never vanish); home and pages are how many screen heights it takes to get there;
+     workStart is where they start on the work page, so its project wall stays the focus. On the story page they fade out by the end
+     of the first scene. */
+  strands: {
+    enabled: true,
+    pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
+    desktop: { strands: 46, points: 60 },
+    phone: { strands: 26, points: 40 },
+    fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 }
   },
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
@@ -422,6 +434,28 @@ window.PORTFOLIO = {
     note: "Dhaka, Bangladesh · GMT+6",
     linkedin: "https://www.linkedin.com/in/sanjidjamanhimel",
     github: "" /* PLACEHOLDER: add your GitHub profile URL here, e.g. "https://github.com/yourname". Hidden while empty. */
+  },
+  /* The "My story" page (story.html, js/story.js): a scroll-driven 3D story of a plush robot that knows nothing until it learns from
+     labeled data. It has no project list of its own: the stations are every project in work that has a "data" field, the archive
+     cards are their close-ups and the certifications in certs, the big figures are hero.facts, the labels around the glowing frame
+     are process.steps and the tags on the data are play.labels. The contact scene uses contact. Only the words are here.
+     chapters names the six scenes on the chapter rail, in order. */
+  story: {
+    nav: "My story",
+    title: "My story | Md. Sanjid Jaman Himel",
+    description: "A short 3D story of how labeled data teaches AI, and where my annotation and QA work fits in.",
+    skip: "Skip the story",
+    loading: "Loading the story",
+    scroll: "Scroll",
+    chapters: ["Origin", "Unlabeled", "Where I come in", "Projects", "Archive", "Let's talk"],
+    hero: { kicker: "My story", heading: "Every AI starts out knowing nothing.", text: "It learns from data that people label. Scroll to see where I come in." },
+    unknown: { statement: "Unlabeled", text: "Video, audio, text and images arrive raw. To an AI, it is all noise." },
+    portal: { kicker: "Annotation & QA", heading: "This is where I come in.", text: "I label each item to the guidelines and check it before it moves on." },
+    work: { kicker: "Projects", heading: "The work, project by project.", open: "Open case study" },
+    archive: { kicker: "Archive", heading: "A look back at the work.", text: "Close-ups from my projects and the certifications behind them.", certs: "Certifications" },
+    contact: { email: "Email me", work: "See my work", linkedin: "LinkedIn" },
+    describe: "Illustration: a soft robot that knows nothing sits in a dark room of unlabeled data, walks through a glowing labeling frame, lights up, passes my projects and waves at the end.",
+    note: "Illustrative 3D story. No client data is shown."
   },
   footer: { year: 2027 }
 };

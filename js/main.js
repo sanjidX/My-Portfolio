@@ -290,9 +290,10 @@
     var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
     var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
-    /* with the data strands turned off (hero.strands in content.js) their canvas gives way to the grid cells that light up under the cursor */
-    var strands = !!(HX.strands && HX.strands.enabled);
-    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="' + (strands ? "hx-strands" : "hx-cells") + '" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+    /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
+       the hero has grid cells that light up under the cursor instead */
+    var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
+    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx">' + (strands ? "" : '<canvas class="hx-cells" aria-hidden="true"></canvas>') + '<div class="hx-shell"><div class="hx-stage">' + main + fig +
       '<div class="hx-ov" aria-hidden="true"></div></div></div></div>';
   }
   function heroCanvas() {
@@ -855,7 +856,8 @@
 
   /* Hero: the 3D ID card on a lanyard. js/lanyard.js and the card photo start loading straight away and the card drops in when the
      hero is on screen. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
-  function lanyardOK() {
+  /* still: the story page also runs with reduced motion (it then shows one still frame per scene) */
+  function lanyardOK(still) {
     function glOK() {
       try {
         var c = doc.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl"), lose = gl && gl.getExtension("WEBGL_lose_context");
@@ -864,7 +866,7 @@
       } catch (e) { return false; }
     }
     var cn = navigator.connection;
-    return !(reduce || (cn && cn.saveData) || !("IntersectionObserver" in window) || !("ResizeObserver" in window) || !window.Promise || !glOK());
+    return !((reduce && !still) || (cn && cn.saveData) || !("IntersectionObserver" in window) || !("ResizeObserver" in window) || !window.Promise || !glOK());
   }
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
@@ -2040,6 +2042,197 @@
         (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">View credential' + NE + "</a>" : "") + "</article>";
     }).join("") + '</div><div class="cta-row"><a class="btn" href="' + esc(C.contact.linkedin) + '" target="_blank" rel="noopener noreferrer">See all on LinkedIn' + NE + "</a></div></div>");
   }
+
+  /* ---------- story page (story.html) ----------
+     A scroll-driven 3D story (js/story.js, on the three.js inside js/lanyard.js): a plush robot that knows nothing sits in a dark room
+     of unlabeled data, walks through a glowing labeling frame, lights up, passes the projects and an archive, and waves at the end.
+     This part builds everything that is text (one section per scene, all of it readable with no 3D at all), the chapter rail and
+     the still fallback, and works out the timeline from the sections' positions: g runs from 0 to 6, one unit per scene, measured
+     at the middle of the screen. js/story.js draws g; scrolling back gives back every earlier state. Words: story in content.js.
+     The stations, archive cards and figures follow work, certs, hero.facts, process and play by themselves. */
+  var STIDS = ["hero-scene", "unknown-scene", "portal-scene", "work-scene", "archive-scene", "contact-scene"];
+  function robotSvg(mode) { /* the still robot: dim, mint-lit or waving */
+    var eye = mode === "dim" ? "var(--tx)" : "var(--ac)", eo = mode === "dim" ? 0.55 : 1, wave = mode === "wave";
+    return '<svg viewBox="0 0 240 300" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><radialGradient id="stfb-' + mode + '"><stop offset="0" stop-color="' + eye + '" stop-opacity=".55"/><stop offset="1" stop-color="' + eye + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse cx="120" cy="286" rx="74" ry="9" fill="#000" opacity=".55"/>' +
+      '<path d="M60 222q0-62 60-62t60 62q0 52-60 52t-60-52z" fill="#23272e" stroke="rgba(255,255,255,.08)"/>' +
+      '<rect x="98" y="206" width="44" height="30" rx="8" fill="#0a0c0f" stroke="rgba(255,255,255,.12)"/>' + (mode === "dim" ? "" : '<path d="M110 221l6 6 12-12" fill="none" stroke="var(--ac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>') +
+      '<rect x="78" y="262" width="30" height="20" rx="10" fill="var(--tx)" opacity=".86"/><rect x="132" y="262" width="30" height="20" rx="10" fill="var(--tx)" opacity=".86"/>' +
+      (wave ? '<path d="M176 206q30-14 34-56" stroke="#23272e" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="211" cy="144" r="12" fill="var(--tx)" opacity=".9"/>' :
+        '<path d="M176 208q16 16 14 40" stroke="#23272e" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="189" cy="252" r="12" fill="var(--tx)" opacity=".9"/>') +
+      '<path d="M64 208q-16 16-14 40" stroke="#23272e" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="51" cy="252" r="12" fill="var(--tx)" opacity=".9"/>' +
+      '<path d="M120 52V28" stroke="#3a3f47" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="24" r="16" fill="url(#stfb-' + mode + ')"/><circle cx="120" cy="24" r="6" fill="' + eye + '" opacity="' + eo + '"/>' +
+      '<rect x="44" y="50" width="152" height="120" rx="50" fill="#262a31" stroke="rgba(255,255,255,.08)"/>' +
+      '<rect x="62" y="66" width="116" height="86" rx="34" fill="var(--tx)" opacity=".9"/><rect x="68" y="72" width="104" height="74" rx="29" fill="#07080a"/>' +
+      '<ellipse cx="120" cy="108" rx="66" ry="40" fill="url(#stfb-' + mode + ')" opacity=".55"/>' +
+      '<rect x="88" y="96" width="18" height="24" rx="8" fill="' + eye + '" opacity="' + eo + '"/><rect x="134" y="96" width="18" height="24" rx="8" fill="' + eye + '" opacity="' + eo + '"/></svg>';
+  }
+  function storyPage() {
+    var ST = C.story, host = $("#story"), K = C.contact || {}, steps = (C.process && C.process.steps) || [];
+    if (!host) { return; }
+    var all = [];
+    cats.forEach(function (f) { (f.items || []).forEach(function (x) { all.push({ f: f, x: x, type: (x.data || [])[0] || "" }); }); });
+    var N = all.length, ch = ST.chapters || [], H0 = ST.hero || {}, U = ST.unknown || {}, Pt = ST.portal || {}, Wk = ST.work || {}, Ar = ST.archive || {}, Ct = ST.contact || {};
+    var lens = [140, 160, 220, 60 * Math.max(N, 1) + 40, 170, 110];
+    function sec(i, cls, inner, extra) {
+      return '<section class="st-sc ' + cls + '" id="' + STIDS[i] + '" style="--len:' + lens[i] + 'vh" aria-labelledby="st-t' + i + '"><div class="st-pin"><div class="st-txt">' + inner + "</div></div>" + (extra || "") + "</section>";
+    }
+    var rail = '<nav class="st-rail" aria-label="Chapters"><ol>' + STIDS.map(function (id, i) {
+      return '<li><a href="#' + id + '"' + (i ? "" : ' aria-current="true"') + '><span class="st-dot" aria-hidden="true"></span><span class="st-rl k"><b>' + pad2(i + 1) + '</b><span class="st-of"> / ' + pad2(STIDS.length) + " ·</span> " + esc(ch[i] || "") + "</span></a></li>";
+    }).join("") + "</ol></nav>";
+    var btns = [];
+    if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">' + esc(Ct.email || "Email me") + ARROW + "</a>"); }
+    btns.push('<a class="btn" href="work.html">' + esc(Ct.work || "See my work") + "</a>");
+    if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">' + esc(Ct.linkedin || "LinkedIn") + NE + "</a>"); }
+    host.innerHTML = '<div class="st" id="st"><p class="sr">' + esc(ST.describe || "") + '</p>' +
+      '<div class="st-load" role="status"><span class="logo-m" aria-hidden="true">' + esc(p.short.charAt(0)) + BB + '</span><span class="k">' + esc(ST.loading || "") + '</span><i class="st-load-l" aria-hidden="true"></i></div>' +
+      '<div class="st-fb" aria-hidden="true"><i class="st-fb-haze"></i><i class="st-fb-portal"></i>' + ["dim", "lit", "wave"].map(function (m) { return '<div class="st-fb-bot" data-pose="' + m + '">' + robotSvg(m) + "</div>"; }).join("") + "</div>" +
+      '<a class="st-skip" href="#' + STIDS[5] + '">' + esc(ST.skip || "") + ' <span aria-hidden="true">↓</span></a>' + rail +
+      sec(0, "st-hero", '<p class="k st-kick">' + esc(H0.kicker || "") + '</p><h1 class="st-h1" id="st-t0">' + accent(H0.heading || "") + '</h1><p class="st-lead">' + esc(H0.text || "") + '</p><span class="st-scroll k" aria-hidden="true">' + esc(ST.scroll || "") + "<i></i></span>", '<div class="st-anchor" aria-hidden="true"></div>') +
+      sec(1, "st-unknown", '<h2 class="st-stmt" id="st-t1"><span>' + esc(U.statement || "") + '</span></h2><p class="st-lead">' + esc(U.text || "") + "</p>") +
+      sec(2, "st-portal", '<p class="k st-kick">' + esc(Pt.kicker || "") + '</p><h2 class="st-h2" id="st-t2">' + accent(Pt.heading || "") + '</h2><p class="st-lead">' + esc(Pt.text || "") + '</p><ol class="st-steps">' +
+        steps.map(function (s, n) { return '<li><span class="st-pip" aria-hidden="true">' + icon(IC.check) + '</span><span class="k">' + pad2(n + 1) + "</span>" + esc(s.title) + "</li>"; }).join("") + "</ol>") +
+      sec(3, "st-work", '<p class="k st-kick">' + esc(Wk.kicker || "") + '</p><h2 class="st-h2" id="st-t3">' + accent(Wk.heading || "") + '</h2><ol class="st-pjs">' + all.map(function (e, j) {
+        var x = e.x, m = (x.metrics || [])[0];
+        return '<li class="st-pj' + (j ? "" : " is-on") + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><div class="st-pj-top"><span class="k st-pj-n"><b>' + pad2(j + 1) + "</b> / " + pad2(N) + "</span>" + logoTile(x.org, "md", true) + "</div>" +
+          "<h3>" + esc(x.title) + '</h3><p class="k st-pj-p">' + esc(x.period || "") + "</p>" + (m ? '<p class="st-pj-m"><b>' + esc(m.v) + "</b><span>" + esc(m.l) + "</span></p>" : "") +
+          '<a class="btn" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(Wk.open || "Open case study") + ARROW + "</a></li>";
+      }).join("") + "</ol>") +
+      sec(4, "st-archive", '<p class="k st-kick">' + esc(Ar.kicker || "") + '</p><h2 class="st-h2" id="st-t4">' + accent(Ar.heading || "") + '</h2><p class="st-lead">' + esc(Ar.text || "") + '</p><ul class="st-arch">' +
+        all.map(function (e, j) { return '<li><a href="work.html#' + esc(e.f.id) + "/" + esc(e.x.id) + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><span class="st-ad" aria-hidden="true"></span>' + esc(e.x.title) + "</a></li>"; }).join("") +
+        ((C.certs && C.certs.items && C.certs.items.length) ? '<li><a href="certifications.html" data-c="1"><span class="st-ad" aria-hidden="true"></span>' + esc(Ar.certs || "Certifications") + "</a></li>" : "") + "</ul>") +
+      sec(5, "st-contact", '<h2 class="st-h2" id="st-t5">' + accent(K.heading || "") + '</h2><p class="st-lead">' + esc(K.intro || "") + '</p><div class="st-btns">' + btns.join("") + "</div>") +
+      '<p class="wrap st-note k">' + esc(ST.note || "") + "</p></div>";
+
+    var st = $("#st"), secs = $$(".st-sc", st), txts = secs.map(function (s) { return $(".st-txt", s); }), links = $$(".st-rail a", st), pjs = $$(".st-pj", st), pips = $$(".st-steps li", st);
+    var fbBots = $$(".st-fb-bot", st), geo = [], navh = 68, vh = 1, raf = 0, g = 0, curI = -1, curP = -1, curN = -1, api = null, fb = false, loaded = false;
+    function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
+    function sm(t) { t = clamp01(t); return t * t * (3 - 2 * t); }
+    /* the shared timeline: js/story.js uses the same three functions, so the text and the 3D always agree */
+    function wkEnt() { return 0.4 / (0.6 * Math.max(N, 1) + 0.4); }
+    function wkT(q) { var e = wkEnt(); return clamp01((q - e) / (1 - e)) * N; }                /* the work scene: 0 to N along the stations */
+    function wkJ(q) { return Math.max(0, Math.min(N - 1, Math.floor(wkT(q)))); }              /* the project being shown */
+    function cross(q) { return clamp01((q - 0.56) / 0.26); }                                  /* the portal scene: 0 at the threshold, 1 through it */
+    function measureS() {
+      navh = parseFloat(window.getComputedStyle(root).getPropertyValue("--nav-h")) || 68;
+      vh = window.innerHeight || 1;
+      var y = window.pageYOffset;
+      geo = secs.map(function (s) { var r = s.getBoundingClientRect(); return { t: r.top + y, l: r.height || 1 }; });
+      fitStmt();
+    }
+    function timeline(y) {
+      var s = y + vh / 2, i;
+      if (!geo.length || s < geo[0].t) { return 0; }
+      for (i = 0; i < geo.length; i++) { if (s < geo[i].t + geo[i].l) { return i + clamp01((s - geo[i].t) / geo[i].l); } }
+      return geo.length;
+    }
+    /* "Unlabeled": as wide as the screen allows */
+    var stmt = $(".st-stmt span", st);
+    function fitStmt() {
+      if (!stmt) { return; }
+      var box = stmt.parentNode.clientWidth;
+      stmt.style.fontSize = "100px";
+      var w = stmt.offsetWidth || 1;
+      stmt.style.fontSize = Math.max(32, Math.min(box / w * 100, vh * 0.34)).toFixed(1) + "px";
+    }
+    function update() {
+      raf = 0;
+      var y = window.pageYOffset, i, pinH = vh - navh;
+      g = timeline(y);
+      secs.forEach(function (s, n) {
+        var G = geo[n];
+        if (!G) { return; }
+        var a = n === 0 ? 1 : sm(((y + navh - G.t) / vh + 0.45) / 0.4), b = n === secs.length - 1 ? 1 : 1 - sm(((y + navh - (G.t + G.l - pinH)) / vh + 0.1) / 0.35);
+        var o = Math.min(a, b), t = txts[n];
+        t.style.opacity = o.toFixed(3);
+        t.style.transform = reduce ? "" : "translate3d(0," + ((1 - a) * 36 - (1 - b) * 36).toFixed(1) + "px,0)";
+        t.classList.toggle("is-off", o < 0.03);
+      });
+      i = Math.min(5, Math.floor(g));
+      if (i !== curI) {
+        curI = i;
+        links.forEach(function (a, n) { if (n === i) { a.setAttribute("aria-current", "true"); } else { a.removeAttribute("aria-current"); } });
+      }
+      var j = wkJ(i === 3 ? g - 3 : i < 3 ? 0 : 1);
+      if (j !== curP) { curP = j; pjs.forEach(function (li, n) { li.classList.toggle("is-on", n === j); }); }
+      var lit = i < 2 ? 0 : i > 2 ? pips.length : Math.floor(cross(g - 2) * pips.length + 1e-6);
+      if (lit !== curN) { curN = lit; pips.forEach(function (li, n) { li.classList.toggle("is-on", n < lit); }); }
+      if (fb) { /* the still robot: dim before the frame, lit after it, waving at the end */
+        var pose = g < 2.6 ? 0 : g < 5.05 ? 1 : 2;
+        fbBots.forEach(function (b, n) { b.classList.toggle("is-on", n === pose); });
+        st.style.setProperty("--fbp", (sm((g - 1.9) / 0.3) * (1 - sm((g - 3.2) / 0.4))).toFixed(3));
+      }
+    }
+    function queue() { if (!raf) { raf = requestAnimationFrame(update); } }
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", function () { measureS(); queue(); });
+    if ("ResizeObserver" in window) { new ResizeObserver(function () { measureS(); queue(); }).observe(st); }
+    measureS();
+    update();
+    if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(function () { measureS(); queue(); }); }
+
+    /* pointing at or focusing a project or an archive link lights its station or cards in 3D */
+    function hl(e, on) {
+      var li = e.target.closest && e.target.closest(".st-pj"), a = e.target.closest && e.target.closest(".st-arch a");
+      if (!api || !api.highlight) { return; }
+      if (li) { api.highlight(on ? "station" : null, +li.getAttribute("data-i")); }
+      if (a) { api.highlight(on ? (a.hasAttribute("data-c") ? "certs" : "cards") : null, +a.getAttribute("data-i") || 0); }
+    }
+    st.addEventListener("pointerover", function (e) { hl(e, true); });
+    st.addEventListener("pointerout", function (e) { hl(e, false); });
+    st.addEventListener("focusout", function (e) { hl(e, false); });
+    st.addEventListener("focusin", function (e) {
+      var li = e.target.closest && e.target.closest(".st-pj");
+      if (li && +li.getAttribute("data-i") !== curP && geo[3]) { /* a project out of sight: bring its station into view */
+        var q = wkEnt() + (+li.getAttribute("data-i") + 0.55) / N * (1 - wkEnt());
+        window.scrollTo({ top: Math.max(0, geo[3].t + q * geo[3].l - vh / 2), behavior: "instant" });
+        update();
+      }
+      hl(e, true);
+    });
+
+    /* the 3D: loaded with the same loader and check as the ID card; anything else shows the still robot */
+    function done() {
+      if (loaded) { return; }
+      loaded = true;
+      var l = $(".st-load", st);
+      if (l) { l.classList.add("is-done"); setTimeout(function () { if (l.parentNode) { l.parentNode.removeChild(l); } }, 700); }
+    }
+    function fallback() {
+      if (fb) { return; }
+      fb = true;
+      if (api && api.destroy) { try { api.destroy(); } catch (e) {} }
+      api = null;
+      st.classList.add("is-fb");
+      done();
+      update();
+    }
+    var types = [];
+    ["video", "audio", "text", "image"].forEach(function (id) {
+      var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === id; })[0];
+      if (it) { types.push({ id: id, name: it.title, n: all.filter(function (e) { return (e.x.data || []).indexOf(id) >= 0; }).length }); }
+    });
+    var ctx = {
+      projects: all, info: all.map(scInfo), vis: vis, cropSvg: cropSvg, IC: IC, DTI: DTI, types: types,
+      facts: ((C.hero && C.hero.facts) || []).map(function (f) { return { v: f.value === "projects" ? String(N) : f.value, l: f.label }; }),
+      certs: ((C.certs && C.certs.items) || []).map(function (c) { return c.title; }), certLabel: Ar.certs || "Certifications",
+      steps: steps.map(function (s) { return s.title; }), labels: (C.play && C.play.labels) || {}, fonts: siteFonts(), reduce: reduce,
+      g: function () { return g; }, wkT: wkT, wkJ: wkJ, cross: cross,
+      ready: done, fail: fallback
+    };
+    if (!lanyardOK(true)) { fallback(); return; }
+    var timer = setTimeout(fallback, 20000);
+    Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidStory ? 0 : need("js/story.js")]).then(function () {
+      if (!window.SanjidLanyard || !window.SanjidStory) { throw new Error("story files missing"); }
+      return fontsReady(["400 64px " + ctx.fonts.serif, "500 24px " + ctx.fonts.mono, "700 64px " + ctx.fonts.sans]);
+    }).then(function () {
+      if (fb) { return; }
+      api = window.SanjidStory.mount(st, ctx);
+      if (!api) { throw new Error("story could not start"); }
+      clearTimeout(timer);
+    }).catch(function () { clearTimeout(timer); fallback(); });
+  }
+  if (page === "story" && C.story) { storyPage(); }
 
   /* ---------- footer ---------- */
   var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear());

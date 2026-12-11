@@ -1,14 +1,25 @@
-/* The data strands behind the home hero: fibres of light that enter as one bundle at the left, fan out behind the ID card and gather into
-   a bright knot where the visitor points. They are streams of data. A light packet that passes through the knot, or is hit by the pulse a
-   click sends out, gets labeled: it turns from a dim warm white to mint.
-   Settings: hero.strands in js/content.js. Plain WebGL, no libraries. With reduced motion or data saver the strands are drawn once and
-   stay still; without WebGL the same still shapes are drawn on a 2D canvas. */
+/* The data strands: fibres of light that enter as one bundle at the left and fan out behind the top of every page. They gather into
+   a bright knot where the visitor points. They are streams of data: a light packet that passes through the knot, or is hit by the
+   pulse a click sends out, gets labeled and turns from a dim warm white to mint.
+   One fixed canvas (.strands) behind the page. At the top of a page the fan follows the page's own anchors (the ID card on home, the
+   page header on inner pages, the robot on the story page). For the first screen of scrolling it drifts up at 30% of the scroll speed
+   and relaxes into a calm, wide fan, then holds still as a background. The further down the page, the softer and fainter it gets
+   (strength k, from 1 down to a floor): it never disappears, except on the story page, where it hands over to the 3D story.
+   Settings: strands in js/content.js. Plain WebGL, no libraries. With reduced motion or data saver the strands are drawn still and
+   redrawn only when the strength or layout changes; without WebGL the same still shapes are drawn on a 2D canvas. */
 (function () {
   "use strict";
-  var doc = document, root = doc.documentElement, hx = doc.getElementById("hx");
-  var S = ((window.PORTFOLIO || {}).hero || {}).strands;
-  var canvas = hx && hx.querySelector(".hx-strands");
-  if (!canvas || !S || !S.enabled) { return; }
+  var doc = document, root = doc.documentElement, body = doc.body;
+  var S = (window.PORTFOLIO || {}).strands, page = body && body.getAttribute("data-page");
+  if (!S || !S.enabled || (S.pages || []).indexOf(page) < 0) { return; }
+  function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
+  var FD = S.fade || {}, FLOOR = num(FD.floor, 0.16), DEPTH = page === "home" ? num(FD.home, 2.5) : num(FD.pages, 1.5);
+  var K0 = page === "work" ? num(FD.workStart, 0.55) : 1, STORY = page === "story", hx = page === "home" ? doc.getElementById("hx") : null;
+
+  var canvas = doc.createElement("canvas");
+  canvas.className = "strands";
+  canvas.setAttribute("aria-hidden", "true");
+  body.insertBefore(canvas, body.firstChild);
 
   var TAU = Math.PI * 2;
   var FLOATS = 9; /* per vertex: position 2, normal 2, side, palette position, brightness, width, packet label */
@@ -17,17 +28,19 @@
 
   var W = 0, H = 0, dpr = 1, wide = wideQ.matches;
   var strands = [], M = 0, verts = null, lite = false;
-  var card = { x: 0, y: 0, w: 0, h: 0 }, srcY = 0, endTop = 0, endBottom = 0, floorY = null;
+  var P = null, L = null;                                   /* anchors at the top of the page (page coordinates), and as drawn now */
+  var k = K0, v = 0, kDrawn = -1, sy = 0;                    /* strength, vagueness (0 clear, 1 at the floor) and the scroll it was worked out for */
   var PAL, TEXT;
   var A = { x: 0, y: 0, s: 0.55, invR2: 1 };               /* the attractor: where the knot is, and how strong */
   var ptr = { x: 0, y: 0, at: -1e9 }, dragging = false, pulses = [];
-  var time = 0, raf = 0, last = 0, onScreen = false, light = false, shown = false;
+  var time = 0, wt = 0, raf = 0, last = 0, acc = 0, light = false, shown = false, others = 0, built = false;
   var pace = { skip: 30, sum: 0, n: 0 };
   var gl = null, G = null;
 
-  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function smoothstep(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
 
   /* ---------- colours, read from the CSS ---------- */
   function readColours() {
@@ -35,83 +48,143 @@
     function colour(name, fallback) {
       probe.fillStyle = fallback;
       probe.fillStyle = css.getPropertyValue(name).trim() || fallback;
-      var v = probe.fillStyle;
-      if (v.charAt(0) === "#") { return [1, 3, 5].map(function (i) { return parseInt(v.substr(i, 2), 16) / 255; }); }
-      return v.match(/[\d.]+/g).slice(0, 3).map(function (n) { return n / 255; });
+      var c = probe.fillStyle;
+      if (c.charAt(0) === "#") { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16) / 255; }); }
+      return c.match(/[\d.]+/g).slice(0, 3).map(function (n) { return n / 255; });
     }
     PAL = [colour("--ac", "#6fe3a9"), colour("--ac2", "#53d0c4"), colour("--glow2", "#708aff")]; /* mint, teal, indigo */
     TEXT = colour("--tx", "#f2efe7");
   }
 
-  /* ---------- layout: the strands follow the hero as it is laid out ---------- */
+  /* ---------- strength: clear at the top, vague further down ---------- */
+  function strength(y) {
+    if (STORY) { /* fades out by the end of the hero scene, where the 3D story takes over */
+      var hs = doc.getElementById("hero-scene"), end = hs ? hs.getBoundingClientRect().bottom + y - H / 2 : H;
+      return 1 - smoothstep(y / Math.max(1, end));
+    }
+    return K0 + (FLOOR - K0) * smoothstep(y / Math.max(1, DEPTH * H));
+  }
+  function setScroll() {
+    sy = window.pageYOffset || 0;
+    k = strength(sy);
+    v = clamp((1 - k) / (1 - FLOOR), 0, 1);
+    var r = Math.round(k * 100) / 100;
+    if (canvas.getAttribute("data-k") !== String(r)) { canvas.setAttribute("data-k", String(r)); }
+  }
+
+  /* ---------- layout: where the fan lies at the top of the page ---------- */
+  function rectOf(sel, scope) {
+    var e = (scope || doc).querySelector(sel);
+    if (!e) { return null; }
+    var r = e.getBoundingClientRect();
+    if (!r.width && !r.height) { return null; }
+    return { x: r.left, y: r.top + sy, w: r.width, h: r.height };
+  }
+  /* the calm, wide fan the anchors relax into after the first screen of scrolling */
+  function calm() {
+    return { src: H * 0.45, top: H * 0.25, bot: H * 0.8, floor: null, u0: 0.3, ul: 0.55, amp: H, box: { x: W * 0.55, y: H * 0.25, w: W * 0.4, h: H * 0.55 } };
+  }
   function measure() {
-    var hr = hx.getBoundingClientRect();
-    function box(sel) {
-      var e = hx.querySelector(sel);
-      if (!e) { return null; }
-      var r = e.getBoundingClientRect();
-      return { x: r.left - hr.left, y: r.top - hr.top, w: r.width, h: r.height };
-    }
-    W = hx.clientWidth;
-    H = hx.clientHeight;
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
     wide = wideQ.matches;
-    card = box(".ly-view") || box(".hx-fig") || { x: W * 0.6, y: 0, w: W * 0.4, h: H };
-    if (wide) {
-      /* the bundle enters between the menu and the location chip (kept above the chip in short windows) */
-      var chip = box(".hero-k");
-      srcY = H * 0.15;
-      if (chip) { srcY = Math.max(8, Math.min(srcY, chip.y - 18)); }
-      endTop = card.y - H * 0.04;
-      endBottom = card.y + card.h;
-      floorY = null;
-    } else {
-      /* one column: the bundle enters level with the card, and nothing rises above the last row of links */
-      var links = box(".hero-links") || box(".hx-main");
-      srcY = endTop = card.y;
-      endBottom = card.y + card.h;
-      floorY = links ? links.y + links.h + 10 : null;
+    var a = null, t, b;
+    if (hx) { /* home: exactly as before, over the hero and the ID card */
+      var hr = rectOf("#hx") || { x: 0, y: 0, w: W, h: H };
+      var card = rectOf(".ly-view", hx) || rectOf(".hx-fig", hx) || { x: hr.x + W * 0.6, y: hr.y, w: W * 0.4, h: hr.h };
+      a = { u0: 0.38, ul: 0.5, amp: hr.h, box: card, floor: null };
+      if (wide) {
+        var chip = rectOf(".hero-k", hx);
+        a.src = hr.y + hr.h * 0.15;
+        if (chip) { a.src = Math.max(hr.y + 8, Math.min(a.src, chip.y - 18)); }
+        a.top = card.y - hr.h * 0.04;
+        a.bot = card.y + card.h;
+      } else {
+        var links = rectOf(".hero-links", hx) || rectOf(".hx-main", hx);
+        a.src = a.top = card.y;
+        a.bot = card.y + card.h;
+        a.floor = links ? links.y + links.h + 10 : null;
+      }
+    } else if (STORY) { /* the story: level with the headline, fanning out behind the robot */
+      t = rectOf(".st-h1");
+      b = rectOf(".st-anchor");
+      if (t && b) {
+        a = { src: t.y + t.h / 2, top: b.y, bot: b.y + b.h, u0: 0.3, ul: 0.5, amp: H, box: b, floor: wide ? null : t.y };
+        if (!wide) { a.src = Math.max(a.src, t.y + 6); }
+      }
+    } else { /* inner pages: level with the page title, over the right half of the header */
+      var head = doc.querySelector(".phead");
+      t = head && rectOf(".ptitle", head);
+      b = head && rectOf(".phead");
+      if (t && b) {
+        a = wide ?
+          { src: t.y + t.h / 2, top: b.y, bot: b.y + b.h * 1.12, u0: 0.5, ul: 0.4, amp: H, box: { x: W * 0.55, y: b.y, w: W * 0.4, h: b.h }, floor: null } :
+          { src: t.y + t.h * 0.5, top: t.y, bot: b.y + b.h * 1.1, u0: 0.5, ul: 0.4, amp: H, box: { x: W * 0.5, y: t.y, w: W * 0.45, h: b.y + b.h - t.y }, floor: t.y };
+      }
     }
+    P = a || calm();
+  }
+  /* the anchors as drawn at this scroll position: the page's own, drifting up at 30% of the scroll, relaxing into the calm fan */
+  function anchors() {
+    var c = calm();
+    if (still) { L = P; return; }
+    var b = smoothstep(sy / Math.max(1, H)), d = 0.3 * Math.min(sy, H);
+    function at(x) { return x - d; }
+    L = {
+      src: lerp(at(P.src), c.src, b), top: lerp(at(P.top), c.top, b), bot: lerp(at(P.bot), c.bot, b),
+      u0: lerp(P.u0, c.u0, b), ul: lerp(P.ul, c.ul, b), amp: lerp(P.amp, c.amp, b),
+      floor: P.floor === null || b > 0.98 ? null : lerp(at(P.floor), c.top - 40, b),
+      box: { x: lerp(P.box.x, c.box.x, b), y: lerp(at(P.box.y), c.box.y, b), w: lerp(P.box.w, c.box.w, b), h: lerp(P.box.h, c.box.h, b) }
+    };
   }
 
   function makeStrands() {
     var c = (wide ? S.desktop : S.phone) || {};
-    var n = clamp(Math.round(c.strands || (wide ? 46 : 26)), 2, 120), i, k, seed = 9137;
+    var n = clamp(Math.round(c.strands || (wide ? 46 : 26)), 2, 120), i, j, seed = 9137;
     function rnd() { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }
     M = clamp(Math.round(c.points || (wide ? 60 : 40)), 8, 160);
     strands = [];
     for (i = 0; i < n; i++) {
-      k = i / (n - 1);
+      j = i / (n - 1);
       var s = {
-        end: clamp(k + (rnd() - 0.5) * 0.06, 0, 1),                                       /* where it ends, top to bottom */
-        pal: clamp(k + (rnd() - 0.5) * 0.35, 0, 1),                                       /* its colour: mint, through teal, to indigo */
+        end: clamp(j + (rnd() - 0.5) * 0.06, 0, 1),                                       /* where it ends, top to bottom */
+        pal: clamp(j + (rnd() - 0.5) * 0.35, 0, 1),                                       /* its colour: mint, through teal, to indigo */
         a1: 0.03 + rnd() * 0.05, f1: 0.6 + rnd() * 0.7, p1: rnd() * TAU, v1: 0.3 + rnd() * 0.45,  /* two waves of its own */
         a2: 0.01 + rnd() * 0.03, f2: 1.5 + rnd() * 1.4, p2: rnd() * TAU, v2: 0.55 + rnd() * 0.7,
         w: 0.6 + rnd() * 0.9,
         b: 0.2 + Math.pow(rnd(), 1.7) * 0.7,
         lane: rnd() - 0.5,                                                                /* its place inside the bundle */
-        pk: rnd() * 1.3 - 0.25, pv: 0.09 + rnd() * 0.12, lab: false, la: 0                /* its packet: place, speed, labeled */
+        pk: rnd() * 1.3 - 0.25, pv: 0.09 + rnd() * 0.12, lab: false, la: 0,               /* its packet: place, speed, labeled */
+        pr: rnd(), rank: 0                                                                /* which packets go first; how bright it is among the others */
       };
       ["rx", "ry", "ox", "oy", "vx", "vy", "x", "y"].forEach(function (key) { s[key] = new Float32Array(M); });
       strands.push(s);
     }
     if (lite) { halve(); }
+    rank();
     verts = new Float32Array(strands.length * (2 * M + 2) * FLOATS);
   }
-  function halve() { strands = strands.filter(function (s, i) { return i % 2 === 0; }); }
+  function halve() { strands = strands.filter(function (s, i) { return i % 2 === 0; }); rank(); }
+  /* the dimmest strands fade out first as the fan grows vague */
+  function rank() {
+    var o = strands.slice().sort(function (a, b) { return a.b - b.b; });
+    o.forEach(function (s, i) { s.rank = o.length > 1 ? i / (o.length - 1) : 1; });
+  }
+  function shown01(s) { return smoothstep((s.rank - (0.6 * v - 0.06)) / 0.06); }
 
   /* ---------- physics ---------- */
   /* the rest shape: one shared source on the left, spreading to the strand's own end; the waves grow as it spreads */
   function shape(s, t) {
-    var to = endTop + s.end * (endBottom - endTop), j, u, f, from, wave;
-    var src = srcY + H * (0.007 * Math.sin(t * 0.37) + 0.004 * Math.sin(t * 0.83));
-    var spread = Math.min(18, H * 0.02);
+    var to = L.top + s.end * (L.bot - L.top), j, u, f, from, wave, amp = L.amp * (1 - 0.4 * v);
+    var src = L.src + L.amp * (0.007 * Math.sin(t * 0.37) + 0.004 * Math.sin(t * 0.83));
+    var spread = Math.min(18, L.amp * 0.02);
     for (j = 0; j < M; j++) {
       u = j / (M - 1);
-      f = wide ? smoothstep((u - 0.38) / 0.5) : smoothstep(u / 0.7);
+      f = wide ? smoothstep((u - L.u0) / L.ul) : smoothstep(u / 0.7);
       from = src + spread * (s.lane + 0.3 * Math.sin(u * 15 + s.p2 - t * 0.7));
       wave = s.a1 * Math.sin(TAU * s.f1 * u + s.p1 - t * s.v1) + s.a2 * Math.sin(TAU * s.f2 * u + s.p2 - t * s.v2);
       s.rx[j] = W * (-0.1 + 1.18 * u);
-      s.ry[j] = from + (to - from) * f + wave * H * f;
+      s.ry[j] = from + (to - from) * f + wave * amp * f;
     }
   }
   /* a spring home, a Gaussian pull toward the attractor and a swirl around it; both ends stay pinned */
@@ -144,28 +217,28 @@
     }
   }
   function place(s) {
-    var j, y, K = 18;
+    var j, y, K = 18, fl = L.floor;
     for (j = 0; j < M; j++) {
       s.x[j] = s.rx[j] + s.ox[j];
       y = s.ry[j] + s.oy[j];
-      if (floorY !== null && y < floorY + K) { y = floorY + K * Math.exp((y - floorY - K) / K); } /* a soft floor under the links */
+      if (fl !== null && y < fl + K) { y = fl + K * Math.exp((y - fl - K) / K); } /* a soft floor under the title (phones) */
       s.y[j] = y;
     }
   }
-  /* the wandering path: around the edges of the ID card, so the knot peeks out from behind it */
+  /* the wandering path: around the edges of the anchor box (the ID card on home), so the knot peeks out from behind it */
   function wander(t) {
-    var a = t * 0.34 + 0.7 * Math.sin(t * 0.17) + 2.4, c = Math.cos(a), s = Math.sin(a), k = 1 + 0.1 * Math.sin(t * 0.53);
+    var bx = L.box, a = t * 0.34 + 0.7 * Math.sin(t * 0.17) + 2.4, c = Math.cos(a), s = Math.sin(a), q = 1 + 0.1 * Math.sin(t * 0.53);
     return {
-      x: clamp(card.x + card.w * (0.5 + 0.41 * k * (c < 0 ? -1 : 1) * Math.sqrt(Math.abs(c))), 0, W),
-      y: clamp(card.y + card.h * (0.52 + 0.32 * k * (s < 0 ? -1 : 1) * Math.sqrt(Math.abs(s))), 0, H)
+      x: clamp(bx.x + bx.w * (0.5 + 0.41 * q * (c < 0 ? -1 : 1) * Math.sqrt(Math.abs(c))), 0, W),
+      y: clamp(bx.y + bx.h * (0.52 + 0.32 * q * (s < 0 ? -1 : 1) * Math.sqrt(Math.abs(s))), 0, H)
     };
   }
   function steer(dt, now) {
     var held = !dragging && now - ptr.at < 3500, to = held ? ptr : wander(time);
-    var k = 1 - Math.exp(-(held ? 9 : 1.6) * dt), R = 0.22 * Math.min(W, H);
-    A.x += (to.x - A.x) * k;
-    A.y += (to.y - A.y) * k;
-    A.s += ((held ? 1 : 0.55) - A.s) * (1 - Math.exp(-3 * dt));
+    var f = 1 - Math.exp(-(held ? 9 : 1.6) * dt), R = 0.22 * Math.min(W, H);
+    A.x += (to.x - A.x) * f;
+    A.y += (to.y - A.y) * f;
+    A.s += ((held ? 1 : 0.55) * k - A.s) * (1 - Math.exp(-3 * dt)); /* the knot weakens with the strength */
     A.invR2 = 1 / (R * R);
   }
   /* each strand carries one packet. It is labeled by the knot or a pulse, and stays labeled to the end of its strand */
@@ -175,7 +248,7 @@
     if (!s.lab && s.pk > 0 && s.pk < 1) {
       var f = s.pk * (M - 1), j = Math.min(M - 2, Math.floor(f)), t = f - j;
       var x = s.x[j] + (s.x[j + 1] - s.x[j]) * t, y = s.y[j] + (s.y[j + 1] - s.y[j]) * t;
-      var dx = x - A.x, dy = y - A.y, knot = 0.08 * Math.min(W, H);
+      var dx = x - A.x, dy = y - A.y, knot = 0.08 * Math.min(W, H) * clamp(A.s * 1.8, 0, 1);
       if (dx * dx + dy * dy < knot * knot || pulses.some(function (q) { return Math.abs(Math.sqrt((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y)) - q.r) < q.band; })) { s.lab = true; }
     }
     if (s.lab && s.la < 1) { s.la = Math.min(1, s.la + dt * 8); }
@@ -193,7 +266,7 @@
       q.power = Math.pow(1 - age / 2, 1.3);
     }
     strands.forEach(function (s) {
-      shape(s, time);
+      shape(s, wt);
       push(s, dt / 2, damp);
       push(s, dt / 2, damp);
       relax(s, along, across);
@@ -204,33 +277,35 @@
 
   /* ---------- one triangle strip for all strands, joined by degenerate vertices ---------- */
   function build(live) {
-    var v = verts, n = 0, knot = 0.07 * Math.min(W, H), invK = 1 / (knot * knot), i, j, k;
+    var out = verts, n = 0, knot = 0.07 * Math.min(W, H), invK = 1 / (knot * knot), i, j, m;
+    var pk = k * smoothstep(k / 0.3); /* packets dim with the strength */
     for (i = 0; i < strands.length; i++) {
-      var s = strands[i];
+      var s = strands[i], alpha = shown01(s), pf = pk * smoothstep((s.pr - (0.6 * v - 0.05)) / 0.1); /* fewer packets as it grows vague */
+      if (alpha < 0.01) { continue; }
       for (j = 0; j < M; j++) {
         var u = j / (M - 1), x = s.x[j], y = s.y[j], a = j ? j - 1 : 0, z = j < M - 1 ? j + 1 : j;
         var tx = s.x[z] - s.x[a], ty = s.y[z] - s.y[a], len = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / len, ny = tx / len;
-        var spreadOut = wide ? smoothstep((u - 0.38) / 0.35) : smoothstep(u / 0.5);
+        var spreadOut = wide ? smoothstep((u - L.u0) / (L.ul * 0.7)) : smoothstep(u / 0.5);
         var bright = s.b * (0.55 + 0.45 * spreadOut), lab = 0; /* a little dimmer where all of them lie together, so the bundle keeps its colour */
         if (live) {
           var dx = x - A.x, dy = y - A.y;
           bright += 1.5 * A.s * Math.exp(-(dx * dx + dy * dy) * invK);
           var d = u - s.pk;
-          if (d > -0.16 && d < 0.05) {
-            var w = d < 0 ? 0.052 : 0.015, g = Math.exp(-(d * d) / (w * w)); /* a short tail behind */
+          if (pf > 0.01 && d > -0.16 && d < 0.05) {
+            var w = d < 0 ? 0.052 : 0.015, g = Math.exp(-(d * d) / (w * w)) * pf; /* a short tail behind */
             bright += g * (0.55 + 0.75 * s.la);
-            lab = g * (2 * s.la - 1); /* below zero: not yet labeled; above: labeled */
+            lab = g * (2 * s.la - 1); /* below zero: not yet labeled; above: labeled (mint at every strength) */
           }
-          for (k = 0; k < pulses.length; k++) {
-            var q = pulses[k], r = (Math.sqrt((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y)) - q.r) / q.band;
+          for (m = 0; m < pulses.length; m++) {
+            var q = pulses[m], r = (Math.sqrt((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y)) - q.r) / q.band;
             if (r * r < 6) { bright += 1.1 * q.power * Math.exp(-r * r); }
           }
         }
-        bright *= smoothstep(u / 0.08) * smoothstep((1 - u) / 0.12);
-        for (k = -1; k <= 1; k += 2) {
-          var again = (j === 0 && k === -1) || (j === M - 1 && k === 1) ? 2 : 1; /* the first and last vertex twice */
+        bright *= alpha * smoothstep(u / 0.08) * smoothstep((1 - u) / 0.12);
+        for (m = -1; m <= 1; m += 2) {
+          var again = (j === 0 && m === -1) || (j === M - 1 && m === 1) ? 2 : 1; /* the first and last vertex twice */
           while (again--) {
-            v[n++] = x; v[n++] = y; v[n++] = nx; v[n++] = ny; v[n++] = k; v[n++] = s.pal; v[n++] = bright; v[n++] = s.w; v[n++] = lab;
+            out[n++] = x; out[n++] = y; out[n++] = nx; out[n++] = ny; out[n++] = m; out[n++] = s.pal; out[n++] = bright; out[n++] = s.w; out[n++] = lab;
           }
         }
       }
@@ -242,19 +317,20 @@
   var LINE_VS = "attribute vec2 p;attribute vec2 n;attribute vec4 d;attribute float l;uniform vec2 size;uniform float scale;" +
     "varying float vSide;varying float vPal;varying float vBright;varying float vLab;" +
     "void main(){vec2 q=p+n*d.x*d.w*scale;vSide=d.x;vPal=d.y;vBright=d.z;vLab=l;gl_Position=vec4(q.x/size.x*2.0-1.0,1.0-q.y/size.y*2.0,0.0,1.0);}";
-  var LINE_FS = "precision mediump float;uniform vec3 c0,c1,c2,tx,lc;uniform float gain,white;" +
+  var LINE_FS = "precision mediump float;uniform vec3 c0,c1,c2,tx,lc;uniform float gain,white,soft;" +
     "varying float vSide;varying float vPal;varying float vBright;varying float vLab;" +
     "void main(){float s2=vSide*vSide;vec3 c=vPal<0.5?mix(c0,c1,vPal*2.0):mix(c1,c2,vPal*2.0-1.0);" +
     "c=mix(c,tx,clamp(-vLab*1.5,0.0,1.0));c=mix(c,lc,clamp(vLab*1.5,0.0,1.0));c=mix(c,vec3(1.0),white*exp(-14.0*s2));" +
-    "c*=exp(-2.6*s2)*vBright*gain;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}"; /* premultiplied: alpha is the brightest channel */
+    "c*=exp(-2.6*soft*s2)*vBright*gain;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}"; /* premultiplied: alpha is the brightest channel */
   var QUAD_VS = "attribute vec2 p;varying vec2 uv;void main(){uv=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}";
   var HEAD = "precision mediump float;uniform mediump sampler2D tex;uniform vec2 px;varying vec2 uv;";
   var DOWN_FS = HEAD + "void main(){gl_FragColor=0.25*(texture2D(tex,uv-px)+texture2D(tex,uv+px)+texture2D(tex,uv+vec2(px.x,-px.y))+texture2D(tex,uv+vec2(-px.x,px.y)));}"; /* box */
   var UP_FS = HEAD + "void main(){vec4 s=texture2D(tex,uv)*4.0;" + /* tent */
     "s+=(texture2D(tex,uv+vec2(px.x,0.0))+texture2D(tex,uv-vec2(px.x,0.0))+texture2D(tex,uv+vec2(0.0,px.y))+texture2D(tex,uv-vec2(0.0,px.y)))*2.0;" +
     "s+=texture2D(tex,uv-px)+texture2D(tex,uv+px)+texture2D(tex,uv+vec2(px.x,-px.y))+texture2D(tex,uv+vec2(-px.x,px.y));gl_FragColor=s/16.0;}";
-  var OUT_FS = "precision mediump float;uniform mediump sampler2D tex;uniform mediump sampler2D halo;uniform float amount;varying vec2 uv;" +
-    "void main(){vec3 x=texture2D(tex,uv).rgb+texture2D(halo,uv).rgb*amount;vec3 c=pow(1.0-exp(-1.25*x),vec3(1.0/2.2));" +
+  /* the halo widens as the strands grow vague: it mixes in the next, wider bloom level */
+  var OUT_FS = "precision mediump float;uniform mediump sampler2D tex;uniform mediump sampler2D halo;uniform mediump sampler2D halo2;uniform float amount,wider;varying vec2 uv;" +
+    "void main(){vec3 x=texture2D(tex,uv).rgb+mix(texture2D(halo,uv).rgb,texture2D(halo2,uv).rgb*1.6,wider)*amount;vec3 c=pow(1.0-exp(-1.25*x),vec3(1.0/2.2));" +
     "c=clamp(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0,0.0,1.0);" +
     "float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(min(c,vec3(a)),a);}";
 
@@ -266,7 +342,7 @@
       gl.compileShader(sh);
       gl.attachShader(p, sh);
     });
-    attribs.forEach(function (a, k) { gl.bindAttribLocation(p, k, a); });
+    attribs.forEach(function (a, i2) { gl.bindAttribLocation(p, i2, a); });
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { throw new Error("strands: shader failed"); }
     n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
@@ -336,7 +412,7 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function render(count) {
-    var L = G.line, i;
+    var Ln = G.line, i, wid = 1 + 0.8 * v;
     function set(u, c) { /* bloom adds light in linear space; drawing straight to the canvas uses the colours as they are */
       if (G.bloom) { gl.uniform3f(u, Math.pow(c[0], 2.2), Math.pow(c[1], 2.2), Math.pow(c[2], 2.2)); } else { gl.uniform3f(u, c[0], c[1], c[2]); }
     }
@@ -344,22 +420,24 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    if (count < 4 || k <= 0.001) { if (G.bloom) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clear(gl.COLOR_BUFFER_BIT); } return; }
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.useProgram(L.p);
+    gl.useProgram(Ln.p);
     gl.bindBuffer(gl.ARRAY_BUFFER, G.lines);
     gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, count * FLOATS), gl.DYNAMIC_DRAW);
-    [[2, 0], [2, 2], [4, 4], [1, 8]].forEach(function (a, k) {
-      gl.enableVertexAttribArray(k);
-      gl.vertexAttribPointer(k, a[0], gl.FLOAT, false, FLOATS * 4, a[1] * 4);
+    [[2, 0], [2, 2], [4, 4], [1, 8]].forEach(function (a, n) {
+      gl.enableVertexAttribArray(n);
+      gl.vertexAttribPointer(n, a[0], gl.FLOAT, false, FLOATS * 4, a[1] * 4);
     });
-    gl.uniform2f(L.u.size, W, H);
-    set(L.u.c0, PAL[0]); set(L.u.c1, PAL[1]); set(L.u.c2, PAL[2]);
-    set(L.u.tx, mix([0, 0, 0], TEXT, 0.85)); /* an unlabeled packet: a dim warm white */
-    set(L.u.lc, PAL[0]);                    /* a labeled one: mint */
-    gl.uniform1f(L.u.scale, 5); gl.uniform1f(L.u.gain, 0.035); gl.uniform1f(L.u.white, 0);
+    gl.uniform2f(Ln.u.size, W, H);
+    set(Ln.u.c0, PAL[0]); set(Ln.u.c1, PAL[1]); set(Ln.u.c2, PAL[2]);
+    set(Ln.u.tx, mix([0, 0, 0], TEXT, 0.85)); /* an unlabeled packet: a dim warm white */
+    set(Ln.u.lc, PAL[0]);                    /* a labeled one: mint */
+    /* the wide glow: gain × k, and up to 1.5× wider; the bright core: gain × k², so the crisp threads go first */
+    gl.uniform1f(Ln.u.scale, 5 * (1 + 0.5 * v) * wid); gl.uniform1f(Ln.u.gain, 0.035 * k); gl.uniform1f(Ln.u.white, 0); gl.uniform1f(Ln.u.soft, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
-    gl.uniform1f(L.u.scale, 1.2); gl.uniform1f(L.u.gain, 0.75); gl.uniform1f(L.u.white, 0.14);
+    gl.uniform1f(Ln.u.scale, 1.2 * wid); gl.uniform1f(Ln.u.gain, 0.75 * k * k); gl.uniform1f(Ln.u.white, 0.14 * k); gl.uniform1f(Ln.u.soft, 1 - 0.55 * v);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
     if (!G.bloom) { return; }
 
@@ -375,32 +453,41 @@
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, G.mips[0].tex);
     gl.uniform1i(G.out.u.halo, 1);
-    gl.uniform1f(G.out.u.amount, 0.12);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, G.mips[1].tex);
+    gl.uniform1i(G.out.u.halo2, 2);
+    gl.uniform1f(G.out.u.amount, 0.12 * (1 - 0.5 * v)); /* bloom: a larger radius, a lower strength */
+    gl.uniform1f(G.out.u.wider, v);
     pass(G.out, G.scene, null);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
-  /* ---------- without WebGL: the same rest shapes on a 2D canvas ---------- */
+  /* ---------- without WebGL: the same rest shapes on a 2D canvas, with the same fade ---------- */
   function draw2D() {
     var c = canvas.getContext("2d");
     if (!c) { return; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
+    if (k <= 0.001) { return; }
     c.globalCompositeOperation = "lighter";
     strands.forEach(function (s) {
+      var al = shown01(s);
+      if (al < 0.01) { return; }
       var col = s.pal < 0.5 ? mix(PAL[0], PAL[1], s.pal * 2) : mix(PAL[1], PAL[2], s.pal * 2 - 1), j;
-      function rgba(a) { return "rgba(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + "," + a + ")"; }
-      var a = 0.18 + s.b * 0.45, g = c.createLinearGradient(s.x[0], 0, s.x[M - 1], 0);
+      function rgba(a) { return "rgba(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + "," + a.toFixed(3) + ")"; }
+      var a = (0.18 + s.b * 0.45) * al * (0.35 * k + 0.65 * k * k), g = c.createLinearGradient(s.x[0], 0, s.x[M - 1], 0);
       g.addColorStop(0, rgba(0));
       g.addColorStop(0.09, rgba(a * 0.65));
       g.addColorStop(0.6, rgba(a));
       g.addColorStop(0.86, rgba(a));
       g.addColorStop(1, rgba(0));
       c.strokeStyle = g;
-      c.lineWidth = s.w;
-      c.shadowColor = rgba(a);
-      c.shadowBlur = 6 * dpr;
+      c.lineWidth = s.w * (1 + 0.8 * v);
+      c.shadowColor = rgba(Math.min(1, a * 1.4));
+      c.shadowBlur = 6 * (1 + 1.5 * v) * dpr;
       c.beginPath();
       c.moveTo(s.x[0], s.y[0]);
       for (j = 1; j < M; j++) { c.lineTo(s.x[j], s.y[j]); }
@@ -409,27 +496,41 @@
   }
 
   /* ---------- drawing and the loop ---------- */
-  function reveal() { /* fades in over 0.8s (css/style.css), with the scrim behind the text */
-    if (!shown) { shown = true; canvas.classList.add("is-on"); hx.classList.add("has-strands"); }
+  function reveal() { /* fades in over 0.8s (css/style.css); on home, with the scrim behind the hero text */
+    if (!shown) { shown = true; canvas.classList.add("is-on"); if (hx) { hx.classList.add("has-strands"); } }
   }
   function drawStill() {
+    if (!W || !H || !P) { return; }
+    anchors();
     strands.forEach(function (s) { shape(s, 0); place(s); });
     if (gl) { render(build(false)); } else { draw2D(); }
+    kDrawn = k;
     reveal();
   }
   function moving() { return !still && !!gl; }
-  function active() { return moving() && onScreen && !light && !doc.hidden; }
+  /* the strands freeze while another 3D scene is on screen and they are at the floor; on the story page they stop once faded out */
+  function frozen() { return (others > 0 && k <= FLOOR + 0.005) || (STORY && k <= 0.001); }
+  function active() { return moving() && built && !light && !doc.hidden && !frozen(); }
   function frame(now) {
     raf = 0;
     if (!active()) { return; }
     var ms = last ? now - last : 0, dt = Math.min(ms || 16.7, 50) / 1000;
     last = now;
+    raf = requestAnimationFrame(frame);
+    /* at the floor with the pointer at rest, the physics runs at 30 fps */
+    if (k <= FLOOR + 0.005 && now - ptr.at > 1500) {
+      acc += dt;
+      if (acc < 1 / 30 - 0.004) { return; }
+      dt = Math.min(acc, 0.05);
+      acc = 0;
+    } else { acc = 0; }
     time += dt;
+    wt += dt * (1 - 0.4 * v); /* calmer waves as it grows vague */
     keepPace(ms);
+    anchors();
     step(dt, now);
     render(build(true));
     reveal();
-    raf = requestAnimationFrame(frame);
   }
   function kick() {
     if (!raf && active()) { last = 0; pace.skip = 30; pace.sum = pace.n = 0; raf = requestAnimationFrame(frame); }
@@ -445,14 +546,14 @@
     if (pace.sum / pace.n > 20) {
       lite = true;
       halve();
-      dropTargets();
-      G.bloom = false;
+      if (gl) { dropTargets(); G.bloom = false; }
     }
     pace.sum = pace.n = 0;
   }
-  /* measures again and sizes the canvas whenever the hero changes */
+  /* measures again and sizes the canvas whenever the page or the window changes */
   function layout() {
     var was = wide;
+    setScroll();
     measure();
     if (!W || !H) { return; }
     if (!strands.length || was !== wide) { makeStrands(); }
@@ -463,7 +564,8 @@
       canvas.height = h;
       if (gl) { makeTargets(); }
     }
-    if (!moving()) { drawStill(); } else if (shown && active()) { step(0, performance.now()); render(build(true)); }
+    built = true;
+    if (!moving()) { drawStill(); } else if (active()) { anchors(); step(0, performance.now()); render(build(true)); reveal(); kick(); } else if (STORY && k <= 0.001 && gl) { render(0); }
   }
   /* a canvas that has had a WebGL context cannot draw in 2D: swap in a clean one */
   function freshCanvas() {
@@ -471,35 +573,60 @@
     canvas.parentNode.replaceChild(c, canvas);
     canvas = c;
   }
+  function onScroll() {
+    var wasFrozen = frozen();
+    setScroll();
+    if (!built || light) { return; }
+    if (!moving()) {
+      if (Math.abs(k - kDrawn) > 0.05 || (kDrawn > 0 && k <= 0.001) || (k > 0.001 && kDrawn <= 0.001)) { drawStill(); }
+      return;
+    }
+    if (frozen() && !wasFrozen && STORY && gl) { render(0); } /* faded out on the story page: clear and stop */
+    kick();
+  }
 
-  /* ---------- pointer: passive listeners only, so a swipe always scrolls the page ---------- */
+  /* ---------- pointer: passive listeners on the window only, so a swipe always scrolls the page ---------- */
   function listen() {
     var down = null;
-    function at(e) { var r = hx.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-    hx.addEventListener("pointermove", function (e) { var p = at(e); ptr.x = p.x; ptr.y = p.y; ptr.at = performance.now(); }, { passive: true });
-    hx.addEventListener("pointerdown", function (e) {
+    window.addEventListener("pointermove", function (e) { ptr.x = e.clientX; ptr.y = e.clientY; ptr.at = performance.now(); }, { passive: true });
+    window.addEventListener("pointerdown", function (e) {
       /* js/lanyard.js calls preventDefault only when a press takes hold of the card. While it is held, the knot wanders */
-      var grabbed = e.defaultPrevented && !!e.target.closest(".ly-view");
+      var grabbed = e.defaultPrevented && !!(e.target.closest && e.target.closest(".ly-view"));
       if (grabbed) { dragging = true; }
       down = { x: e.clientX, y: e.clientY, card: grabbed };
     }, { passive: true });
     function release() { dragging = false; }
     window.addEventListener("pointerup", release, { passive: true });
     window.addEventListener("pointercancel", release, { passive: true });
-    /* a click on empty space sends a pulse; links, buttons and the ID card keep their own job */
-    hx.addEventListener("click", function (e) {
-      var d = down;
+    /* a click on empty space sends a pulse; links, buttons, inputs, the ID card and every other canvas keep their own job */
+    window.addEventListener("click", function (e) {
+      var d = down, t = e.target;
       down = null;
-      if (!d || d.card || e.target.closest("a,button,input,select,textarea,label,summary,.ly-ui,.hx-card")) { return; }
+      if (!d || d.card || k <= 0.5 || !t.closest || t.closest("a,button,input,select,textarea,label,summary,dialog,canvas,.ly-view,.ly-ui,.hx-card,.pl-stage,.st-stage")) { return; }
       if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 12 || String(window.getSelection())) { return; }
-      var p = at(e);
-      pulses.push({ x: p.x, y: p.y, born: time, r: 0, band: 18, power: 1 });
+      pulses.push({ x: e.clientX, y: e.clientY, born: time, r: 0, band: 18, power: 1 });
       if (pulses.length > 4) { pulses.shift(); }
     }, { passive: true });
+  }
+  /* the other 3D scenes: the ID card, the playground and the story stage */
+  function watchOthers() {
+    if (!("IntersectionObserver" in window)) { return; }
+    var seen = [], io = new IntersectionObserver(function (en) {
+      en.forEach(function (x) {
+        var i = seen.indexOf(x.target);
+        if (x.isIntersecting && i < 0) { seen.push(x.target); } else if (!x.isIntersecting && i >= 0) { seen.splice(i, 1); }
+      });
+      others = seen.length;
+      kick();
+    });
+    function look() { [".ly-view", ".pl-stage", ".st-stage"].forEach(function (sel) { [].forEach.call(doc.querySelectorAll(sel), function (e) { if (!e.__strandsSeen) { e.__strandsSeen = true; io.observe(e); } }); }); }
+    look();
+    new MutationObserver(look).observe(body, { childList: true, subtree: true });
   }
 
   function init() {
     readColours();
+    setScroll();
     if (!setupGL()) { freshCanvas(); }
     if (gl) {
       canvas.addEventListener("webglcontextlost", function (e) {
@@ -511,43 +638,37 @@
       });
     }
     layout();
-    var w = wander(0);
-    A.x = w.x;
-    A.y = w.y;
+    if (L) { var w = wander(0); A.x = w.x; A.y = w.y; }
 
     /* the site is dark only: should the light theme ever be set, the strands go */
     new MutationObserver(function () {
       light = root.getAttribute("data-theme") === "light";
       canvas.style.display = light ? "none" : "";
-      hx.classList.toggle("has-strands", shown && !light);
+      if (hx) { hx.classList.toggle("has-strands", shown && !light); }
       if (light) { halt(); } else { kick(); }
     }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
-    var fig = hx.querySelector(".hx-fig");
+    /* the anchors move when the page reflows (fonts, the work page's views, the ID card dropping in) */
+    var pend = 0;
+    function relayout() { if (!pend) { pend = requestAnimationFrame(function () { pend = 0; layout(); }); } }
     if ("ResizeObserver" in window) {
-      var ro = new ResizeObserver(layout);
-      [hx, hx.querySelector(".hx-main"), fig].forEach(function (e) { if (e) { ro.observe(e); } });
-    } else {
-      window.addEventListener("resize", layout);
+      var ro = new ResizeObserver(relayout);
+      [canvas, body, hx, hx && hx.querySelector(".hx-main"), hx && hx.querySelector(".hx-fig")].forEach(function (e) { if (e) { ro.observe(e); } });
     }
-    if (fig) { new MutationObserver(layout).observe(fig, { childList: true }); } /* the framed portrait took the card's place */
+    window.addEventListener("resize", relayout);
+    window.addEventListener("hashchange", relayout);
+    var fig = hx && hx.querySelector(".hx-fig");
+    if (fig) { new MutationObserver(relayout).observe(fig, { childList: true }); } /* the framed portrait took the card's place */
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     if (!moving()) { return; }
     listen();
-    /* no frames while less than a fifth of the hero is on screen, or the tab is hidden */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (en) {
-        onScreen = en[en.length - 1].intersectionRatio >= 0.2;
-        if (onScreen) { kick(); } else { halt(); }
-      }, { threshold: [0, 0.2] }).observe(hx);
-    } else {
-      onScreen = true;
-      kick();
-    }
+    watchOthers();
     doc.addEventListener("visibilitychange", function () { if (doc.hidden) { halt(); } else { kick(); } });
+    kick();
   }
 
-  /* ---------- start: after the ID card has loaded, or after 600 ms of idle time, so the strands never delay it ---------- */
+  /* ---------- start: on home after the ID card has loaded, everywhere after 600 ms of idle time, so the strands never delay the page ---------- */
   var started = false, watch = null;
   function begin() {
     if (started || root.getAttribute("data-theme") === "light") { return; }
@@ -558,9 +679,9 @@
   function whenIdle() {
     setTimeout(function () {
       if (window.requestIdleCallback) { window.requestIdleCallback(begin, { timeout: 600 }); } else { begin(); }
-    }, 600);
+    }, page === "home" ? 600 : 200);
   }
-  var cardBox = hx.querySelector(".hx-fig");
+  var cardBox = hx && hx.querySelector(".hx-fig");
   if (cardBox && hx.querySelector(".ly")) {
     watch = new MutationObserver(function () {
       var ly = hx.querySelector(".ly");
