@@ -60,7 +60,6 @@
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
   };
-  window.PF_IC = IC; /* js/play.js prints the same icons on its data points */
 
   /* ---------- illustrative visuals (generated SVG, never real client data) ---------- */
   var vgc = 0;
@@ -2049,7 +2048,7 @@
      This part builds everything that is text (one section per scene, all of it readable with no 3D at all), the chapter rail and
      the still fallback, and works out the timeline from the sections' positions: g runs from 0 to 6, one unit per scene, measured
      at the middle of the screen. js/story.js draws g; scrolling back gives back every earlier state. Words: story in content.js.
-     The stations, archive cards and figures follow work, certs, hero.facts, process and play by themselves. */
+     The stations, archive cards and figures follow work, certs, hero.facts, process and story.labels by themselves. */
   var STIDS = ["hero-scene", "unknown-scene", "portal-scene", "work-scene", "archive-scene", "contact-scene"];
   function robotSvg(mode) { /* the still robot: dim, mint-lit or waving */
     var eye = mode === "dim" ? "var(--tx)" : "var(--ac)", eo = mode === "dim" ? 0.55 : 1, wave = mode === "wave";
@@ -2219,7 +2218,7 @@
       projects: all, info: all.map(scInfo), vis: vis, cropSvg: cropSvg, IC: IC, DTI: DTI, types: types,
       facts: ((C.hero && C.hero.facts) || []).map(function (f) { return { v: f.value === "projects" ? String(N) : f.value, l: f.label }; }),
       certs: ((C.certs && C.certs.items) || []).map(function (c) { return c.title; }), certLabel: Ar.certs || "Certifications",
-      steps: steps.map(function (s) { return s.title; }), labels: (C.play && C.play.labels) || {}, fonts: siteFonts(), reduce: reduce,
+      steps: steps.map(function (s) { return s.title; }), labels: ST.labels || {}, fonts: siteFonts(), reduce: reduce,
       g: function () { return g; }, wkT: wkT, wkJ: wkJ, cross: cross,
       ready: done, fail: fallback
     };

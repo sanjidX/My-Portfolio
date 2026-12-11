@@ -9,7 +9,7 @@
    use the clock.
 
    What is in the scene comes from content.js through ctx: stations from every project in work.categories, archive cards from their
-   close-ups and certifications, big figures from hero.facts, tags from play.labels, frame labels from process.steps. Nothing is
+   close-ups and certifications, big figures from hero.facts, tags from story.labels, frame labels from process.steps. Nothing is
    written here by hand about a project.
 
    three.js is the copy inside js/lanyard.js (window.SanjidLanyard.THREE); no second copy. The robot is built in code in makeRobot()

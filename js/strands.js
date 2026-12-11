@@ -602,13 +602,13 @@
     window.addEventListener("click", function (e) {
       var d = down, t = e.target;
       down = null;
-      if (!d || d.card || k <= 0.5 || !t.closest || t.closest("a,button,input,select,textarea,label,summary,dialog,canvas,.ly-view,.ly-ui,.hx-card,.pl-stage,.st-stage")) { return; }
+      if (!d || d.card || k <= 0.5 || !t.closest || t.closest("a,button,input,select,textarea,label,summary,dialog,canvas,.ly-view,.ly-ui,.hx-card,.st-stage")) { return; }
       if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 12 || String(window.getSelection())) { return; }
       pulses.push({ x: e.clientX, y: e.clientY, born: time, r: 0, band: 18, power: 1 });
       if (pulses.length > 4) { pulses.shift(); }
     }, { passive: true });
   }
-  /* the other 3D scenes: the ID card, the playground and the story stage */
+  /* the other 3D scenes: the ID card and the story stage */
   function watchOthers() {
     if (!("IntersectionObserver" in window)) { return; }
     var seen = [], io = new IntersectionObserver(function (en) {
@@ -619,7 +619,7 @@
       others = seen.length;
       kick();
     });
-    function look() { [".ly-view", ".pl-stage", ".st-stage"].forEach(function (sel) { [].forEach.call(doc.querySelectorAll(sel), function (e) { if (!e.__strandsSeen) { e.__strandsSeen = true; io.observe(e); } }); }); }
+    function look() { [".ly-view", ".st-stage"].forEach(function (sel) { [].forEach.call(doc.querySelectorAll(sel), function (e) { if (!e.__strandsSeen) { e.__strandsSeen = true; io.observe(e); } }); }); }
     look();
     new MutationObserver(look).observe(body, { childList: true, subtree: true });
   }

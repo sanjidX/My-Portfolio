@@ -31,7 +31,7 @@ strands: {
 - **Softer or stronger background:** `fade.floor` (0 makes them disappear, 1 means no fade). **Slower or faster fade:** `fade.home` and `fade.pages`.
 - **Change how many:** `strands`. `desktop` applies from 1000 px wide, `phone` below that. **Smoothness:** `points` is the number of points along each strand; more costs more speed.
 
-Only one 3D scene runs at full rate: when the ID card, the playground or the story is on screen and the strands are at the floor, the strands stand still and the other scene gets the frames. With reduced motion or data saver they are drawn still and redrawn only when the fade changes; without WebGL the same shapes are drawn flat. On a slow device they halve their own number.
+Only one 3D scene runs at full rate: when the ID card or the story is on screen and the strands are at the floor, the strands stand still and the other scene gets the frames. With reduced motion or data saver they are drawn still and redrawn only when the fade changes; without WebGL the same shapes are drawn flat. On a slow device they halve their own number.
 
 ## Data flow (home page)
 
@@ -53,17 +53,6 @@ The counts ("sent" and "items checked") are only what has moved on screen during
 - **The three close-ups:** the box visits three parts of the drawing. A project's `closeups` (optional) names them.
 - **Words:** `work.intro` above the steps; `work.steps` for "Open case study", the counter and "Illustrative visual".
 
-## Data playground (home page)
-
-"Good AI starts with good data.", just before Contact: a heap of data points that visitors can push, pick up (which labels one) and throw. The code is `js/play.js`; everything you would change is in `js/content.js`, in the `play` block.
-
-- **Labels:** `labels` lists the names given to each kind of point, for example `audio: ["speech", "noise", "speaker"]`.
-- **How many:** `settings.desktop` and `settings.phone`, between 16 and 36. The mix of video, audio, text and image follows your projects' `data` fields, with at least four of each.
-- **Turn it off:** set `settings.enabled: false` and the section disappears.
-- **Words:** `heading` (its last word is set in italic), `help`, `button`, `count`, `done` and `describe` (read out by screen readers).
-
-With reduced motion the heap appears already settled. Without WebGL it is drawn flat.
-
 ## My story (story.html)
 
 A scroll-driven 3D story of a soft robot that knows nothing until it learns from labeled data: it sits among unlabeled data, walks through a glowing labeling frame, lights up, passes your projects one by one, looks back at an archive and waves. It is reached from the menu item "My story". The code is `js/story.js` (drawing) and `storyPage()` in `js/main.js` (the words and the scroll); it uses the three.js copy inside `js/lanyard.js`, so there is only one.
@@ -72,7 +61,7 @@ It has no list of its own. Everything in the scene follows `js/content.js`:
 
 - **Stations:** one for every project in `work.categories` that has a `data` field, in the order written. The colour is the project's first `data` entry; the panel is the project's `visual`. Add, remove or reorder a project and the station, its words, its archive card and the figures follow.
 - **Archive:** the three close-ups of each project (`closeups`), one card for every certification in `certs`, and the three big figures from `hero.facts` (the value `"projects"` counts the projects).
-- **Frame labels:** the titles in `process.steps`. **Tags on the data:** `play.labels`.
+- **Frame labels:** the titles in `process.steps`. **Tags on the data:** `story.labels`.
 - **Words:** the `story` block (headings, the chapter names on the rail in `chapters`, "Skip the story", the screen-reader description `describe`, the note under the last scene).
 
 Reduced motion shows one still frame for each scene and cross-fades them as you scroll. Without WebGL, with data saver or if the 3D fails for any reason, the page shows a drawn (SVG) still robot in three poses instead; the words, the chapter rail and every link work the same either way. On a slow device the 3D lowers its own quality (first the glow, then the shadows, then the sharpness).

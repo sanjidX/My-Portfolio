@@ -401,34 +401,9 @@ window.PORTFOLIO = {
       { name: "Languages", list: ["English (Fluent)", "Bengali (Native)", "Hindi", "Urdu"] }
     ]
   },
-  /* The data playground, just before Contact: the headline painted on a wall, and a heap of data points to push, pick up
-     (which labels one) and throw. Its last word is set in italic.
-     labels = the names handed out in turn to each kind of data point. In tag, {type} and {label} are filled in; in count,
-     {n} and {total}; in announce (read out by screen readers), {tag} and {count}.
-     How many of each kind there are follows the "data" fields of the projects in work, with at least four of each.
-     settings: desktop and phone = how many data points (at most 36). enabled: false removes the whole section. */
-  play: {
-    eyebrow: "09 · Playground",
-    heading: "Good AI starts with good data.",
-    help: "Push them. Pick one up to label it. Throw it.",
-    button: "Drop a new batch",
-    count: "{n} of {total} labeled",
-    done: "Dataset complete.",
-    tag: "{type} · {label}",
-    announce: "Labeled {tag}. {count}",
-    types: { video: "Video", audio: "Audio", text: "Text", image: "Image" },
-    labels: {
-      video: ["event", "driver behavior"],
-      audio: ["speech", "noise", "speaker"],
-      text: ["neutral", "insult", "PII"],
-      image: ["masked", "composite tile"]
-    },
-    describe: "A heap of glossy data points in front of the words \"Good AI starts with good data.\" Each point carries a video, audio, text or image icon. Push them with the pointer, pick one up to label it, and throw it.",
-    settings: { enabled: true, desktop: 36, phone: 22 }
-  },
   contact: {
     heading: "Let's work together",
-    eyebrow: "10 · Contact",
+    eyebrow: "09 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
@@ -438,7 +413,7 @@ window.PORTFOLIO = {
   /* The "My story" page (story.html, js/story.js): a scroll-driven 3D story of a plush robot that knows nothing until it learns from
      labeled data. It has no project list of its own: the stations are every project in work that has a "data" field, the archive
      cards are their close-ups and the certifications in certs, the big figures are hero.facts, the labels around the glowing frame
-     are process.steps and the tags on the data are play.labels. The contact scene uses contact. Only the words are here.
+     are process.steps and the tags on the data are labels, below. The contact scene uses contact. Only the words are here.
      chapters names the six scenes on the chapter rail, in order. */
   story: {
     nav: "My story",
@@ -448,6 +423,13 @@ window.PORTFOLIO = {
     loading: "Loading the story",
     scroll: "Scroll",
     chapters: ["Origin", "Unlabeled", "Where I come in", "Projects", "Archive", "Let's talk"],
+    /* labels: the names handed out in turn to the pieces of data that pass through the glowing frame, by kind of data */
+    labels: {
+      video: ["event", "driver behavior"],
+      audio: ["speech", "noise", "speaker"],
+      text: ["neutral", "insult", "PII"],
+      image: ["masked", "composite tile"]
+    },
     hero: { kicker: "My story", heading: "Every AI starts out knowing nothing.", text: "It learns from data that people label. Scroll to see where I come in." },
     unknown: { statement: "Unlabeled", text: "Video, audio, text and images arrive raw. To an AI, it is all noise." },
     portal: { kicker: "Annotation & QA", heading: "This is where I come in.", text: "I label each item to the guidelines and check it before it moves on." },
