@@ -245,10 +245,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* the still picture of the card at rest, until the card starts on the visitor's first input. It is drawn exactly where the card's
    first frame will be: the card scales with min(height, width / 0.6914) of its area and its top sits at 19.5% of the height.
    --R is the picture's height over that size when it was captured (set from the capture, see README) */
-.ly-poster{--R:1;position:absolute;inset:0;pointer-events:none;
+.ly-poster{--R:1.1453; /* assets/id-card-poster.webp, captured in a 460 x 762 slot */
+  position:absolute;inset:0;pointer-events:none;
   -webkit-mask-image:linear-gradient(180deg,transparent,#000 10%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(180deg,transparent,#000 10%,#000 86%,transparent),linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-composite:intersect}
 .ly-poster img{--ph:calc(var(--R) * min(100cqh,144.63cqw));position:absolute;left:50%;top:calc((100cqh - var(--ph)) * .195);width:auto;max-width:none;height:var(--ph);transform:translateX(-50%)}
+@media(max-width:759px){.ly-poster{--R:1}} /* assets/id-card-poster-sp.webp, captured in a 350 x 460 slot */
 .ly--poster .ly-ph{display:none}
 .ly--poster .ly-3d{transition:none}
 /* framed portrait: it stands in for the card when the card cannot run. The frame turns slowly, the card floats and tilts toward the mouse */
@@ -356,6 +358,7 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .rs-v.is-wait{opacity:.01}
 .rs-l{max-width:22ch;margin-top:14px;color:var(--mu);font:400 15px/1.45 var(--sans)}
 .rs-bar{position:relative;display:block;width:min(100%,160px);height:3px;margin-top:16px;border-radius:3px;background:var(--ln)}
+.rs-bar--none{visibility:hidden} /* keeps every figure on one baseline */
 .rs-bar i{position:absolute;inset:0;width:var(--p);border-radius:3px;background:linear-gradient(90deg,var(--ac2),var(--ac));box-shadow:0 0 12px -1px var(--ac)}
 /* more than five figures: they wrap into rows, standing flat */
 .rs--wrap{flex-wrap:wrap;row-gap:40px;height:auto}
@@ -632,11 +635,10 @@ body.gal-open{overflow:hidden}
   .fp-t{font-size:clamp(1.8rem,8vw,2.2rem)}
   .fp-x{font-size:17px}
 }
-}
 /* how I keep quality high: one labeled item taken apart into its layers (js/motion.js). The section owns its scroll height from the
    first paint (300vh, 220vh on narrow screens) and pins a stage of one screen. The layers are flat 520 × 320 planes stacked in CSS 3D,
    scaled by --s; the callouts are the real list of steps, placed beside the stack and joined to anchors on their layers by fine lines */
-#process{position:relative;height:300vh}
+#process{position:relative;height:300vh;overflow-x:clip} /* clip, not hidden: the stage stays sticky */
 .ax-stage{position:sticky;top:var(--nav-h);height:calc(100vh - var(--nav-h));height:calc(100svh - var(--nav-h))}
 .ax-in{position:relative;display:flex;flex-direction:column;height:100%}
 .ax-head{position:relative;z-index:3;padding-top:clamp(14px,3svh,40px)}
@@ -721,7 +723,7 @@ body.gal-open{overflow:hidden}
 /* close-ups: square frames on a tilted ring, turned by the scroll and by dragging (js/motion.js). Two large words sit over it */
 #ring{position:relative;min-height:100vh;min-height:100svh;padding-block:96px;overflow-x:clip}
 .rg-in{display:flex;flex-direction:column;min-height:calc(100svh - 192px)}
-.rg-stage{--rg-card:280px;position:relative;flex:1;min-height:clamp(440px,64svh,760px);margin-top:18px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+.rg-stage{--rg-card:clamp(150px,15vw,230px);position:relative;flex:1;min-height:clamp(440px,64svh,760px);margin-top:18px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .rg-stage.is-drag{cursor:grabbing}
 .rg-list{position:absolute;inset:0}
 .rg-li{position:absolute;left:50%;top:50%;width:var(--rg-card);height:var(--rg-card);margin:calc(var(--rg-card) / -2) 0 0 calc(var(--rg-card) / -2)}
@@ -733,21 +735,19 @@ body.gal-open{overflow:hidden}
 .rg-cap{position:absolute;left:10px;right:10px;bottom:10px;padding:5px 8px;border-radius:5px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--tx);font:500 10.5px/1.3 var(--mono);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rg-f:hover .rg-pic,.rg-f:focus-visible .rg-pic{filter:none}
 .rg-f:focus-visible{outline:2px solid var(--ac);outline-offset:5px}
-.rg-word{position:absolute;z-index:200;margin:0;color:color-mix(in srgb,var(--tx) 92%,transparent);font:400 clamp(72px,13vw,200px)/.9 var(--serif);letter-spacing:-.03em;white-space:nowrap;pointer-events:none;text-shadow:0 6px 50px rgba(7,8,10,.7)}
+.rg-word{position:absolute;z-index:200;margin:0;color:color-mix(in srgb,var(--tx) 92%,transparent);font:400 clamp(56px,11vw,176px)/.9 var(--serif);letter-spacing:-.03em;white-space:nowrap;pointer-events:none;text-shadow:0 6px 50px rgba(7,8,10,.7)}
 .rg-word .acc{padding-right:.08em}
 .rg-w1{left:0;top:0}
 .rg-w2{right:0;bottom:0}
 .rg-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-top:22px}
 .rg-hint{color:var(--fa)}
 .rg-foot .note{margin:0}
-@media(max-width:1099px){.rg-stage{--rg-card:220px}}
-@media(max-width:759px){#ring{padding-block:72px}.rg-stage{--rg-card:150px;min-height:clamp(380px,58svh,560px)}}
-}
+@media(max-width:759px){#ring{padding-block:72px}.rg-stage{--rg-card:136px;min-height:clamp(380px,58svh,560px)}}
 /* more about me: four panels that trade width; hover or keyboard focus opens one. Touch screens and phones show them all open */
-.pn{container-type:inline-size;display:flex;gap:10px;height:clamp(380px,56vh,560px);height:clamp(380px,56svh,560px)}
+.pn-row{container-type:inline-size;display:flex;gap:10px;height:clamp(380px,56vh,560px);height:clamp(380px,56svh,560px)}
 .pn-li{flex:1 1 0;min-width:0;transition:flex-grow .9s var(--ease),opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s)}
-.pn:hover .pn-li,.pn:focus-within .pn-li{flex-grow:.72}
-.pn .pn-li:hover,.pn .pn-li:focus-within{flex-grow:3.1}
+.pn-row:hover .pn-li,.pn-row:focus-within .pn-li{flex-grow:.72}
+.pn-row .pn-li:hover,.pn-row .pn-li:focus-within{flex-grow:3.1}
 .pn-p{position:relative;isolation:isolate;display:block;height:100%;overflow:hidden;border:1px solid var(--ln);border-radius:var(--r-lg);background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);transition:border-color .4s}
 .pn-p::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(90% 70% at 70% 20%,#000,transparent 80%);mask-image:radial-gradient(90% 70% at 70% 20%,#000,transparent 80%)}
 .pn-p::after{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:0 0 12px var(--ac);transform:scaleX(0);transform-origin:0 50%;transition:transform .9s var(--ease)}
@@ -769,8 +769,8 @@ body.gal-open{overflow:hidden}
 .pn-li:hover .pn-body,.pn-li:focus-within .pn-body{opacity:1;transform:none;transition-delay:.18s}
 .pn-li:hover .pn-go{border-color:color-mix(in srgb,var(--ac) 60%,transparent)}
 @media(max-width:767px),(hover:none){
-  .pn{flex-direction:column;height:auto}
-  .pn-li,.pn:hover .pn-li,.pn:focus-within .pn-li,.pn .pn-li:hover,.pn .pn-li:focus-within{flex:none}
+  .pn-row{flex-direction:column;height:auto}
+  .pn-li,.pn-row:hover .pn-li,.pn-row:focus-within .pn-li,.pn-row .pn-li:hover,.pn-row .pn-li:focus-within{flex:none}
   .pn-p{display:flex;flex-direction:column;justify-content:flex-end;min-height:220px;border-color:var(--ln2)}
   .pn-p::after{transform:none}
   .pn-em{width:min(46%,170px);color:color-mix(in srgb,var(--ac) 40%,var(--ln2))}
@@ -806,7 +806,7 @@ body.gal-open{overflow:hidden}
 .foot .meta{margin-top:12px;font-size:.84rem}
 /* the wordmark: one line that fills the width of the page column (--wm is its width in em, measured for "Sanjid.") */
 .foot-wmw{container-type:inline-size}
-.foot-wm{--wm:2.83;margin:clamp(14px,3vw,34px) 0 clamp(18px,3vw,36px);color:var(--tx);font:400 clamp(64px,17vw,260px)/.9 var(--serif);font-size:clamp(64px,calc(100cqi / var(--wm)),420px);letter-spacing:-.03em;white-space:nowrap;-webkit-user-select:none;user-select:none}
+.foot-wm{--wm:2.19;margin:clamp(14px,3vw,34px) 0 clamp(18px,3vw,36px);color:var(--tx);font:400 clamp(64px,17vw,260px)/.9 var(--serif);font-size:clamp(56px,calc(100cqi / var(--wm)),620px);letter-spacing:-.03em;white-space:nowrap;-webkit-user-select:none;user-select:none}
 .foot-wm span{color:var(--ac)}
 .totop{min-height:40px;padding:0 16px;font-size:.86rem}
 

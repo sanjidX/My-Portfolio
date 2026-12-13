@@ -293,7 +293,7 @@
           cos.forEach(function (c) {
             var gi = c.step < 0 ? 0 : c.step, on = g[gi] > 0.02;
             c.el.classList.toggle("is-on", on);
-            c.el.classList.toggle("is-cur", mode === "cap" ? c.step === Math.max(n, 0) : (c.step === n || (c.step < 0 && n === 0)));
+            c.el.classList.toggle("is-cur", mode === "cap" ? c.step === Math.max(n, 0) : (c.step >= 0 ? c.step === n : n === 0));
             if (c.ln) { c.ln.classList.toggle("is-on", on); }
           });
           shown = cur = n;
@@ -315,8 +315,9 @@
     var held = null, moved = 0, block = false, cache = [];
     if (!N) { return null; }
     function measure() {
-      var W = stage.clientWidth, H = stage.clientHeight, card = parseFloat(window.getComputedStyle(stage).getPropertyValue("--rg-card")) || 280;
-      k = clamp(Math.min((W - card) / (2 * RX), (H - card) / (2 * RY)), 0.2, 1);
+      var W = stage.clientWidth, H = stage.clientHeight, card = lis[0].offsetWidth || 230; /* the frame size, from --rg-card in css/style.css */
+      /* on narrow screens the ring may run a little past the edges (the section clips it), so it keeps some breadth */
+      k = clamp(Math.min((W * (W < 600 ? 1.3 : 1) - card) / (2 * RX), (H - card) / (2 * RY)), 0.2, 1);
       cache = [];
     }
     function draw() {

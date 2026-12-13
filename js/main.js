@@ -1373,7 +1373,7 @@
     var IM = C.impact.items;
     put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
       return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
-        '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : "") + "</div></li>";
+        '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : '<span class="rs-bar rs-bar--none" aria-hidden="true"></span>') + "</div></li>";
     }).join("") + "</ul>"), "sec");
 
     if (allP.length) {
@@ -1409,7 +1409,7 @@
     /* Close-ups: the ring */
     if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
     /* More about me: the panels; each one is the whole link */
-    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn">' + E.items.map(function (e) {
+    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn-row">' + E.items.map(function (e) {
       return '<li class="pn-li reveal"><a class="pn-p" href="' + esc(e.href) + '"><span class="pn-em" aria-hidden="true">' + icon(IC[PNI[e.href]] || IC.arrow) + "</span>" +
         '<span class="pn-spine" aria-hidden="true"><b>' + esc(e.n) + "</b><span>" + esc(e.title) + "</span></span>" +
         '<span class="pn-body"><span class="pn-n k">' + esc(e.n) + '</span><h3 class="pn-t">' + esc(e.title) + '</h3><span class="pn-d">' + esc(e.text) + "</span>" +
