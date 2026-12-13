@@ -56,6 +56,9 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     seal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>',
+    cap: '<path d="M2 9.5l10-5 10 5-10 5z"/><path d="M6 11.5v4.6c0 1.6 2.7 2.9 6 2.9s6-1.3 6-2.9v-4.6M22 9.5v5.5"/>',
+    case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3 13h18"/>',
+    bars: '<rect x="3" y="4" width="12" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="8" height="4" rx="2"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
@@ -268,7 +271,26 @@
      home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
      The data strands (js/strands.js) run behind it all; hovering the name shows an annotation frame around it. */
   var HX = C.hero || {};
-  var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
+  /* the card's still pictures (captured from the card itself, at twice the slot's size): from 760 px wide, and below */
+  var LY_POSTER = { wide: "assets/id-card-poster.webp", narrow: "assets/id-card-poster-sp.webp" };
+  /* the first sign of a visitor: a wheel turn, a pointer move or press, a touch or a key, or a page already scrolled past 50 px
+     (a restored position). The ID card and the data strands (js/strands.js keeps its own copy) start then, so the first screen
+     never waits for 3D */
+  function firstInput(fn) {
+    var evs = ["wheel", "pointermove", "pointerdown", "touchstart", "keydown"], opt = { passive: true, capture: true }, done = false;
+    function go() {
+      if (done) { return; }
+      done = true;
+      evs.forEach(function (e) { window.removeEventListener(e, go, opt); });
+      window.removeEventListener("scroll", far, opt);
+      fn();
+    }
+    function far() { if (window.pageYOffset > 50) { go(); } }
+    evs.forEach(function (e) { window.addEventListener(e, go, opt); });
+    window.addEventListener("scroll", far, opt);
+    far();
+  }
+  var LYH =page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
   var hxGrab = function () {};
   function portraitH() {
     return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
@@ -285,8 +307,10 @@
       }).join("") + '</div><div class="hero-links">' + linkCtas.map(function (c) {
         return '<a href="' + esc(c.href) + '">' + esc(c.label) + '<span aria-hidden="true">→</span></a>';
       }).join("") + "</div></nav></div>";
-    /* the card's place: a dashed outline the size of the card holds it until the card drops in */
-    var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
+    /* the card's place: a still picture of the card at rest (its first frame) holds it until the card starts on the visitor's first
+       input; should the picture be missing, a dashed outline the size of the card holds it and the card drops in */
+    var poster = '<picture class="ly-poster"><source media="(max-width:759px)" srcset="' + LY_POSTER.narrow + '"><img src="' + LY_POSTER.wide + '" alt="' + esc(LYH ? LYH.alt : "") + '" fetchpriority="high" decoding="async"></picture>';
+    var id = LYH ? '<div class="ly hx-id ly--poster" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span>' + poster + '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
     var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
     /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
@@ -807,36 +831,134 @@
     }
   }
 
-  /* "What I annotate" bento: card borders light up near the cursor (neighbouring cards too), a spotlight follows it
-     inside the card (the shared --mx/--my effect), and a click sends a ring of light across the grid.
-     Light needs a mouse; taps still send the ring; reduced motion turns the ring off. */
-  function bento() {
-    var b = $(".bento"), sec = $("#focus");
-    if (!b || !sec) { return; }
-    var cards = $$(".focus > li", b), fx = $(".bento-fx", b), R = 260, px = 0, py = 0, raf = 0;
-    function paint() {
-      raf = 0;
-      cards.forEach(function (c) {
-        var r = c.getBoundingClientRect(), dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
-        c.style.setProperty("--mx", (px - r.left).toFixed(1) + "px");
-        c.style.setProperty("--my", (py - r.top).toFixed(1) + "px");
-        c.style.setProperty("--o", Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / R).toFixed(3));
-      });
-    }
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      sec.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; if (!raf) { raf = requestAnimationFrame(paint); } }, { passive: true });
-      sec.addEventListener("pointerleave", function () { cancelAnimationFrame(raf); raf = 0; cards.forEach(function (c) { c.style.setProperty("--o", "0"); }); });
-    }
-    if (reduce || !fx) { return; }
-    b.addEventListener("click", function (e) {
-      var r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, h = r.height;
-      var d = 2 * Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
-      var ring = doc.createElement("i");
-      ring.style.cssText = "left:" + x.toFixed(1) + "px;top:" + y.toFixed(1) + "px;--d:" + Math.round(d) + "px";
-      fx.appendChild(ring);
-      setTimeout(function () { if (ring.parentNode) { ring.parentNode.removeChild(ring); } }, 1600);
-    });
+  /* ---------- home: the scroll-driven sections (Results, About, Focus, Process, Close-ups, Explore, Contact) ----------
+     The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  /* text printed character by character: each word is kept whole, so a half-lit word never breaks across lines */
+  function printH(t) {
+    return String(t).split(" ").map(function (w) {
+      return '<span class="fp-wd">' + Array.from(w).map(function (c) { return '<span class="fp-c">' + esc(c) + "</span>"; }).join("") + "</span>";
+    }).join(" ");
   }
+  /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes, bottom to top: the guidelines, the data (the first
+     project's drawing), the annotation boxes on its three close-up areas, an edge-case flag, self-QA ticks and a report card */
+  var AXK = 1.4, AXX = 36, AXY = 34; /* where the 320 × 180 drawing sits on a plane */
+  function axBox(c) { /* a close-up area, trimmed to the drawing, in plane coordinates */
+    var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
+    return { x: AXX + l * AXK, y: AXY + t * AXK, w: (r - l) * AXK, h: (b - t) * AXK };
+  }
+  function corners(b, s) { /* the corner marks of an annotation box */
+    var x = n1(b.x), y = n1(b.y), r = n1(b.x + b.w), u = n1(b.y + b.h);
+    return "M" + x + " " + (y + s) + "V" + y + "H" + (x + s) + "M" + (r - s) + " " + y + "H" + r + "V" + (y + s) + "M" + r + " " + (u - s) + "V" + u + "H" + (r - s) + "M" + (x + s) + " " + u + "H" + x + "V" + (u - s);
+  }
+  function axLayers(e) {
+    var x = e.x, sh = scInfo(e).shots, L = (C.process && C.process.layers) || {}, bx = sh.map(function (s) { return axBox(s.crop); });
+    var plane = function (cls) { return '<rect class="ax-pl' + (cls ? " " + cls : "") + '" x=".5" y=".5" width="519" height="319" rx="10"/>'; };
+    var svg = function (inner) { return '<svg viewBox="0 0 520 320" focusable="false">' + inner + "</svg>"; };
+    var o = [], s = "", i, y;
+    /* guidelines: a ruled sheet with a few rule boxes, labeled SoT */
+    s = plane("ax-pl--sheet") + '<text class="ax-sot" x="40" y="62">SoT</text><path class="ax-rule" d="M40 76H480"/>';
+    for (i = 0; i < 8; i++) {
+      y = 100 + i * 24;
+      s += (i % 2 ? "" : '<rect class="ax-cb" x="40" y="' + (y - 9) + '" width="12" height="12" rx="3"/>' + (i < 5 ? '<path class="ax-cbk" d="M43 ' + (y - 3) + "l2.6 2.6 4.6-5.2" + '"/>' : "")) +
+        '<path class="ax-rule" d="M' + (i % 2 ? 64 : 64) + " " + y + "H" + [440, 380, 470, 300, 420, 360, 460, 330][i] + '"/>';
+    }
+    o.push(svg(s));
+    /* the data: the project's drawing, the same one the project steps use */
+    o.push(svg(plane("ax-pl--data") + vis(x, false).replace(/^<svg [^>]*>/, '<svg x="' + AXX + '" y="' + AXY + '" width="' + 320 * AXK + '" height="' + 180 * AXK + '" viewBox="0 0 320 180">')));
+    /* annotation: corner-mark boxes with their tags, in the project's data colour */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b, k) {
+      var tw = sh[k].name.length * 6.2 + 14, ty = b.y > 22 ? b.y - 19 : b.y + 4, tx = Math.min(b.x, 516 - tw);
+      s += '<rect class="ax-bx" x="' + n1(b.x) + '" y="' + n1(b.y) + '" width="' + n1(b.w) + '" height="' + n1(b.h) + '" rx="3"/><path class="ax-bc" d="' + corners(b, 12) + '"/>' +
+        '<rect class="ax-tg" x="' + n1(tx) + '" y="' + n1(ty) + '" width="' + n1(tw) + '" height="15" rx="3"/><text class="ax-tgt" x="' + n1(tx + 7) + '" y="' + n1(ty + 10.6) + '">' + esc(sh[k].name) + "</text>";
+    });
+    o.push(svg(s));
+    /* edge cases: a dashed box and a small "?" flag on the second area */
+    var b2 = bx[1], fx = Math.min(b2.x + b2.w - 2, 494), fy = Math.max(b2.y - 30, 8);
+    o.push(svg(plane("ax-pl--glass") + '<rect class="ax-dash" x="' + n1(b2.x - 6) + '" y="' + n1(b2.y - 6) + '" width="' + n1(b2.w + 12) + '" height="' + n1(b2.h + 12) + '" rx="5"/>' +
+      '<path class="ax-pole" d="M' + n1(fx) + " " + n1(b2.y - 4) + "V" + n1(fy) + '"/><path class="ax-flag" d="M' + n1(fx) + " " + n1(fy) + "h22l-5 7 5 7h-22z" + '"/><text class="ax-q" x="' + n1(fx + 8.5) + '" y="' + n1(fy + 10.6) + '">?</text>'));
+    /* self-QA: a mint tick at the corner of every box */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b) {
+      var cx = n1(Math.min(b.x + b.w, 508)), cy = n1(Math.max(b.y + b.h, 12));
+      s += '<circle class="ax-ok" cx="' + cx + '" cy="' + cy + '" r="9"/><path class="ax-okc" d="M' + n1(cx - 4) + " " + cy + "l2.8 2.8 5.2-5.6" + '"/>';
+    });
+    o.push(svg(s));
+    /* report: a small card with three labeled bars and no numbers */
+    s = plane("ax-pl--glass") + '<rect class="ax-card" x="318" y="206" width="180" height="96" rx="9"/>';
+    (L.report || []).slice(0, 3).forEach(function (t, k) {
+      var yy = 230 + k * 26;
+      s += '<text class="ax-rt" x="332" y="' + yy + '">' + esc(t) + '</text><rect class="ax-rb" x="332" y="' + (yy + 5) + '" width="152" height="4" rx="2"/><rect class="ax-rf" x="332" y="' + (yy + 5) + '" width="' + [128, 96, 146][k] + '" height="4" rx="2"/>';
+    });
+    o.push(svg(s));
+    return o;
+  }
+  function processH(P, first) {
+    var L = P.layers || {}, steps = P.steps || [], layers = first ? axLayers(first) : [];
+    /* layer l: 0 guidelines, 1 data, 2 to 5 the other steps; step n sits on layer n (n = 0) or n + 1 */
+    var stepOf = [0, -1, 1, 2, 3, 4];
+    var stack = layers.map(function (svg, l) {
+      var n = stepOf[l];
+      /* the anchor of its callout: I on the right, the data and II on the left, then right and left in turn */
+      var side = l === 1 || n % 2 ? "l" : "r";
+      return '<div class="ax-layer" data-l="' + l + '" style="--l:' + l + '">' + svg + '<span class="ax-pin ax-pin--' + side + '"></span>' +
+        (n >= 0 && steps[n] ? '<span class="ax-tag">' + ROMAN[n] + "</span>" : "") + "</div>";
+    }).join("");
+    var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
+    return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + kicker(P.eyebrow, P.heading) + "<h2>" + accent(P.heading) + "</h2></header>" +
+      (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
+      (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack">' + stack + "</div></div></div>" : "") +
+      '<ol class="ax-steps">' + steps.map(function (s, n) {
+        var l = n ? n + 1 : 0;
+        return '<li class="ax-co" data-l="' + l + '" data-side="' + (n % 2 ? "l" : "r") + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
+      }).join("") + "</ol>" +
+      (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="1" data-side="l" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
+      (layers.length ? '<div class="ax-lines" aria-hidden="true">' + lines + "</div>" : "") +
+      '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
+      (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
+  }
+  /* Close-ups: frames taken in turn from the projects (every first close-up, then every second, ...) */
+  function ringShots(list) {
+    var R = C.ring || {}, info = list.map(scInfo), n = Math.min(Math.max(R.count || 0, list.length), 12), out = [], k, j;
+    for (k = 0; k < 3 && out.length < n; k++) {
+      for (j = 0; j < list.length && out.length < n; j++) { out.push({ e: list[j], s: info[j].shots[k] }); }
+    }
+    return out;
+  }
+  function ringCrop(e, c) { /* the close-up area, trimmed to the drawing, filling a square frame */
+    var l = Math.max(0, c[0]), t = Math.max(0, c[1]), r = Math.min(320, c[0] + c[2]), b = Math.min(180, c[1] + c[3]);
+    return cropSvg(e.x, [l, t, r - l, b - t], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+  }
+  function ringH(list) {
+    var R = C.ring, shots = ringShots(list), w = R.words || [];
+    var colour = function (x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; };
+    return '<div class="wrap rg-in">' + kicker(R.eyebrow, R.heading) + '<h2 class="sr">' + esc(R.heading) + "</h2>" + (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") +
+      '<div class="rg-stage">' + (w[0] ? '<p class="rg-word rg-w1" aria-hidden="true">' + (w.length > 1 ? esc(w[0]) : '<span class="acc">' + esc(w[0]) + "</span>") + "</p>" : "") +
+      '<ul class="rg-list">' + shots.map(function (h, i) {
+        var x = h.e.x;
+        return '<li class="rg-li"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" style="--c:' + colour(x) + '" aria-label="' +
+          esc((SC.closeup || "Close-up") + ": " + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
+          '<span class="rg-cap" aria-hidden="true">' + esc(h.s.name) + " · " + esc(x.label || x.title) + "</span></a></li>";
+      }).join("") + "</ul>" +
+      (w[1] ? '<p class="rg-word rg-w2" aria-hidden="true"><span class="acc">' + esc(w.slice(1).join(" ")) + "</span></p>" : "") + "</div>" +
+      '<div class="rg-foot">' + (R.hint ? '<span class="k rg-hint" aria-hidden="true">' + esc(R.hint) + "</span>" : "") + (R.note ? '<p class="note">' + esc(R.note) + "</p>" : "") + "</div></div>";
+  }
+  /* the drawings in the ring are put in only as the section comes near, so the first screen never waits for them */
+  function ringPics(list) {
+    var sec = $("#ring"), shots = ringShots(list), done = false;
+    if (!sec) { return; }
+    function fillAll() {
+      if (done) { return; }
+      done = true;
+      $$(".rg-pic", sec).forEach(function (p) { var h = shots[+p.getAttribute("data-i")]; if (h) { p.innerHTML = ringCrop(h.e, h.s.crop); } });
+    }
+    if (!("IntersectionObserver" in window)) { fillAll(); return; }
+    var io = new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) { io.disconnect(); fillAll(); } }, { rootMargin: "900px 0px" });
+    io.observe(sec);
+  }
+  /* More about me: four panels that widen; the emblems are line icons in the site's stroke style */
+  var PNI = { "education.html": "cap", "experience.html": "case", "skills.html": "bars", "certifications.html": "seal" };
 
   /* scripts loaded on demand (each once), the site's fonts and waiting for them */
   var needs = {};
@@ -853,8 +975,9 @@
     return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {});
   }
 
-  /* Hero: the 3D ID card on a lanyard. js/lanyard.js and the card photo start loading straight away and the card drops in when the
-     hero is on screen. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
+  /* Hero: the 3D ID card on a lanyard. Until the visitor's first input, a still picture of the card at rest holds its place; then
+     js/lanyard.js and the card photo load (fetched ahead after the page's load event), the card mounts and replaces the picture in
+     the same frame. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
   /* still: the story page also runs with reduced motion (it then shows one still frame per scene) */
   function lanyardOK(still) {
     function glOK() {
@@ -870,8 +993,15 @@
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
-    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
+    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false, poster = $(".ly-poster", st);
     st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
+    function dropPoster() {
+      if (poster && poster.parentNode) { poster.parentNode.removeChild(poster); }
+      poster = null;
+    }
+    /* no picture: the dashed outline holds the place and the card drops in, as it did before the pictures existed */
+    var pimg = poster && $("img", poster);
+    if (pimg) { pimg.addEventListener("error", function () { st.classList.remove("ly--poster"); dropPoster(); }); }
     var F = siteFonts();
     function load() {
       return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js")]));
@@ -884,6 +1014,7 @@
     function fallback() {
       if (dead) { return; }
       dead = true;
+      dropPoster();
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
       var fig = st.parentNode;
       if (!fig) { return; }
@@ -901,12 +1032,15 @@
         var S = LY.settings || {};
         var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
           band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
-        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
+        /* over the picture the card starts at rest (no drop), so its first frame is the picture itself */
+        var still = !!(poster && pimg && pimg.complete && pimg.naturalWidth);
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }, still ? { intro: false } : {}), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
             box.setAttribute("aria-label", LY.alt);
             st.classList.add("is-3d");
+            dropPoster(); /* in the same task as the card's first frame */
           },
           onFlip: function (back) { btn.setAttribute("aria-pressed", back ? "true" : "false"); },
           onError: fallback
@@ -915,11 +1049,18 @@
       }).catch(fallback);
     }
     btn.addEventListener("click", function () { if (ctl) { ctl.flip(); } });
-    load().catch(function () {});
-    var seen = new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting) { seen.disconnect(); go(); }
-    }, { threshold: 0.2 });
+    /* after the page has loaded, the two files are only fetched ahead (not run); the card starts on the visitor's first input,
+       once its slot is on screen */
+    function prefetch() {
+      if (location.protocol === "file:") { return; } /* opened by double-click: nothing to fetch ahead */
+      ["js/lanyard.js", "assets/lanyard-photo.js"].forEach(function (h) { var l = doc.createElement("link"); l.rel = "prefetch"; l.href = h; doc.head.appendChild(l); });
+    }
+    if (doc.readyState === "complete") { prefetch(); } else { window.addEventListener("load", prefetch); }
+    var shown = false, woke = false, started = false;
+    function maybe() { if (shown && woke && !started) { started = true; seen.disconnect(); go(); } }
+    var seen = new IntersectionObserver(function (en) { shown = en[en.length - 1].isIntersecting; maybe(); }, { threshold: 0.2 });
     seen.observe(st);
+    firstInput(function () { woke = true; maybe(); });
   }
 
   /* ---------- data flow (home, right under the hero) ----------
@@ -1228,9 +1369,11 @@
 
     var allP = [];
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
-    put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="stats reveal">' + C.impact.items.map(function (s, n) {
-      return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
-        '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
+    /* Results: one column per impact item, standing on rising rungs until js/motion.js lets them land on one baseline */
+    var IM = C.impact.items;
+    put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
+      return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
+        '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : "") + "</div></li>";
     }).join("") + "</ul>"), "sec");
 
     if (allP.length) {
@@ -1242,7 +1385,9 @@
 
     var A = C.about;
     /* About is text only: the photo is on the ID card in the hero */
-    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" +
+    /* the lead lights up word by word as it is scrolled (js/motion.js); the words are a copy, the plain sentence is for screen readers */
+    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead"><span class="sr">' + esc(A.lead) + '</span><span class="lead-ws" aria-hidden="true">' +
+      String(A.lead).split(/\s+/).map(function (w) { return '<span class="lead-w">' + esc(w) + "</span>"; }).join(" ") + "</span></p>" +
       A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
       (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
       '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
@@ -1250,17 +1395,25 @@
 
   if (page === "home") {
     var F = C.focus, P = C.process, E = C.explore, T = C.tools, K = C.contact;
-    /* bento grid; the large card's outline icon (.fi-bg) is decoration only */
-    put("focus", wrap(secHead(F.eyebrow, F.heading) + '<div class="bento"><ul class="focus">' + F.items.map(function (i) {
-      var ic = icon(IC[i.icon] || IC.qa);
-      return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p></li>";
-    }).join("") + '</ul><span class="bento-fx" aria-hidden="true"></span></div>'), "sec");
-    bento();
-    put("process", wrap(secHead(P.eyebrow, P.heading) + '<ol class="steps reveal">' + P.steps.map(function (s, n) {
-      return '<li class="step"><span class="k">' + pad2(n + 1) + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
-    }).join("") + "</ol>"), "sec");
-    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="index">' + E.items.map(function (e) {
-      return '<li class="reveal"><a class="ix" href="' + esc(e.href) + '"><span class="ix-n k">' + esc(e.n) + '</span><div class="ix-b"><h3>' + esc(e.title) + '</h3><p class="ix-d">' + esc(e.text) + '</p><span class="ix-a" aria-hidden="true">' + icon(IC.arrow) + "</span></div></a></li>";
+    /* What I annotate: the heading held on the left, the items printing in on the right beside a lit hairline. The printed words are a
+       copy; each item's plain text is there for screen readers */
+    put("focus", wrap('<div class="fp"><div class="fp-side"><div class="fp-hold"><header class="shead fp-head reveal">' + kicker(F.eyebrow, F.heading) + "<div><h2>" + accent(F.heading) + "</h2>" +
+      (F.lead ? '<p class="sub">' + esc(F.lead) + "</p>" : "") + '</div></header></div></div><div class="fp-rail" aria-hidden="true"><i class="fp-line"></i><span class="fp-mark"><i class="bb"></i></span></div>' +
+      '<ol class="fp-list">' + F.items.map(function (i) {
+        return '<li class="fp-item" style="--c:' + (FL_TYPES.indexOf(i.icon) >= 0 ? flColour(i.icon) : "var(--ac)") + '"><span class="fp-ic">' + icon(IC[i.icon] || IC.qa) + "</span>" +
+          '<h3 class="fp-t"><span class="sr">' + esc(i.title) + '</span><span aria-hidden="true">' + printH(i.title) + "</span></h3>" +
+          '<p class="fp-x"><span class="sr">' + esc(i.text) + '</span><span aria-hidden="true">' + printH(i.text) + "</span></p></li>";
+      }).join("") + "</ol></div>"), "sec");
+    /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
+    put("process", processH(P, allP[0]), "ax");
+    /* Close-ups: the ring */
+    if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
+    /* More about me: the panels; each one is the whole link */
+    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn">' + E.items.map(function (e) {
+      return '<li class="pn-li reveal"><a class="pn-p" href="' + esc(e.href) + '"><span class="pn-em" aria-hidden="true">' + icon(IC[PNI[e.href]] || IC.arrow) + "</span>" +
+        '<span class="pn-spine" aria-hidden="true"><b>' + esc(e.n) + "</b><span>" + esc(e.title) + "</span></span>" +
+        '<span class="pn-body"><span class="pn-n k">' + esc(e.n) + '</span><h3 class="pn-t">' + esc(e.title) + '</h3><span class="pn-d">' + esc(e.text) + "</span>" +
+        (E.open ? '<span class="pn-go">' + esc(E.open) + ARROW + "</span>" : "") + "</span></a></li>";
     }).join("") + "</ul>"), "sec");
     put("tools", wrap(secHead(T.eyebrow, T.heading) + '<div class="tools">' + T.groups.map(function (g) {
       return '<div class="tg reveal"><h3 class="k">' + esc(g.name) + "</h3><ul>" + g.list.map(function (t) { return "<li>" + fmtItem(t) + "</li>"; }).join("") + "</ul></div>";
@@ -1271,7 +1424,7 @@
     if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
     if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
     var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-    put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + "<h2>" + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+    put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + '<h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
       (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
       '<div class="ct-btns">' + btns.join("") + "</div>" +
       (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
@@ -1290,6 +1443,9 @@
         if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
       });
     }
+    /* js/motion.js (loaded after this file, home only) moves the sections built above; it uses the count-up from here.
+       window.SanjidMotion is its one global: this file only leaves the kit on it */
+    (window.SanjidMotion = window.SanjidMotion || {}).kit = { countUp: countUp };
   }
 
   /* ---------- inner pages ---------- */
@@ -2237,8 +2393,10 @@
   if (page === "story" && C.story) { storyPage(); }
 
   /* ---------- footer ---------- */
-  var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear());
-  $("#footer").innerHTML = '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
+  var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear()), wm = String((C.footer && C.footer.wordmark) || "");
+  /* the wordmark over the footer row fills the width of the page; a final full stop is set in mint */
+  var wmH = wm ? '<div class="wrap foot-wmw"><p class="foot-wm" aria-hidden="true">' + (/\.$/.test(wm) ? esc(wm.slice(0, -1)) + "<span>.</span>" : esc(wm)) + "</p></div>" : "";
+  $("#footer").innerHTML = wmH + '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
   $(".totop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); $("#logo").focus({ preventScroll: true }); });
 
   /* ---------- theme: dark only for now. The light colours stay in css/style.css; to bring the toggle back, restore the

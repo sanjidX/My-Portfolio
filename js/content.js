@@ -277,6 +277,7 @@ window.PORTFOLIO = {
   focus: {
     heading: "What I annotate",
     eyebrow: "05 · Focus",
+    lead: "Video, audio, text and images, each checked before it moves on.",
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -294,12 +295,35 @@ window.PORTFOLIO = {
       { title: "Work the edge cases", text: "Handle difficult utterances, overlapping speech, noise and sensitive content with care." },
       { title: "Self-QA", text: "Review my own work before it is submitted." },
       { title: "Track and report", text: "Monitor volume, handling time and quality, and give accurate feedback." }
-    ]
+    ],
+    /* "How I keep quality high" on the home page: one labeled item taken apart into its layers as you scroll. Each step above is one
+       layer with a numbered callout. The data layer is the drawing of the first project in work, with its three close-up areas. */
+    layers: {
+      hint: "Scroll to take it apart",
+      data: "The data",
+      report: ["Volume", "Handling time", "Quality"],
+      describe: "Illustration: one labeled item taken apart into its layers: the guidelines, the data, the annotation boxes, an edge-case flag, self-QA ticks and a report card.",
+      note: "Illustrative visual"
+    }
+  },
+  /* Close-ups (home page): a ring of close-ups from the project drawings that turns as you scroll and can be dragged. Each frame opens
+     its case study. The frames are taken in turn from the projects in work (each project's first close-up, then each one's second, and
+     so on): count is how many, at least one per project and at most 12. words are the two large words over the ring. */
+  ring: {
+    eyebrow: "07 · Close-ups",
+    heading: "Close-ups from my work",
+    words: ["Labeled", "Checked."],
+    hint: "Drag to turn",
+    open: "Open case study",
+    count: 9,
+    describe: "A ring of close-ups from my project drawings that turns as you scroll. Each close-up opens its case study.",
+    note: "Illustrative visuals. No client data is shown."
   },
   explore: {
     heading: "More about me",
-    eyebrow: "07 · Explore",
+    eyebrow: "08 · Explore",
     intro: "Open a page for the full story.",
+    open: "Open page",
     items: [
       { n: "01", title: "Education", text: "My degree and academic research projects.", href: "education.html" },
       { n: "02", title: "Work Experience", text: "My full-time role at Rooya and earlier work in data validation, research and operations.", href: "experience.html" },
@@ -393,7 +417,7 @@ window.PORTFOLIO = {
   },
   tools: {
     heading: "Toolbox",
-    eyebrow: "08 · Toolbox",
+    eyebrow: "09 · Toolbox",
     groups: [
       { name: "Platforms", list: ["Labelbox", "Data Compute Platform"] },
       { name: "Data & code", list: ["Python", "Pandas", "NumPy", "SQL"] },
@@ -403,7 +427,7 @@ window.PORTFOLIO = {
   },
   contact: {
     heading: "Let's work together",
-    eyebrow: "09 · Contact",
+    eyebrow: "10 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
@@ -439,5 +463,6 @@ window.PORTFOLIO = {
     describe: "Illustration: a soft robot that knows nothing sits in a dark room of unlabeled data, walks through a glowing labeling frame, lights up, passes my projects and waves at the end.",
     note: "Illustrative 3D story. No client data is shown."
   },
-  footer: { year: 2027 }
+  /* wordmark: the large word above the footer row on every page; a final full stop is set in mint */
+  footer: { year: 2027, wordmark: "Sanjid." }
 };
