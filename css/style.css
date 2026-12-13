@@ -717,8 +717,6 @@ body.gal-open{overflow:hidden}
 .ax--still .ax-co--data,.ax--still .ax-lines,.ax--still .ax-hint,.ax--still .ax-meter{display:none}
 .ax--still .ax-layer{transform:translate3d(0,0,calc((var(--l) - 2.5) * 70px))}
 .ax--still .ax-pl--glass{fill-opacity:.24}
-.ax--flat .ax-stack{transform:scale(var(--s))}
-.ax--flat .ax-layer{transform:translate(calc((var(--l) - 2.5) * 18px),calc((2.5 - var(--l)) * 54px)) scale(.86)}
 @media(max-width:899px){.ax--still .ax-in{grid-template-columns:minmax(0,1fr)}}
 /* close-ups: square frames on a tilted ring, turned by the scroll and by dragging (js/motion.js). Two large words sit over it */
 #ring{position:relative;min-height:100vh;min-height:100svh;padding-block:96px;overflow-x:clip}

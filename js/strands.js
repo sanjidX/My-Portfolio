@@ -507,7 +507,9 @@
     kDrawn = k;
     reveal();
   }
-  function moving() { return !still && !!gl; }
+  /* the strands move only after the visitor's first input (or a scroll past 50 px); until then they hold their first frame, still */
+  var woke = false;
+  function moving() { return woke && !still && !!gl; }
   /* the strands freeze while another 3D scene is on screen and they are at the floor; on the story page they stop once faded out */
   function frozen() { return (others > 0 && k <= FLOOR + 0.005) || (STORY && k <= 0.001); }
   function active() { return moving() && built && !light && !doc.hidden && !frozen(); }
@@ -661,14 +663,33 @@
     if (fig) { new MutationObserver(relayout).observe(fig, { childList: true }); } /* the framed portrait took the card's place */
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    if (!moving()) { return; }
-    listen();
-    watchOthers();
-    doc.addEventListener("visibilitychange", function () { if (doc.hidden) { halt(); } else { kick(); } });
-    kick();
+    if (still || !gl) { return; }
+    firstInput(function () {
+      woke = true;
+      listen();
+      watchOthers();
+      doc.addEventListener("visibilitychange", function () { if (doc.hidden) { halt(); } else { kick(); } });
+      layout();
+    });
+  }
+  /* calls fn once, on the first wheel, pointer move, press, touch or key, or once the page is scrolled past 50 px */
+  function firstInput(fn) {
+    var done = false, ev = ["wheel", "pointermove", "pointerdown", "touchstart", "keydown"], opt = { capture: true, passive: true };
+    function go() {
+      if (done) { return; }
+      done = true;
+      ev.forEach(function (n) { window.removeEventListener(n, go, opt); });
+      window.removeEventListener("scroll", sc, opt);
+      fn();
+    }
+    function sc() { if ((window.pageYOffset || root.scrollTop) > 50) { go(); } }
+    ev.forEach(function (n) { window.addEventListener(n, go, opt); });
+    window.addEventListener("scroll", sc, opt);
+    sc();
   }
 
-  /* ---------- start: on home after the ID card has loaded, everywhere after 600 ms of idle time, so the strands never delay the page ---------- */
+  /* ---------- start: one still frame after the page has loaded and gone idle (on home, sooner if the ID card is up), so the strands never
+     delay the page; they start to move on the first input (see firstInput) ---------- */
   var started = false, watch = null;
   function begin() {
     if (started || root.getAttribute("data-theme") === "light") { return; }

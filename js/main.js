@@ -908,7 +908,7 @@
     var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
     return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + kicker(P.eyebrow, P.heading) + "<h2>" + accent(P.heading) + "</h2></header>" +
       (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
-      (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack">' + stack + "</div></div></div>" : "") +
+      (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack" style="--c:' + (first && (first.x.data || [])[0] ? flColour(first.x.data[0]) : "var(--ac)") + '">' + stack + "</div></div></div>" : "") +
       '<ol class="ax-steps">' + steps.map(function (s, n) {
         var l = n ? n + 1 : 0;
         return '<li class="ax-co" data-l="' + l + '" data-side="' + (n % 2 ? "l" : "r") + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
@@ -937,7 +937,7 @@
       '<div class="rg-stage">' + (w[0] ? '<p class="rg-word rg-w1" aria-hidden="true">' + (w.length > 1 ? esc(w[0]) : '<span class="acc">' + esc(w[0]) + "</span>") + "</p>" : "") +
       '<ul class="rg-list">' + shots.map(function (h, i) {
         var x = h.e.x;
-        return '<li class="rg-li"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" style="--c:' + colour(x) + '" aria-label="' +
+        return '<li class="rg-li"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" style="--rg-c:' + colour(x) + '" aria-label="' +
           esc((SC.closeup || "Close-up") + ": " + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
           '<span class="rg-cap" aria-hidden="true">' + esc(h.s.name) + " · " + esc(x.label || x.title) + "</span></a></li>";
       }).join("") + "</ul>" +
@@ -1405,7 +1405,7 @@
           '<p class="fp-x"><span class="sr">' + esc(i.text) + '</span><span aria-hidden="true">' + printH(i.text) + "</span></p></li>";
       }).join("") + "</ol></div>"), "sec");
     /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
-    put("process", processH(P, allP[0]), "ax");
+    put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
     /* Close-ups: the ring */
     if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
     /* More about me: the panels; each one is the whole link */

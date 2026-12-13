@@ -237,7 +237,7 @@
         el.style.transform = "translate3d(0,0," + (lift + z[k] - top / 2 + extra).toFixed(2) + "px)";
         el.classList.toggle("is-on", (k <= 1 ? g[0] : g[k - 1]) > 0.5);
       });
-      stack.style.transform = "rotateX(" + (58 - 6 * q).toFixed(2) + "deg) rotateZ(" + (-38 + 5 * q).toFixed(2) + "deg)";
+      stack.style.transform = "scale(var(--s)) rotateX(" + (58 - 6 * q).toFixed(2) + "deg) rotateZ(" + (-38 + 5 * q).toFixed(2) + "deg)";
       return g;
     }
     function measure() {
