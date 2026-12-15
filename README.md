@@ -57,24 +57,22 @@ The counts ("sent" and "items checked") are only what has moved on screen during
 
 ## Scroll motion (home page)
 
-Five home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
+Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
 
 - **Results (`impact.items`):** one column per figure, standing on rising steps that land on one baseline as the row reaches the middle of the screen; each figure counts up once as it lands. With more than five figures, or below 760 px wide, they stand flat (in rows; two columns on phones). A figure's bar shows only if it has a `pct`.
 - **About (`about.lead`):** the lead lights up word by word as it is read.
-- **What I annotate (`focus.lead`, `focus.items`):** the heading holds on the left while each item prints in letter by letter as it crosses the middle of the screen, beside a lit line with a marker box. The icon and colour come from the item's `icon`.
 - **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer is the drawing of the first project in `work.categories`, with its three close-up boxes. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
 - **More about me (`explore.items`, `explore.open`):** four panels that trade width when one is pointed at or focused; on touch screens and phones they are all open, one under another.
 - **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
-- **Footer (every page, `footer`):** `wordmark` is set large across the page, with a final full stop in mint; `year` is the year shown (the current year if that is later).
 
-## Close-ups ring (home page)
+## What I annotate: the close-ups ring (home page, section 05)
 
-Section 07 is a tilted ring of close-ups from the project drawings. It turns once as the section passes through the screen, can be dragged sideways (it keeps turning a little after you let go), and a frame turns to the front when it gets keyboard focus. Each frame opens its case study. The words are in the `ring` block of `js/content.js`.
+Close-ups from the project drawings on a 3D ring that keeps turning, with the title "What I annotate" standing in the middle: the frames pass in front of it and behind it, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
 
-- **How many frames:** `count`, up to 12, but never fewer than one per project nor more than three per project (each has three close-ups). Frames are taken in turn from the projects in `work.categories`: each project's first close-up, then each one's second, and so on, so adding a project adds its frames.
-- **The two large words:** `words`, for example `["Labeled", "Checked."]`. The second word is set in mint.
-- **Other words:** `heading` (read by screen readers), `hint`, `open` (the frame's link name), `describe` and `note`.
-- With reduced motion the ring does not turn with the scroll; dragging and focus still turn it.
+- **The kinds of data:** video, audio, text and images take turns around the ring. A project's kind is its first `data` entry; its name and icon come from the matching entry in `focus.items`, its colour from the matching `--fl-` variable. A new project joins the ring with its close-ups.
+- **How many frames:** `count`, up to 12, but never fewer than one per kind of data nor more than three per project (each has three close-ups).
+- **Words:** `eyebrow`, `heading` (the title in the middle), `lead`, `hint`, `open` (shown on a frame when it is pointed at, and its link name), `pause` and `play` (the button), `describe` (for screen readers) and `note`.
+- With reduced motion the ring does not turn by itself or with the scroll, and the button is hidden; dragging and focus still turn it.
 
 ## What starts when (speed)
 

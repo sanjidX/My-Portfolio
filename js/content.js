@@ -105,7 +105,7 @@ window.PORTFOLIO = {
     cta: { label: "See my work", href: "work.html" },
     hub: { title: "Annotation & QA", checked: "{n} items checked this visit" },
     source: { projects: "{n} projects", project: "1 project", sent: "{n} sent", button: "{name}, {projects}. Send a batch" },
-    open: "{title}: open case study",
+    open: "{title}: view details",
     status: {
       rest: "{types} kinds of data, {projects} projects, one quality check in between.",
       active: "{name} goes to {list}.",
@@ -138,7 +138,7 @@ window.PORTFOLIO = {
        with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
        label (optional) is the project's caption on the work page cards. The few words around the steps are in steps. */
     steps: {
-      open: "Open case study",
+      open: "View details",
       counter: "{n} / {total}",
       illustrative: "Illustrative visual"
     },
@@ -158,7 +158,7 @@ window.PORTFOLIO = {
       skip: "Skip to the projects",
       all: "All projects",
       card: "Quick look: {title}",
-      open: "Open case study",
+      open: "View details",
       close: "Close",
       prev: "Previous project",
       next: "Next project",
@@ -275,9 +275,7 @@ window.PORTFOLIO = {
     ]
   },
   focus: {
-    heading: "What I annotate",
-    eyebrow: "05 · Focus",
-    lead: "Video, audio, text and images, each checked before it moves on.",
+    /* the kinds of data I work with: the data flow (its left column) and the "What I annotate" ring (the ring block) name them from here */
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -306,22 +304,25 @@ window.PORTFOLIO = {
       note: "Illustrative visual"
     }
   },
-  /* Close-ups (home page): a ring of close-ups from the project drawings that turns as you scroll and can be dragged. Each frame opens
-     its case study. The frames are taken in turn from the projects in work (each project's first close-up, then each one's second, and
-     so on): count is how many, at least one per project and at most 12. words are the two large words over the ring. */
+  /* What I annotate (home page, section 05): close-ups from the project drawings on a 3D ring that keeps turning. It can be dragged and
+     paused, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The kinds of data take
+     turns around the ring (a project's kind is its first data entry, named as in focus.items), and each kind's projects and close-ups in
+     turn. count is how many frames: at least one per kind, at most 12 and at most three per project. */
   ring: {
-    eyebrow: "07 · Close-ups",
-    heading: "Close-ups from my work",
-    words: ["Labeled", "Checked."],
+    eyebrow: "05 · Focus",
+    heading: "What I annotate",
+    lead: "Video, audio, text and images, each checked before it moves on.",
     hint: "Drag to turn",
-    open: "Open case study",
-    count: 9,
-    describe: "A ring of close-ups from my project drawings that turns as you scroll. Each close-up opens its case study.",
+    open: "View details",
+    pause: "Pause",
+    play: "Play",
+    count: 12,
+    describe: "A turning ring of close-ups from my project drawings, showing the video, audio, text and images I annotate. Each close-up opens its project's details.",
     note: "Illustrative visuals. No client data is shown."
   },
   explore: {
     heading: "More about me",
-    eyebrow: "08 · Explore",
+    eyebrow: "07 · Explore",
     intro: "Open a page for the full story.",
     open: "Open page",
     items: [
@@ -417,7 +418,7 @@ window.PORTFOLIO = {
   },
   tools: {
     heading: "Toolbox",
-    eyebrow: "09 · Toolbox",
+    eyebrow: "08 · Toolbox",
     groups: [
       { name: "Platforms", list: ["Labelbox", "Data Compute Platform"] },
       { name: "Data & code", list: ["Python", "Pandas", "NumPy", "SQL"] },
@@ -427,7 +428,7 @@ window.PORTFOLIO = {
   },
   contact: {
     heading: "Let's work together",
-    eyebrow: "10 · Contact",
+    eyebrow: "09 · Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
@@ -457,12 +458,11 @@ window.PORTFOLIO = {
     hero: { kicker: "My story", heading: "Every AI starts out knowing nothing.", text: "It learns from data that people label. Scroll to see where I come in." },
     unknown: { statement: "Unlabeled", text: "Video, audio, text and images arrive raw. To an AI, it is all noise." },
     portal: { kicker: "Annotation & QA", heading: "This is where I come in.", text: "I label each item to the guidelines and check it before it moves on." },
-    work: { kicker: "Projects", heading: "The work, project by project.", open: "Open case study" },
+    work: { kicker: "Projects", heading: "The work, project by project.", open: "View details" },
     archive: { kicker: "Archive", heading: "A look back at the work.", text: "Close-ups from my projects and the certifications behind them.", certs: "Certifications" },
     contact: { email: "Email me", work: "See my work", linkedin: "LinkedIn" },
     describe: "Illustration: a soft robot that knows nothing sits in a dark room of unlabeled data, walks through a glowing labeling frame, lights up, passes my projects and waves at the end.",
     note: "Illustrative 3D story. No client data is shown."
   },
-  /* wordmark: the large word above the footer row on every page; a final full stop is set in mint */
-  footer: { year: 2027, wordmark: "Sanjid." }
+  footer: { year: 2027 }
 };

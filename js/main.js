@@ -831,15 +831,9 @@
     }
   }
 
-  /* ---------- home: the scroll-driven sections (Results, About, Focus, Process, Close-ups, Explore, Contact) ----------
+  /* ---------- home: the moving sections (Results, About, What I annotate, Process, Explore, Contact) ----------
      The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
   var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-  /* text printed character by character: each word is kept whole, so a half-lit word never breaks across lines */
-  function printH(t) {
-    return String(t).split(" ").map(function (w) {
-      return '<span class="fp-wd">' + Array.from(w).map(function (c) { return '<span class="fp-c">' + esc(c) + "</span>"; }).join("") + "</span>";
-    }).join(" ");
-  }
   /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes, bottom to top: the guidelines, the data (the first
      project's drawing), the annotation boxes on its three close-up areas, an edge-case flag, self-QA ticks and a report card */
   var AXK = 1.4, AXX = 36, AXY = 34; /* where the 320 × 180 drawing sits on a plane */
@@ -918,11 +912,21 @@
       '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
       (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
   }
-  /* Close-ups: frames taken in turn from the projects (every first close-up, then every second, ...) */
   function ringShots(list) {
-    var R = C.ring || {}, info = list.map(scInfo), n = Math.min(Math.max(R.count || 0, list.length), 12), out = [], k, j;
-    for (k = 0; k < 3 && out.length < n; k++) {
-      for (j = 0; j < list.length && out.length < n; j++) { out.push({ e: list[j], s: info[j].shots[k] }); }
+    /* the kinds of data take turns around the ring: round by round, one close-up of each kind, from that kind's projects in turn */
+    var R = C.ring || {}, info = list.map(scInfo), by = {}, order = [], next = {}, out = [], more = true;
+    list.forEach(function (e, j) { var d = (e.x.data || [])[0] || "other"; if (!by[d]) { by[d] = []; next[d] = 0; order.push(d); } by[d].push(j); });
+    var n = Math.min(Math.max(R.count || 0, order.length), 12, list.length * 3);
+    while (out.length < n && more) {
+      more = false;
+      order.forEach(function (d) {
+        var c = next[d], ps = by[d];
+        if (out.length >= n || c >= ps.length * 3) { return; }
+        var j = ps[c % ps.length];
+        out.push({ e: list[j], s: info[j].shots[Math.floor(c / ps.length)], type: d });
+        next[d] = c + 1;
+        more = true;
+      });
     }
     return out;
   }
@@ -931,18 +935,23 @@
     return cropSvg(e.x, [l, t, r - l, b - t], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
   }
   function ringH(list) {
-    var R = C.ring, shots = ringShots(list), w = R.words || [];
-    var colour = function (x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; };
-    return '<div class="wrap rg-in">' + kicker(R.eyebrow, R.heading) + '<h2 class="sr">' + esc(R.heading) + "</h2>" + (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") +
-      '<div class="rg-stage">' + (w[0] ? '<p class="rg-word rg-w1" aria-hidden="true">' + (w.length > 1 ? esc(w[0]) : '<span class="acc">' + esc(w[0]) + "</span>") + "</p>" : "") +
-      '<ul class="rg-list">' + shots.map(function (h, i) {
-        var x = h.e.x;
-        return '<li class="rg-li"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" style="--rg-c:' + colour(x) + '" aria-label="' +
-          esc((SC.closeup || "Close-up") + ": " + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
-          '<span class="rg-cap" aria-hidden="true">' + esc(h.s.name) + " · " + esc(x.label || x.title) + "</span></a></li>";
-      }).join("") + "</ul>" +
-      (w[1] ? '<p class="rg-word rg-w2" aria-hidden="true"><span class="acc">' + esc(w.slice(1).join(" ")) + "</span></p>" : "") + "</div>" +
-      '<div class="rg-foot">' + (R.hint ? '<span class="k rg-hint" aria-hidden="true">' + esc(R.hint) + "</span>" : "") + (R.note ? '<p class="note">' + esc(R.note) + "</p>" : "") + "</div></div>";
+    var R = C.ring, shots = ringShots(list);
+    var kind = function (d) { var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === d; })[0]; return it ? it.title : ""; };
+    /* each frame is a card with two faces: the close-up in front, the kind of data on its back (seen as it passes behind) */
+    return '<div class="wrap rg-in">' + kicker(R.eyebrow, R.heading) + (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") +
+      '<div class="rg-stage"><div class="rg-ring"><h2 class="rg-title h3d">' + accent(R.heading) + '</h2><ul class="rg-list">' + shots.map(function (h, i) {
+        var x = h.e.x, k = kind(h.type), ic = icon(IC[h.type] || IC.qa), c = FL_TYPES.indexOf(h.type) >= 0 ? flColour(h.type) : "var(--ac)";
+        return '<li class="rg-li" style="--rg-c:' + c + '"><div class="rg-card"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" aria-label="' +
+          esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
+          (k ? '<span class="rg-type" aria-hidden="true">' + ic + esc(k) + "</span>" : "") +
+          '<span class="rg-cap" aria-hidden="true"><b>' + esc(h.s.name) + "</b><span>" + esc(x.label || x.title) + "</span>" +
+          (R.open ? '<span class="rg-go">' + esc(R.open) + ARROW + "</span>" : "") + "</span></a>" +
+          '<span class="rg-bk" aria-hidden="true">' + ic + "<b>" + esc(k) + "</b></span></div></li>";
+      }).join("") + "</ul></div></div>" +
+      '<div class="rg-foot">' + (R.lead ? '<p class="sub rg-lead">' + esc(R.lead) + "</p>" : "") + '<div class="rg-ctl">' +
+      (R.hint ? '<span class="k rg-hint" aria-hidden="true">' + esc(R.hint) + "</span>" : "") +
+      (R.pause ? '<button class="btn rg-play" type="button" data-pause="' + esc(R.pause) + '" data-play="' + esc(R.play || R.pause) + '">' + esc(R.pause) + "</button>" : "") + "</div>" +
+      (R.note ? '<p class="note">' + esc(R.note) + "</p>" : "") + "</div></div>";
   }
   /* the drawings in the ring are put in only as the section comes near, so the first screen never waits for them */
   function ringPics(list) {
@@ -1396,23 +1405,14 @@
         (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
         '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
     });
-    var F = C.focus, P = C.process, E = C.explore, T = C.tools, K = C.contact;
+    var P = C.process, E = C.explore, T = C.tools, K = C.contact;
     later.push(function () {
-      /* What I annotate: the heading held on the left, the items printing in on the right beside a lit hairline. The printed words are a
-         copy; each item's plain text is there for screen readers */
-      put("focus", wrap('<div class="fp"><div class="fp-side"><div class="fp-hold"><header class="shead fp-head reveal">' + kicker(F.eyebrow, F.heading) + "<div><h2>" + accent(F.heading) + "</h2>" +
-        (F.lead ? '<p class="sub">' + esc(F.lead) + "</p>" : "") + '</div></header></div></div><div class="fp-rail" aria-hidden="true"><i class="fp-line"></i><span class="fp-mark"><i class="bb"></i></span></div>' +
-        '<ol class="fp-list">' + F.items.map(function (i) {
-          return '<li class="fp-item" style="--c:' + (FL_TYPES.indexOf(i.icon) >= 0 ? flColour(i.icon) : "var(--ac)") + '"><span class="fp-ic">' + icon(IC[i.icon] || IC.qa) + "</span>" +
-            '<h3 class="fp-t"><span class="sr">' + esc(i.title) + '</span><span aria-hidden="true">' + printH(i.title) + "</span></h3>" +
-            '<p class="fp-x"><span class="sr">' + esc(i.text) + '</span><span aria-hidden="true">' + printH(i.text) + "</span></p></li>";
-        }).join("") + "</ol></div>"), "sec");
+      /* What I annotate: close-ups of every kind of data on a 3D ring that keeps turning (js/motion.js) */
+      if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
       /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
       put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
     });
     later.push(function () {
-      /* Close-ups: the ring */
-      if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
       /* More about me: the panels; each one is the whole link */
       put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn-row">' + E.items.map(function (e) {
         return '<li class="pn-li reveal"><a class="pn-p" href="' + esc(e.href) + '"><span class="pn-em" aria-hidden="true">' + icon(IC[PNI[e.href]] || IC.arrow) + "</span>" +
@@ -2257,7 +2257,7 @@
         var x = e.x, m = (x.metrics || [])[0];
         return '<li class="st-pj' + (j ? "" : " is-on") + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><div class="st-pj-top"><span class="k st-pj-n"><b>' + pad2(j + 1) + "</b> / " + pad2(N) + "</span>" + logoTile(x.org, "md", true) + "</div>" +
           "<h3>" + esc(x.title) + '</h3><p class="k st-pj-p">' + esc(x.period || "") + "</p>" + (m ? '<p class="st-pj-m"><b>' + esc(m.v) + "</b><span>" + esc(m.l) + "</span></p>" : "") +
-          '<a class="btn" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(Wk.open || "Open case study") + ARROW + "</a></li>";
+          '<a class="btn" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(Wk.open || "View details") + ARROW + "</a></li>";
       }).join("") + "</ol>") +
       sec(4, "st-archive", '<p class="k st-kick">' + esc(Ar.kicker || "") + '</p><h2 class="st-h2" id="st-t4">' + accent(Ar.heading || "") + '</h2><p class="st-lead">' + esc(Ar.text || "") + '</p><ul class="st-arch">' +
         all.map(function (e, j) { return '<li><a href="work.html#' + esc(e.f.id) + "/" + esc(e.x.id) + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><span class="st-ad" aria-hidden="true"></span>' + esc(e.x.title) + "</a></li>"; }).join("") +
@@ -2399,20 +2399,8 @@
   if (page === "story" && C.story) { storyPage(); }
 
   /* ---------- footer ---------- */
-  var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear()), wm = String((C.footer && C.footer.wordmark) || "");
-  /* the wordmark over the footer row fills the width of the page; a final full stop is set in mint */
-  var wmH = wm ? '<div class="wrap foot-wmw"><p class="foot-wm" aria-hidden="true">' + (/\.$/.test(wm) ? esc(wm.slice(0, -1)) + "<span>.</span>" : esc(wm)) + "</p></div>" : "";
-  $("#footer").innerHTML = wmH + '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
-  /* --wm in css/style.css is the width of "Sanjid." in em; any other word is measured once the serif has loaded */
-  var wmEl = $(".foot-wm");
-  if (wmEl) {
-    fontsReady(["400 100px " + siteFonts().serif]).then(function () {
-      var r = doc.createRange(), fs = parseFloat(window.getComputedStyle(wmEl).fontSize);
-      r.selectNodeContents(wmEl);
-      var em = r.getBoundingClientRect().width / fs;
-      if (em > 0.5 && Math.abs(em - 2.19) > 0.02) { wmEl.style.setProperty("--wm", (em * 1.01).toFixed(3)); }
-    });
-  }
+  var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear());
+  $("#footer").innerHTML = '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
   $(".totop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); $("#logo").focus({ preventScroll: true }); });
 
   /* ---------- theme: dark only for now. The light colours stay in css/style.css; to bring the toggle back, restore the

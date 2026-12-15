@@ -599,42 +599,6 @@ body.gal-open{overflow:hidden}
 .ly.is-3d .ly-ui{visibility:visible}
 .ly-hint{color:var(--fa)}
 .ly-flip{min-height:38px;padding:0 16px;font-size:.84rem}
-/* what I annotate: the heading held on the left, the items printing in on the right beside a lit hairline (js/motion.js).
-   Characters rest at 14% and light as their item crosses the middle of the screen; the box on the line stays at the middle */
-.fp{--fp-gap:clamp(40px,5vw,72px);position:relative;display:grid;grid-template-columns:minmax(0,1fr) 1px minmax(0,1.25fr);column-gap:var(--fp-gap)}
-.fp-hold{position:sticky;top:var(--nav-h);display:flex;align-items:center;min-height:calc(100vh - var(--nav-h));min-height:calc(100svh - var(--nav-h))}
-.fp .fp-head{grid-template-columns:minmax(0,1fr);width:100%;margin:0}
-.fp .fp-head .shead-k{padding-top:0}
-.fp-head .sub{max-width:30ch}
-.fp-rail{position:relative}
-.fp-rail::before{content:"";position:absolute;inset:0 auto 0 0;width:1px;background:var(--ln2)}
-.fp-line{position:absolute;left:0;top:0;width:1px;height:100%;background:var(--ac);box-shadow:0 0 10px var(--ac);transform-origin:50% 0}
-.fp-mark{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:3px;background:color-mix(in srgb,var(--ac) 12%,var(--bg));box-shadow:0 0 22px -2px var(--ac),0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent)}
-.fp-mark .bb{--s:8px;--w:1.5px;inset:-4px}
-.fp:not(.is-armed) .fp-mark{display:none}
-.fp-list{display:grid;row-gap:140px;padding-block:40vh;padding-block:40svh}
-.fp-item{display:grid;grid-template-columns:22px minmax(0,1fr);column-gap:20px;align-items:start}
-.fp-ic{grid-row:1/span 2;margin-top:.55em;color:var(--c);transition:color .3s}
-.fp-ic svg{width:22px;height:22px}
-.fp-t{font:400 clamp(2rem,3.2vw,2.8rem)/1.05 var(--serif);letter-spacing:-.012em}
-.fp-x{grid-column:2;max-width:40ch;margin-top:14px;color:var(--mu);font:400 18px/1.55 var(--sans)}
-.fp-wd{white-space:nowrap}
-.fp.is-armed .fp-c{color:color-mix(in srgb,var(--tx) 14%,transparent);transition:color .25s}
-.fp.is-armed .fp-t .fp-c.on{color:var(--tx)}
-.fp.is-armed .fp-x .fp-c.on{color:var(--mu)}
-.fp.is-armed .fp-ic{color:color-mix(in srgb,var(--tx) 14%,transparent)}
-.fp.is-armed .fp-item.is-on .fp-ic{color:var(--c)}
-@media(max-width:1099px){.fp{--fp-gap:32px}.fp-list{row-gap:110px}}
-/* phones: one column; the hairline runs down the left gutter and the heading is not held */
-@media(max-width:759px){
-  .fp{grid-template-columns:1px minmax(0,1fr);column-gap:22px}
-  .fp-side{grid-column:1/-1}
-  .fp-hold{position:static;display:block;min-height:0}
-  .fp-rail{grid-column:1;grid-row:2}
-  .fp-list{grid-column:2;grid-row:2;padding-block:20vh 30vh;padding-block:20svh 30svh}
-  .fp-t{font-size:clamp(1.8rem,8vw,2.2rem)}
-  .fp-x{font-size:17px}
-}
 /* how I keep quality high: one labeled item taken apart into its layers (js/motion.js). The section owns its scroll height from the
    first paint (300vh, 220vh on narrow screens) and pins a stage of one screen. The layers are flat 520 × 320 planes stacked in CSS 3D,
    scaled by --s; the callouts are the real list of steps, placed beside the stack and joined to anchors on their layers by fine lines */
@@ -720,29 +684,49 @@ body.gal-open{overflow:hidden}
 .ax--still .ax-layer{transform:translate3d(0,0,calc((var(--l) - 2.5) * 70px))}
 .ax--still .ax-pl--glass{fill-opacity:.24}
 @media(max-width:899px){.ax--still .ax-in{grid-template-columns:minmax(0,1fr)}}
-/* close-ups: square frames on a tilted ring, turned by the scroll and by dragging (js/motion.js). Two large words sit over it */
-#ring{position:relative;min-height:100vh;min-height:100svh;padding-block:96px;overflow-x:clip}
-.rg-in{display:flex;flex-direction:column;min-height:calc(100svh - 192px)}
-.rg-stage{--rg-card:clamp(150px,15vw,230px);position:relative;flex:1;min-height:clamp(440px,64svh,760px);margin-top:18px;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
+/* what I annotate: close-ups on a 3D ring that keeps turning (js/motion.js). The frames stand on a cylinder, facing out; the far ones
+   show their backs, with the kind of data. The title stands in the middle, so the frames pass in front of it and behind it */
+#ring{position:relative;padding-block:clamp(72px,9vw,120px);overflow-x:clip}
+.rg-in{display:flex;flex-direction:column}
+.rg-stage{--rg-card:clamp(150px,15vw,224px);position:relative;height:clamp(480px,76svh,800px);margin-top:6px;perspective:2000px;perspective-origin:50% 40%;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:grab}
 .rg-stage.is-drag{cursor:grabbing}
-.rg-list{position:absolute;inset:0}
-.rg-li{transition:none!important;position:absolute;left:50%;top:50%;width:var(--rg-card);height:var(--rg-card);margin:calc(var(--rg-card) / -2) 0 0 calc(var(--rg-card) / -2)}
-.rg-f{position:relative;display:block;width:100%;height:100%;border-radius:var(--r);background:var(--bg2);box-shadow:0 0 0 1px var(--ln2),0 30px 60px -30px rgba(0,0,0,.9);-webkit-user-drag:none}
-.rg-pic{position:absolute;inset:0;overflow:hidden;border-radius:inherit;filter:grayscale(1) brightness(.92);transition:filter .5s var(--ease)}
+.rg-ring,.rg-list,.rg-li,.rg-card{transform-style:preserve-3d}
+.rg-ring{position:absolute;left:50%;top:50%;width:0;height:0;transform:translateZ(-300px)}
+.rg-list{position:absolute;left:0;top:0;margin:0;padding:0;list-style:none}
+.rg-li{--d:1;position:absolute;left:calc(var(--rg-card) / -2);top:calc(var(--rg-card) * -.6);width:var(--rg-card);height:calc(var(--rg-card) * 1.2);transition:none!important}
+.rg-card{position:absolute;inset:0}
+.rg-f,.rg-bk{position:absolute;inset:0;border-radius:var(--r);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.rg-f{display:block;overflow:hidden;background:var(--bg2);box-shadow:0 0 0 1px color-mix(in srgb,var(--rg-c) 34%,var(--ln2)),0 34px 60px -28px rgba(0,0,0,.95),inset 0 1px 0 var(--edge);filter:brightness(calc(.38 + .62 * var(--d)));-webkit-user-drag:none}
+.rg-pic{position:absolute;inset:0}
 .rg-pic svg{width:100%;height:100%}
 .rg-pic *{animation:none!important}
-.rg-f .bb{--c:var(--rg-c);--s:16px;--w:2px;inset:8px;opacity:.9}
-.rg-cap{position:absolute;left:10px;right:10px;bottom:10px;padding:5px 8px;border-radius:5px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--tx);font:500 10.5px/1.3 var(--mono);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rg-f:hover .rg-pic,.rg-f:focus-visible .rg-pic{filter:none}
+.rg-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,color-mix(in srgb,var(--bg) 92%,transparent)),linear-gradient(125deg,rgba(255,255,255,.12),transparent 38%);pointer-events:none}
+.rg-f .bb{--c:var(--rg-c);--s:16px;--w:2px;inset:9px;z-index:1;opacity:.95}
+.rg-type{position:absolute;left:12px;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border-radius:999px;background:color-mix(in srgb,var(--bg) 80%,transparent);color:var(--rg-c);font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 0 1px color-mix(in srgb,var(--rg-c) 50%,transparent),0 0 18px -4px var(--rg-c)}
+.rg-type svg{width:13px;height:13px}
+.rg-cap{position:absolute;left:14px;right:14px;bottom:13px;z-index:2;display:grid;gap:3px;color:var(--tx)}
+.rg-cap b{font:400 1.12rem/1.1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-cap>span{color:var(--mu);font:500 10.5px/1.3 var(--mono);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rg-go{display:inline-flex;align-items:center;gap:6px;max-height:0;margin-top:0;overflow:hidden;color:var(--rg-c);font:600 .78rem/1 var(--sans);opacity:0;transition:max-height .35s var(--ease),margin .35s var(--ease),opacity .3s}
+.rg-f:hover .rg-go,.rg-f:focus-visible .rg-go{max-height:24px;margin-top:6px;opacity:1}
 .rg-f:focus-visible{outline:2px solid var(--ac);outline-offset:5px}
-.rg-word{position:absolute;z-index:200;margin:0;color:color-mix(in srgb,var(--tx) 92%,transparent);font:400 clamp(56px,11vw,176px)/.9 var(--serif);letter-spacing:-.03em;white-space:nowrap;pointer-events:none;text-shadow:0 6px 50px rgba(7,8,10,.7)}
-.rg-word .acc{padding-right:.08em}
-.rg-w1{left:0;top:0}
-.rg-w2{right:0;bottom:0}
-.rg-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;margin-top:22px}
+.rg-bk{display:grid;place-content:center;justify-items:center;gap:14px;transform:rotateY(180deg);color:var(--rg-c);background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--rg-c) 16%,transparent),transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,var(--bg2);box-shadow:0 0 0 1px color-mix(in srgb,var(--rg-c) 28%,var(--ln));filter:brightness(calc(1 - .45 * var(--d)))}
+.rg-bk svg{width:38%;height:auto;stroke-width:1.2;filter:drop-shadow(0 0 14px var(--rg-c))}
+.rg-bk b{font:600 .78rem/1 var(--mono);letter-spacing:.14em;text-transform:uppercase}
+/* the title in the middle of the ring, in raised letters */
+.rg-title{position:absolute;left:0;top:0;transform:translate(-50%,-50%);width:min(86vw,7.4em);margin:0;font:400 clamp(46px,7.2vw,118px)/.94 var(--serif);letter-spacing:-.025em;text-align:center;text-wrap:balance;pointer-events:none}
+.rg-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 28px;margin-top:20px}
+.rg-lead{max-width:34ch;margin:0}
+.rg-ctl{display:flex;align-items:center;gap:14px}
 .rg-hint{color:var(--fa)}
+.rg-play{min-height:36px;padding:0 16px;font-size:.82rem}
 .rg-foot .note{margin:0}
-@media(max-width:759px){#ring{padding-block:72px}.rg-stage{--rg-card:136px;min-height:clamp(380px,58svh,560px)}}
+@media(max-width:759px){#ring{padding-block:64px}.rg-stage{--rg-card:132px;height:clamp(400px,60svh,560px)}.rg-cap b{font-size:.95rem}.rg-type{left:8px;top:8px;padding:4px 8px 4px 6px;font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.rg-play{display:none}}
+/* raised letters: the large headings stand off the page, the accent word in mint depth */
+.h3d,.shead h2,.ax-head h2,.ct-h{text-shadow:0 .012em 0 color-mix(in srgb,var(--tx) 74%,#000),0 .024em 0 color-mix(in srgb,var(--tx) 60%,#000),0 .036em 0 color-mix(in srgb,var(--tx) 47%,#000),0 .048em 0 color-mix(in srgb,var(--tx) 36%,#000),0 .06em .01em rgba(0,0,0,.55),0 .14em .24em rgba(0,0,0,.5)}
+.h3d{text-shadow:0 .01em 0 color-mix(in srgb,var(--tx) 78%,#000),0 .02em 0 color-mix(in srgb,var(--tx) 68%,#000),0 .03em 0 color-mix(in srgb,var(--tx) 58%,#000),0 .04em 0 color-mix(in srgb,var(--tx) 48%,#000),0 .05em 0 color-mix(in srgb,var(--tx) 39%,#000),0 .06em 0 color-mix(in srgb,var(--tx) 31%,#000),0 .07em 0 color-mix(in srgb,var(--tx) 24%,#000),0 .08em .02em rgba(0,0,0,.6),0 .2em .35em rgba(0,0,0,.55),0 0 .9em color-mix(in srgb,var(--ac) 14%,transparent)}
+.h3d .acc,.shead h2 .acc,.ax-head h2 .acc,.ct-h .acc{text-shadow:none;filter:drop-shadow(0 .012em 0 color-mix(in srgb,var(--ac) 62%,#000)) drop-shadow(0 .012em 0 color-mix(in srgb,var(--ac) 50%,#000)) drop-shadow(0 .012em 0 color-mix(in srgb,var(--ac) 40%,#000)) drop-shadow(0 .012em 0 color-mix(in srgb,var(--ac) 32%,#000)) drop-shadow(0 .1em .16em rgba(0,0,0,.55))}
 /* more about me: four panels that trade width; hover or keyboard focus opens one. Touch screens and phones show them all open */
 .pn-row{container-type:inline-size;display:flex;gap:10px;height:clamp(380px,56vh,560px);height:clamp(380px,56svh,560px)}
 .pn-li{flex:1 1 0;min-width:0;transition:flex-grow .9s var(--ease),opacity .9s var(--ease) var(--d,0s),transform .9s var(--ease) var(--d,0s)}
@@ -804,10 +788,6 @@ body.gal-open{overflow:hidden}
 .foot::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--ln2) 18%,color-mix(in srgb,var(--ac) 45%,transparent),var(--ln2) 82%,transparent)}
 .foot-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
 .foot .meta{margin-top:12px;font-size:.84rem}
-/* the wordmark: one line that fills the width of the page column (--wm is its width in em, measured for "Sanjid.") */
-.foot-wmw{container-type:inline-size}
-.foot-wm{--wm:2.19;margin:clamp(14px,3vw,34px) 0 clamp(18px,3vw,36px);color:var(--tx);font:400 clamp(64px,17vw,260px)/.9 var(--serif);font-size:clamp(56px,calc(100cqi / var(--wm)),620px);letter-spacing:-.03em;white-space:nowrap;-webkit-user-select:none;user-select:none}
-.foot-wm span{color:var(--ac)}
 .totop{min-height:40px;padding:0 16px;font-size:.86rem}
 
 /* 6 · INNER PAGES ------------------------------------------------------- */
