@@ -11,7 +11,7 @@
   "use strict";
   var doc = document, root = doc.documentElement;
   var M = window.SanjidMotion = window.SanjidMotion || {};
-  var kit = M.kit || {};
+  var kit = M.kit || {}; /* js/main.js leaves it before this file runs */
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, el) { return (el || doc).querySelector(s); };
   var $$ = function (s, el) { return [].slice.call((el || doc).querySelectorAll(s)); };
@@ -312,7 +312,7 @@
     if (!stage) { return null; }
     var lis = $$(".rg-li", stage), links = lis.map(function (li) { return $("a", li); }), N = lis.length;
     var RX = 508, RY = 237, k = 1, angle = 0, drag = 0, vel = 0, scrollA = 0, lastT = 0, spin = null;
-    var held = null, moved = 0, block = false, cache = [];
+    var held = null, moved = 0, block = false, cache = [], lock = null; /* lock: the scroll angle, held while keyboard focus is in the ring */
     if (!N) { return null; }
     function measure() {
       var W = stage.clientWidth, H = stage.clientHeight, card = lis[0].offsetWidth || 230; /* the frame size, from --rg-card in css/style.css */
@@ -320,8 +320,10 @@
       k = clamp(Math.min((W * (W < 600 ? 1.3 : 1) - card) / (2 * RX), (H - card) / (2 * RY)), 0.2, 1);
       cache = [];
     }
+    function progress(r) { return clamp((vh - r.top) / (vh + r.height), 0, 1); }
+    function scrollAngle() { return reduce ? 0 : -progress(sec.getBoundingClientRect()) * 2 * Math.PI; }
     function draw() {
-      var a = scrollA + drag, i, th, d, x, y, s, z, t;
+      var a = (lock === null ? scrollA : lock) + drag, i, th, d, x, y, s, z, t;
       for (i = 0; i < N; i++) {
         th = a + i * 2 * Math.PI / N;
         d = (Math.cos(th) + 1) / 2;
@@ -365,24 +367,40 @@
     stage.addEventListener("pointercancel", function (e) { if (held && e.pointerId === held.id) { held = null; vel = 0; block = false; stage.classList.remove("is-drag"); } });
     stage.addEventListener("click", function (e) { if (block || moved > 6) { e.preventDefault(); e.stopPropagation(); moved = 0; block = false; } }, true);
     stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    /* focus leaves the ring: scrolling turns it again, from where it stands (the held angle is folded into the drag, so nothing jumps) */
+    stage.addEventListener("focusout", function (e) {
+      if (lock === null || (e.relatedTarget && stage.contains(e.relatedTarget))) { return; }
+      drag += lock - scrollAngle();
+      lock = null;
+      wake();
+    });
     /* keyboard: the focused frame turns to the front (600 ms, the site's ease) */
     links.forEach(function (a, i) {
       a.addEventListener("focus", function () {
         var vis = true;
         try { vis = a.matches(":focus-visible"); } catch (er) {}
         if (!vis) { return; }
-        var th = scrollA + drag + i * 2 * Math.PI / N, delta = -Math.atan2(Math.sin(th), Math.cos(th)), from = drag;
+        /* while keyboard focus is in the ring, scrolling does not turn it (focusing scrolls the page, and the turn must hold) */
+        if (lock === null) { lock = scrollAngle(); }
+        var from = drag, th = lock + from + i * 2 * Math.PI / N, delta = -Math.atan2(Math.sin(th), Math.cos(th));
+        function show() { /* the frame at the front, wholly on screen (the ring does not turn with this scroll: it is held) */
+          draw();
+          /* where the front frame stands, worked out from the stage (the frame itself may still be moving) */
+          var st = stage.getBoundingClientRect(), half = lis[i].offsetHeight / 2, cy = st.top + st.height / 2 + RY * k;
+          var top = navH() + 12, by = cy + half > vh - 12 ? cy + half - vh + 12 : cy - half < top ? cy - half - top : 0;
+          if (by) { window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" }); }
+        }
         vel = 0;
         if (spin) { spin.stop(); }
-        if (reduce) { drag = from + delta; wake(); return; }
-        spin = tween({ dur: 600, update: function (e) { drag = from + delta * e; }, done: function () { spin = null; } });
+        if (reduce) { drag = from + delta; show(); return; }
+        spin = tween({ dur: 600, update: function (e) { drag = from + delta * e; }, done: function () { spin = null; show(); } });
       });
     });
     return {
       el: sec,
       init: function () { if ("ResizeObserver" in window) { new ResizeObserver(function () { measure(); wake(); }).observe(stage); } },
       measure: measure,
-      progress: function (r) { return clamp((vh - r.top) / (vh + r.height), 0, 1); },
+      progress: progress,
       update: function (p, r, now) {
         scrollA = reduce ? 0 : -p * 2 * Math.PI;
         var more = false;
@@ -414,6 +432,14 @@
     };
   }
 
-  [results(), about(), focus(), process(), ring(), contact()].forEach(add);
-  wake();
+  /* js/main.js builds the sections below the first screen after the first paint, then sets SanjidMotion.built and calls start */
+  var started = false;
+  function start() {
+    if (started) { return; }
+    started = true;
+    [results(), about(), focus(), process(), ring(), contact()].forEach(add);
+    wake();
+  }
+  M.start = start;
+  if (M.built) { start(); }
 })();

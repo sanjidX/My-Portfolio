@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript. No build step.
 - Company logos live in `assets/logos/`. To add one, put the image there and add an entry to `orgs` in `js/content.js`, keyed by the exact company name used in projects and roles.
 - Your portrait is `assets/profile-480/800/1024` (.jpg and .webp). To change it, replace those six files with new ones of the same names; set `photo: null` in `js/content.js` to hide it.
 - Add your GitHub link in `js/content.js` under `contact.github`.
-- Colours, fonts, spacing and corner radii are variables at the top of `css/style.css`: the dark theme first, the light theme below it. Change them there and every page follows.
+- Colours, fonts, spacing and corner radii are variables at the top of `css/style.css` (the font files themselves are in `assets/fonts/`): the dark theme first, the light theme below it. Change them there and every page follows.
 - Link previews: once the site is live, change `assets/og-image.jpg` in the `og:image` meta tag of each page to the full web address of that image.
 
 ## Data strands (every page)
@@ -31,6 +31,8 @@ strands: {
 - **Softer or stronger background:** `fade.floor` (0 makes them disappear, 1 means no fade). **Slower or faster fade:** `fade.home` and `fade.pages`.
 - **Change how many:** `strands`. `desktop` applies from 1000 px wide, `phone` below that. **Smoothness:** `points` is the number of points along each strand; more costs more speed.
 
+They start still: after the page has loaded, one still frame is drawn, and they begin to move on the visitor's first input (see "What starts when" below).
+
 Only one 3D scene runs at full rate: when the ID card or the story is on screen and the strands are at the floor, the strands stand still and the other scene gets the frames. With reduced motion or data saver they are drawn still and redrawn only when the fade changes; without WebGL the same shapes are drawn flat. On a slow device they halve their own number.
 
 ## Data flow (home page)
@@ -52,6 +54,37 @@ The counts ("sent" and "items checked") are only what has moved on screen during
 - **Window:** the drawing is the project's `visual`, the colour of the box is its first `data` entry, and the large figure is its first `metrics` entry.
 - **The three close-ups:** the box visits three parts of the drawing. A project's `closeups` (optional) names them.
 - **Words:** `work.intro` above the steps; `work.steps` for "Open case study", the counter and "Illustrative visual".
+
+## Scroll motion (home page)
+
+Five home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
+
+- **Results (`impact.items`):** one column per figure, standing on rising steps that land on one baseline as the row reaches the middle of the screen; each figure counts up once as it lands. With more than five figures, or below 760 px wide, they stand flat (in rows; two columns on phones). A figure's bar shows only if it has a `pct`.
+- **About (`about.lead`):** the lead lights up word by word as it is read.
+- **What I annotate (`focus.lead`, `focus.items`):** the heading holds on the left while each item prints in letter by letter as it crosses the middle of the screen, beside a lit line with a marker box. The icon and colour come from the item's `icon`.
+- **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer is the drawing of the first project in `work.categories`, with its three close-up boxes. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
+- **More about me (`explore.items`, `explore.open`):** four panels that trade width when one is pointed at or focused; on touch screens and phones they are all open, one under another.
+- **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
+- **Footer (every page, `footer`):** `wordmark` is set large across the page, with a final full stop in mint; `year` is the year shown (the current year if that is later).
+
+## Close-ups ring (home page)
+
+Section 07 is a tilted ring of close-ups from the project drawings. It turns once as the section passes through the screen, can be dragged sideways (it keeps turning a little after you let go), and a frame turns to the front when it gets keyboard focus. Each frame opens its case study. The words are in the `ring` block of `js/content.js`.
+
+- **How many frames:** `count`, up to 12, but never fewer than one per project nor more than three per project (each has three close-ups). Frames are taken in turn from the projects in `work.categories`: each project's first close-up, then each one's second, and so on, so adding a project adds its frames.
+- **The two large words:** `words`, for example `["Labeled", "Checked."]`. The second word is set in mint.
+- **Other words:** `heading` (read by screen readers), `hint`, `open` (the frame's link name), `describe` and `note`.
+- With reduced motion the ring does not turn with the scroll; dragging and focus still turn it.
+
+## What starts when (speed)
+
+The first screen is drawn by the browser alone; the moving parts start later, so they never hold it up.
+
+- **Fonts** are in `assets/fonts/` (SIL Open Font License, `assets/fonts/OFL.txt`); nothing is fetched from other sites. The two fonts on the first screen (Instrument Serif and Geist) are fetched ahead by a short script at the top of each page; it skips this when a page is opened from a file, where browsers refuse font preloads. The fonts still load then.
+- **Scripts** all load with `defer`. On the home page `js/main.js` builds the first screen first and the sections below it in three short steps right after the hero has been painted; `js/motion.js` starts once they are there.
+- **The ID card (home):** the hero first shows a still picture of the card, `assets/id-card-poster.webp` (`assets/id-card-poster-sp.webp` below 760 px wide), fetched first thing (the head of `index.html` preloads the one for the screen size). After the page has loaded, `js/lanyard.js` and `assets/lanyard-photo.js` are fetched ahead but not run. On the visitor's first input (a wheel turn, a mouse move, a press, a touch or a key, or a scroll past 50 px), and once the card is on screen, the 3D card starts at rest exactly where the picture is and the picture is removed in the same step. With reduced motion, data saver or no WebGL the framed portrait is shown instead.
+- **The strands** draw one still frame after the page has loaded and start to move on the same first input.
+- **New posters:** if the card's look changes (`hero.lanyard`), capture new pictures of the card at rest in the hero slot, at twice the slot size (460 × 762 at a 1440 × 900 window; 350 × 460 at 390 × 844), on a transparent background, and set `--R` on `.ly-poster` in `css/style.css` to the slot height divided by min(slot height, slot width ÷ 0.6914).
 
 ## My story (story.html)
 

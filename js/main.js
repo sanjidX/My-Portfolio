@@ -1341,7 +1341,7 @@
       run();
     }
 
-    /* the same light as the bento cards: a pool under the pointer and a lit stretch of border on the cards nearby */
+    /* a pointer light: a pool under the pointer and a lit stretch of border on the cards nearby */
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       var cards = src.concat(prj), px = 0, py = 0, raf = 0;
       var paint = function () {
@@ -1358,6 +1358,7 @@
     }
   }
 
+  var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
     put("hero", heroH());
     heroCanvas();
@@ -1369,80 +1370,85 @@
 
     var allP = [];
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
-    /* Results: one column per impact item, standing on rising rungs until js/motion.js lets them land on one baseline */
-    var IM = C.impact.items;
-    put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
-      return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
-        '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : '<span class="rs-bar rs-bar--none" aria-hidden="true"></span>') + "</div></li>";
-    }).join("") + "</ul>"), "sec");
+    /* the sections below the first screen are built in their own tasks after the first paint (see the end of this file), so the
+       hero shows sooner */
+    later.push(function () {
+      /* Results: one column per impact item, standing on rising rungs until js/motion.js lets them land on one baseline */
+      var IM = C.impact.items;
+      put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
+        return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
+          '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : '<span class="rs-bar rs-bar--none" aria-hidden="true"></span>') + "</div></li>";
+      }).join("") + "</ul>"), "sec");
 
-    if (allP.length) {
-      put("work", wrap(secHead(C.work.eyebrow, C.work.heading, C.work.intro) + projectStepsH(allP) +
-        (C.work.wall && C.work.wall.home ? '<div class="ps-more"><a class="btn" href="work.html">' + esc(C.work.wall.home) + ARROW + "</a></div>" : "") +
-        '<p class="note">' + esc(C.work.note) + "</p>"), "sec");
-      projectSteps(allP);
-    }
+      if (allP.length) {
+        put("work", wrap(secHead(C.work.eyebrow, C.work.heading, C.work.intro) + projectStepsH(allP) +
+          (C.work.wall && C.work.wall.home ? '<div class="ps-more"><a class="btn" href="work.html">' + esc(C.work.wall.home) + ARROW + "</a></div>" : "") +
+          '<p class="note">' + esc(C.work.note) + "</p>"), "sec");
+        projectSteps(allP);
+      }
 
-    var A = C.about;
-    /* About is text only: the photo is on the ID card in the hero */
-    /* the lead lights up word by word as it is scrolled (js/motion.js); the words are a copy, the plain sentence is for screen readers */
-    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead"><span class="sr">' + esc(A.lead) + '</span><span class="lead-ws" aria-hidden="true">' +
-      String(A.lead).split(/\s+/).map(function (w) { return '<span class="lead-w">' + esc(w) + "</span>"; }).join(" ") + "</span></p>" +
-      A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-      (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
-  }
-
-  if (page === "home") {
+      var A = C.about;
+      /* About is text only: the photo is on the ID card in the hero */
+      /* the lead lights up word by word as it is scrolled (js/motion.js); the words are a copy, the plain sentence is for screen readers */
+      put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead"><span class="sr">' + esc(A.lead) + '</span><span class="lead-ws" aria-hidden="true">' +
+        String(A.lead).split(/\s+/).map(function (w) { return '<span class="lead-w">' + esc(w) + "</span>"; }).join(" ") + "</span></p>" +
+        A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
+        (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
+        '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
+    });
     var F = C.focus, P = C.process, E = C.explore, T = C.tools, K = C.contact;
-    /* What I annotate: the heading held on the left, the items printing in on the right beside a lit hairline. The printed words are a
-       copy; each item's plain text is there for screen readers */
-    put("focus", wrap('<div class="fp"><div class="fp-side"><div class="fp-hold"><header class="shead fp-head reveal">' + kicker(F.eyebrow, F.heading) + "<div><h2>" + accent(F.heading) + "</h2>" +
-      (F.lead ? '<p class="sub">' + esc(F.lead) + "</p>" : "") + '</div></header></div></div><div class="fp-rail" aria-hidden="true"><i class="fp-line"></i><span class="fp-mark"><i class="bb"></i></span></div>' +
-      '<ol class="fp-list">' + F.items.map(function (i) {
-        return '<li class="fp-item" style="--c:' + (FL_TYPES.indexOf(i.icon) >= 0 ? flColour(i.icon) : "var(--ac)") + '"><span class="fp-ic">' + icon(IC[i.icon] || IC.qa) + "</span>" +
-          '<h3 class="fp-t"><span class="sr">' + esc(i.title) + '</span><span aria-hidden="true">' + printH(i.title) + "</span></h3>" +
-          '<p class="fp-x"><span class="sr">' + esc(i.text) + '</span><span aria-hidden="true">' + printH(i.text) + "</span></p></li>";
-      }).join("") + "</ol></div>"), "sec");
-    /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
-    put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
-    /* Close-ups: the ring */
-    if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
-    /* More about me: the panels; each one is the whole link */
-    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn-row">' + E.items.map(function (e) {
-      return '<li class="pn-li reveal"><a class="pn-p" href="' + esc(e.href) + '"><span class="pn-em" aria-hidden="true">' + icon(IC[PNI[e.href]] || IC.arrow) + "</span>" +
-        '<span class="pn-spine" aria-hidden="true"><b>' + esc(e.n) + "</b><span>" + esc(e.title) + "</span></span>" +
-        '<span class="pn-body"><span class="pn-n k">' + esc(e.n) + '</span><h3 class="pn-t">' + esc(e.title) + '</h3><span class="pn-d">' + esc(e.text) + "</span>" +
-        (E.open ? '<span class="pn-go">' + esc(E.open) + ARROW + "</span>" : "") + "</span></a></li>";
-    }).join("") + "</ul>"), "sec");
-    put("tools", wrap(secHead(T.eyebrow, T.heading) + '<div class="tools">' + T.groups.map(function (g) {
-      return '<div class="tg reveal"><h3 class="k">' + esc(g.name) + "</h3><ul>" + g.list.map(function (t) { return "<li>" + fmtItem(t) + "</li>"; }).join("") + "</ul></div>";
-    }).join("") + "</div>"), "sec");
+    later.push(function () {
+      /* What I annotate: the heading held on the left, the items printing in on the right beside a lit hairline. The printed words are a
+         copy; each item's plain text is there for screen readers */
+      put("focus", wrap('<div class="fp"><div class="fp-side"><div class="fp-hold"><header class="shead fp-head reveal">' + kicker(F.eyebrow, F.heading) + "<div><h2>" + accent(F.heading) + "</h2>" +
+        (F.lead ? '<p class="sub">' + esc(F.lead) + "</p>" : "") + '</div></header></div></div><div class="fp-rail" aria-hidden="true"><i class="fp-line"></i><span class="fp-mark"><i class="bb"></i></span></div>' +
+        '<ol class="fp-list">' + F.items.map(function (i) {
+          return '<li class="fp-item" style="--c:' + (FL_TYPES.indexOf(i.icon) >= 0 ? flColour(i.icon) : "var(--ac)") + '"><span class="fp-ic">' + icon(IC[i.icon] || IC.qa) + "</span>" +
+            '<h3 class="fp-t"><span class="sr">' + esc(i.title) + '</span><span aria-hidden="true">' + printH(i.title) + "</span></h3>" +
+            '<p class="fp-x"><span class="sr">' + esc(i.text) + '</span><span aria-hidden="true">' + printH(i.text) + "</span></p></li>";
+        }).join("") + "</ol></div>"), "sec");
+      /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
+      put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
+    });
+    later.push(function () {
+      /* Close-ups: the ring */
+      if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
+      /* More about me: the panels; each one is the whole link */
+      put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="pn-row">' + E.items.map(function (e) {
+        return '<li class="pn-li reveal"><a class="pn-p" href="' + esc(e.href) + '"><span class="pn-em" aria-hidden="true">' + icon(IC[PNI[e.href]] || IC.arrow) + "</span>" +
+          '<span class="pn-spine" aria-hidden="true"><b>' + esc(e.n) + "</b><span>" + esc(e.title) + "</span></span>" +
+          '<span class="pn-body"><span class="pn-n k">' + esc(e.n) + '</span><h3 class="pn-t">' + esc(e.title) + '</h3><span class="pn-d">' + esc(e.text) + "</span>" +
+          (E.open ? '<span class="pn-go">' + esc(E.open) + ARROW + "</span>" : "") + "</span></a></li>";
+      }).join("") + "</ul>"), "sec");
+      put("tools", wrap(secHead(T.eyebrow, T.heading) + '<div class="tools">' + T.groups.map(function (g) {
+        return '<div class="tg reveal"><h3 class="k">' + esc(g.name) + "</h3><ul>" + g.list.map(function (t) { return "<li>" + fmtItem(t) + "</li>"; }).join("") + "</ul></div>";
+      }).join("") + "</div>"), "sec");
 
-    var btns = [];
-    if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
-    if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
-    if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
-    var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-    put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + '<h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
-      (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
-      '<div class="ct-btns">' + btns.join("") + "</div>" +
-      (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
-      "</div></div>"), "sec");
-    if (gmt) {
-      var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
-      var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
-      tick(); setInterval(tick, 15000);
-    }
-    var mc = $(".mail");
-    if (mc) {
-      mc.addEventListener("click", function () {
-        var t = mc.getAttribute("data-mail"), act = $(".mail-b", mc), live = $("#copied");
-        function done() { act.textContent = "Copied"; mc.classList.add("ok"); if (live) { live.textContent = "Email address copied"; } setTimeout(function () { act.textContent = "Copy"; mc.classList.remove("ok"); }, 1800); }
-        function fallback() { var ta = doc.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; doc.body.appendChild(ta); ta.select(); try { doc.execCommand("copy"); done(); } catch (e) {} doc.body.removeChild(ta); }
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
-      });
-    }
+      var btns = [];
+      if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
+      if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
+      if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
+      var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
+      put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + '<h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+        (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
+        '<div class="ct-btns">' + btns.join("") + "</div>" +
+        (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
+        "</div></div>"), "sec");
+      if (gmt) {
+        var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
+        var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
+        tick(); setInterval(tick, 15000);
+      }
+      var mc = $(".mail");
+      if (mc) {
+        mc.addEventListener("click", function () {
+          var t = mc.getAttribute("data-mail"), act = $(".mail-b", mc), live = $("#copied");
+          function done() { act.textContent = "Copied"; mc.classList.add("ok"); if (live) { live.textContent = "Email address copied"; } setTimeout(function () { act.textContent = "Copy"; mc.classList.remove("ok"); }, 1800); }
+          function fallback() { var ta = doc.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; doc.body.appendChild(ta); ta.select(); try { doc.execCommand("copy"); done(); } catch (e) {} doc.body.removeChild(ta); }
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
+        });
+      }
+    });
     /* js/motion.js (loaded after this file, home only) moves the sections built above; it uses the count-up from here.
        window.SanjidMotion is its one global: this file only leaves the kit on it */
     (window.SanjidMotion = window.SanjidMotion || {}).kit = { countUp: countUp };
@@ -2397,6 +2403,16 @@
   /* the wordmark over the footer row fills the width of the page; a final full stop is set in mint */
   var wmH = wm ? '<div class="wrap foot-wmw"><p class="foot-wm" aria-hidden="true">' + (/\.$/.test(wm) ? esc(wm.slice(0, -1)) + "<span>.</span>" : esc(wm)) + "</p></div>" : "";
   $("#footer").innerHTML = wmH + '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
+  /* --wm in css/style.css is the width of "Sanjid." in em; any other word is measured once the serif has loaded */
+  var wmEl = $(".foot-wm");
+  if (wmEl) {
+    fontsReady(["400 100px " + siteFonts().serif]).then(function () {
+      var r = doc.createRange(), fs = parseFloat(window.getComputedStyle(wmEl).fontSize);
+      r.selectNodeContents(wmEl);
+      var em = r.getBoundingClientRect().width / fs;
+      if (em > 0.5 && Math.abs(em - 2.19) > 0.02) { wmEl.style.setProperty("--wm", (em * 1.01).toFixed(3)); }
+    });
+  }
   $(".totop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); $("#logo").focus({ preventScroll: true }); });
 
   /* ---------- theme: dark only for now. The light colours stay in css/style.css; to bring the toggle back, restore the
@@ -2433,6 +2449,8 @@
   function onScroll() { navEl.classList.toggle("scrolled", window.pageYOffset > 8); }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+  /* reveal-on-scroll and deep links need every section: on home they wait for the later building steps */
+  function settle() {
   $$(".reveal").forEach(function (el) {
     var sib = [].filter.call(el.parentNode.children, function (c) { return c.classList.contains("reveal"); }), i = sib.indexOf(el);
     if (i > 0) { el.style.setProperty("--d", (Math.min(i, 5) * 0.07).toFixed(2) + "s"); }
@@ -2450,5 +2468,25 @@
     var target = doc.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) { requestAnimationFrame(function () { target.scrollIntoView(); }); }
   }
+  }
   if (location.hash) { window.addEventListener("load", function () { setTimeout(function () { root.style.scrollBehavior = ""; }, 400); }); }
+
+  /* home: one task per building step, the first after the hero has been painted (or after 100 ms if no frame comes, as in a
+     background tab); then the reveals and deep links; then js/motion.js is told that the sections are there */
+  if (later.length) {
+    var li = 0, going = false;
+    var stepLater = function () {
+      later[li++]();
+      if (li < later.length) { setTimeout(stepLater, 0); return; }
+      settle();
+      var M = window.SanjidMotion = window.SanjidMotion || {};
+      M.built = true;
+      if (M.start) { M.start(); }
+    };
+    var goLater = function () { if (!going) { going = true; setTimeout(stepLater, 0); } };
+    requestAnimationFrame(goLater);
+    setTimeout(goLater, 100);
+  } else {
+    settle();
+  }
 })();
