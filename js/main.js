@@ -938,8 +938,8 @@
     var R = C.ring, shots = ringShots(list);
     var kind = function (d) { var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === d; })[0]; return it ? it.title : ""; };
     /* each frame is a card with two faces: the close-up in front, the kind of data on its back (seen as it passes behind) */
-    return '<div class="wrap rg-in">' + kicker(R.eyebrow, R.heading) + (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") +
-      '<div class="rg-stage"><div class="rg-ring"><h2 class="rg-title h3d">' + accent(R.heading) + '</h2><ul class="rg-list">' + shots.map(function (h, i) {
+    return '<div class="wrap rg-in"><header class="rg-head">' + kicker(R.eyebrow, R.heading) + '<h2 class="rg-title h3d">' + accent(R.heading) + "</h2></header>" +
+      (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") + '<div class="rg-stage"><div class="rg-ring"><ul class="rg-list">' + shots.map(function (h, i) {
         var x = h.e.x, k = kind(h.type), ic = icon(IC[h.type] || IC.qa), c = FL_TYPES.indexOf(h.type) >= 0 ? flColour(h.type) : "var(--ac)";
         return '<li class="rg-li" style="--rg-c:' + c + '"><div class="rg-card"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" aria-label="' +
           esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +

@@ -277,31 +277,36 @@
   }
 
   /* ---------- 05 · What I annotate: close-ups on a 3D ring that keeps turning ----------
-     The frames stand on a cylinder of radius r, facing out (rotateY(θ) translateZ(r)). The ring sits r behind the screen plane, so the
-     front frame is at its own size and the far ones shrink with the perspective; the far half shows the frames' backs. It is seen a
-     little from above (just enough that the front frame passes below the title): a frame stands r·TILT·cos θ lower on screen. The title stands at the centre, so the frames pass in front of it
-     and behind it. The ring turns by itself (one turn in 48 s), half a turn over the section's way through the screen, by dragging
-     (with inertia), and a frame that gets keyboard focus turns to the front. It does not turn by itself while the pointer is over a frame,
-     while it holds keyboard focus, when paused with its button, off screen, or with reduced motion (then the scroll does not turn it
-     either; dragging and focus still do). */
+     The frames stand on a cylinder of radius r, facing out (rotateY(θ) translateZ(r)), far enough apart that neighbours never touch.
+     The ring sits r behind the screen plane, so the front frame is at its own size and the far ones shrink with the perspective; the
+     far half shows the frames' backs. It is seen from above just enough that the far row stands wholly above the near one: a frame
+     stands r·TILT·cos θ lower on screen. The stage is made as tall as that needs. The title stands above the ring, outside it.
+     The ring turns by itself (one turn in 48 s), half a turn over the section's way through the screen, by dragging (with inertia),
+     and a frame that gets keyboard focus turns to the front. It does not turn by itself while the pointer is over a frame, while it
+     holds keyboard focus, when paused with its button, off screen, or with reduced motion (then the scroll does not turn it either;
+     dragging and focus still do). */
   function ring() {
     var sec = $("#ring.rg"), stage = sec && $(".rg-stage", sec);
     if (!stage) { return null; }
-    var box = $(".rg-ring", stage), title = $(".rg-title", stage), btn = $(".rg-play", sec);
+    var box = $(".rg-ring", stage), btn = $(".rg-play", sec);
     var lis = $$(".rg-li", stage), links = lis.map(function (li) { return $("a", li); }), N = lis.length;
-    var TILT = 0.3, PERSP = 2000, SPIN = 2 * Math.PI / 48; /* the view from above (set in measure); the stage's perspective in css/style.css; a second's turn */
-    var r = 300, auto = 0, drag = 0, vel = 0, scrollA = 0, lastT = 0, spin = null, lock = null, hover = false, paused = false;
+    var TILT = 0.3, PERSP = 1800, SPIN = 2 * Math.PI / 48; /* the view from above (set in measure); the stage's perspective in css/style.css; a second's turn */
+    var r = 300, cy = 0, auto = 0, drag = 0, vel = 0, scrollA = 0, lastT = 0, spin = null, lock = null, hover = false, paused = false;
     var held = null, moved = 0, block = false, cache = [];
     if (!N) { return null; }
     function measure() {
-      var W = stage.clientWidth, H = stage.clientHeight, cw = lis[0].offsetWidth || 200, ch = lis[0].offsetHeight || 240;
-      /* wide enough that the frames stand apart; on a phone the sides run past the edges (the section clips them), like a carousel */
-      var rw = clamp(Math.max((W - cw) / 2, N * cw * 1.08 / (2 * Math.PI)), 110, 560), th = title ? title.offsetHeight : 0;
-      /* seen from above just enough that the front frame passes below the title, not over it */
-      TILT = clamp((ch / 2 + th / 2 + 16) / rw, 0.2, 0.6);
-      r = clamp(Math.min(rw, (H - ch) / (2 * TILT)), 90, 560);
+      var W = stage.clientWidth, cw = lis[0].offsetWidth || 200, ch = lis[0].offsetHeight || 240, pad = 28;
+      /* a gap of 40% of a frame between neighbours on the front; on a phone the sides run past the edges (the section clips them) */
+      r = clamp(N * cw * 1.4 / (2 * Math.PI), 120, 620);
+      var sb = PERSP / (PERSP + 2 * r); /* the far row's size */
+      /* the far row stays 14 px above the near one, also for the frames a fifth of a turn round (cos 0.8) */
+      TILT = clamp((ch / 2 * (1 + sb) + 14) / (0.8 * r * (1 + sb)), 0.12, 0.55);
+      var up = r * TILT * sb + ch * sb / 2 + pad, down = r * TILT + ch / 2 + pad;
+      cy = Math.round(up);
+      stage.style.height = Math.round(up + down) + "px";
+      stage.style.perspectiveOrigin = "50% " + cy + "px";
+      box.style.top = cy + "px";
       box.style.transform = "translateZ(" + (-r).toFixed(1) + "px)";
-      if (title) { title.style.transform = "translate(-50%,-50%) scale(" + ((PERSP + r) / PERSP).toFixed(4) + ")"; } /* back to its own size */
       cache = [];
     }
     function progress(rc) { return clamp((vh - rc.top) / (vh + rc.height), 0, 1); }
@@ -378,8 +383,8 @@
         function show() {
           draw();
           /* where the front frame stands, worked out from the stage (the frame itself may still be moving) */
-          var st = stage.getBoundingClientRect(), half = lis[i].offsetHeight / 2, cy = st.top + st.height / 2 + r * TILT;
-          var top = navH() + 12, by = cy + half > vh - 12 ? cy + half - vh + 12 : cy - half < top ? cy - half - top : 0;
+          var st = stage.getBoundingClientRect(), half = lis[i].offsetHeight / 2, fy = st.top + cy + r * TILT;
+          var top = navH() + 12, by = fy + half > vh - 12 ? fy + half - vh + 12 : fy - half < top ? fy - half - top : 0;
           if (by) { window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" }); }
         }
         vel = 0;

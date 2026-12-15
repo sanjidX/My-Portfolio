@@ -67,11 +67,11 @@ Home sections move with the scroll. The code is `js/motion.js`, loaded on the ho
 
 ## What I annotate: the close-ups ring (home page, section 05)
 
-Close-ups from the project drawings on a 3D ring that keeps turning, with the title "What I annotate" standing in the middle: the frames pass in front of it and behind it, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
+Close-ups from the project drawings on a 3D ring that keeps turning, under the title "What I annotate". The frames stand apart from each other; the far row stands above the near one, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
 
 - **The kinds of data:** video, audio, text and images take turns around the ring. A project's kind is its first `data` entry; its name and icon come from the matching entry in `focus.items`, its colour from the matching `--fl-` variable. A new project joins the ring with its close-ups.
 - **How many frames:** `count`, up to 12, but never fewer than one per kind of data nor more than three per project (each has three close-ups).
-- **Words:** `eyebrow`, `heading` (the title in the middle), `lead`, `hint`, `open` (shown on a frame when it is pointed at, and its link name), `pause` and `play` (the button), `describe` (for screen readers) and `note`.
+- **Words:** `eyebrow`, `heading` (the title above the ring), `lead`, `hint`, `open` (shown on a frame when it is pointed at, and its link name), `pause` and `play` (the button), `describe` (for screen readers) and `note`.
 - With reduced motion the ring does not turn by itself or with the scroll, and the button is hidden; dragging and focus still turn it.
 
 ## What starts when (speed)
