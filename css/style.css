@@ -134,16 +134,28 @@ button{font:inherit;color:inherit;cursor:pointer}
   background-repeat:no-repeat}
 .bb{--c:var(--ac);--s:12px;--w:1.5px;position:absolute;inset:-7px;pointer-events:none}
 
-/* section header: index label on the left, title on the right */
+/* section header: the eyebrow over the heading, the intro under it; on the right a link on to the full page ("Full history") */
 .sec{padding-block:var(--sec)}
-.shead{position:relative;display:grid;gap:14px 40px;padding-top:22px;margin-bottom:clamp(34px,4.4vw,52px)}
+.shead{position:relative;display:grid;gap:18px 40px;padding-top:22px;margin-bottom:clamp(30px,4vw,48px)}
 .shead::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,var(--ac),transparent 150px),linear-gradient(var(--ln),var(--ln))}
-.shead-k{display:flex;align-items:center;gap:10px}
+.shead-t{min-width:0}
+.shead-k{display:flex;align-items:center;gap:10px;margin-bottom:16px;color:var(--ac)}
 .shead-k b{--c:var(--ac);--s:6px;--w:1px;padding:4px 7px;color:var(--ac);font-weight:500}
 .shead-k .sr+span::before{content:"";display:inline-block;width:18px;height:1px;margin:0 10px 0 0;vertical-align:middle;background:var(--ln2)}
-.shead h2{font-size:clamp(2.5rem,5.2vw,4.25rem);line-height:1}
-.shead .sub{margin-top:14px;max-width:56ch;color:var(--mu);font-size:1.05rem}
-@media(min-width:900px){.shead{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.shead-k{padding-top:.7rem;align-self:start}}
+/* the eyebrow's mark: a tiny bounding box, the site's motif */
+.ek{--c:currentColor;--s:3px;--w:1px;position:relative;flex:none;width:9px;height:9px;background:
+   linear-gradient(var(--c),var(--c)) 0 0/var(--s) var(--w),linear-gradient(var(--c),var(--c)) 0 0/var(--w) var(--s),
+   linear-gradient(var(--c),var(--c)) 100% 0/var(--s) var(--w),linear-gradient(var(--c),var(--c)) 100% 0/var(--w) var(--s),
+   linear-gradient(var(--c),var(--c)) 0 100%/var(--s) var(--w),linear-gradient(var(--c),var(--c)) 0 100%/var(--w) var(--s),
+   linear-gradient(var(--c),var(--c)) 100% 100%/var(--s) var(--w),linear-gradient(var(--c),var(--c)) 100% 100%/var(--w) var(--s);background-repeat:no-repeat}
+.ek::after{content:"";position:absolute;inset:3px;border-radius:50%;background:currentColor}
+.shead h2{font-size:clamp(2.4rem,5vw,4rem);line-height:1.02;letter-spacing:-.022em}
+.shead .sub{margin-top:14px;max-width:58ch;color:var(--mu);font-size:1.05rem;line-height:1.55}
+.shead-a{display:inline-flex;align-items:center;gap:9px;justify-self:start;min-height:44px;padding:0 18px;border:1px solid var(--ln2);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);color:var(--tx);font:500 .9rem/1 var(--sans);white-space:nowrap;transition:border-color .25s,background .25s,transform .1s ease-out}
+.shead-a:hover{border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
+.shead-a .arr{transition:transform .3s var(--ease)}
+.shead-a:hover .arr{transform:translateX(3px)}
+@media(min-width:900px){.shead{grid-template-columns:minmax(0,1fr) auto;align-items:end}.shead-a{justify-self:end}}
 
 /* 4 · NAVIGATION -------------------------------------------------------- */
 .nav{position:sticky;top:0;z-index:50;display:flow-root;height:var(--nav-h);border-bottom:1px solid transparent;transition:border-color .3s,background .3s} /* flow-root keeps the capsule's top margin inside the bar */
@@ -189,6 +201,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dd-i:hover{background:var(--sf2)}
 .dd-i b{display:block;font-weight:500;font-size:.9rem;line-height:1.3;color:var(--tx)}
 .dd-i small{display:block;margin-top:2px;color:var(--mu);font-size:.78rem;line-height:1.3}
+/* "More": a small menu that grows out of its button (anchored at the button's corner) and goes back the same way */
+.dd--more>.nl{border:0;background:none}
+.dd--more .dd-p{left:auto;right:-8px;width:300px;transform-origin:calc(100% - 30px) -8px;transform:scale(.96) translateY(-4px)}
+.dd--more:hover .dd-p,.dd--more:focus-within .dd-p,.dd--more.open .dd-p{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
+.dd--more.open .chev{transform:rotate(180deg)}
+.dd-i--t{grid-template-columns:minmax(0,1fr)}
+.dd-i[aria-current] b{color:var(--ac)}
+/* theme button: the sun in the dark theme, the moon in the light one */
+.theme-btn .i-moon{display:none}
+:root[data-theme=light] .theme-btn .i-sun{display:none}
+:root[data-theme=light] .theme-btn .i-moon{display:block}
+.theme-btn:hover svg{transform:rotate(-20deg)}
 
 /* 5 · HOME -------------------------------------------------------------- */
 /* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. Its accent is --dq: mint and teal. */
@@ -213,19 +237,40 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hx-main{position:relative;z-index:4;min-width:0}
 .hx-main nav{position:relative;z-index:5}
 .hero-k{display:inline-flex;align-items:center;gap:10px;padding:8px 15px 8px 13px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge)}
-.hero-k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.hero-k{color:var(--tx);font:500 .82rem/1.3 var(--sans)}
+.hero-k::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 0 var(--ac);animation:live 2.6s ease-out infinite}
 /* the side margin and padding leave room for letters that overhang, so the gradient fill never clips them */
-.hero-name{margin:16px -.14em 6px;padding:0 .14em .12em;font-size:clamp(3.1rem,min(6.4vw,11.5svh),6.6rem);line-height:.98;letter-spacing:-.026em;background:linear-gradient(180deg,var(--tx) 52%,color-mix(in srgb,var(--tx) 84%,var(--bg)));-webkit-background-clip:text;background-clip:text;color:transparent}
-.hx-role{min-height:1.45em;color:var(--tx);font:400 clamp(1.1rem,1.6vw,1.4rem)/1.45 var(--sans);letter-spacing:-.005em}
-.hx-type::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:3px;vertical-align:-.16em;border-radius:1px;background:var(--ac);box-shadow:0 0 8px var(--ac);animation:hxcaret 1.05s steps(1) infinite}
-@keyframes hxcaret{50%{opacity:0}}
-.hero-tag{max-width:33em;margin-top:16px;color:var(--mu);font-size:clamp(1.02rem,1.35vw,1.18rem);line-height:1.55}
-.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.hero-links{display:flex;flex-wrap:wrap;gap:2px 24px;margin-top:14px}
-.hero-links a{display:inline-flex;align-items:center;gap:6px;padding:6px 0;color:var(--mu);font-size:.95rem;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
-.hero-links a:hover{color:var(--tx);border-bottom-color:var(--ac)}
-.hero-links a span{font-size:.8em;transition:transform .3s var(--ease)}
-.hero-links a:hover span{transform:translateX(3px)}
+.hero-name{margin:18px -.14em 8px;padding:0 .14em .12em;font-size:clamp(3rem,min(5.7vw,10svh),5.9rem);line-height:.98;letter-spacing:-.028em;background:linear-gradient(180deg,var(--tx) 52%,color-mix(in srgb,var(--tx) 84%,var(--bg)));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* the subtitle: the fields of work joined by × */
+.hx-sub{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0;color:var(--tx);font:500 clamp(1.02rem,1.45vw,1.24rem)/1.4 var(--sans);letter-spacing:-.01em}
+.hx-sub .x{margin:0 .55em;color:var(--ac);font-weight:400}
+.hx-edu{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;margin-top:10px;color:var(--mu);font-size:.92rem}
+.hx-edu i{margin:0 .6em;font-style:normal;color:var(--fa)}
+/* numbered links into the page */
+.hx-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.hx-chips a{display:inline-flex;align-items:center;gap:9px;min-height:36px;padding:0 14px 0 6px;border:1px solid var(--ln2);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);color:var(--tx);font-size:.86rem;transition:border-color .25s,transform .1s ease-out}
+.hx-chips a:hover{border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
+.hx-chips .n{display:grid;place-items:center;min-width:26px;height:24px;padding:0 6px;border-radius:999px;background:var(--acs);color:var(--ac);font:600 .66rem/1 var(--mono);letter-spacing:.04em}
+.hero-tag{max-width:36em;margin-top:20px;color:var(--mu);font-size:clamp(1rem,1.25vw,1.1rem);line-height:1.6}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+/* round icon links: LinkedIn, GitHub, email (the hero and the footer) */
+.socs{display:flex;flex-wrap:wrap;gap:8px}
+.soc{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--ln);border-radius:999px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);color:var(--mu);transition:color .2s,border-color .2s,transform .1s ease-out}
+.soc:hover{color:var(--tx);border-color:var(--ln2)}
+.soc svg{width:17px;height:17px}
+.hx-soc{margin-top:18px}
+/* under the hero: the figures at a glance and the kinds of work open to, on one glass strip */
+.hx-foot{position:relative;z-index:4;display:grid;gap:0;margin-top:28px;border:1px solid var(--ln);border-radius:var(--r-lg);background:color-mix(in srgb,var(--sf) 72%,transparent);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
+.hx-foot>section{padding:20px 22px}
+.hx-foot h2{margin-bottom:12px;font-family:var(--mono);color:var(--fa)}
+.gl-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.gl-l a{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:12px;transition:background .2s,transform .1s ease-out}
+.gl-l a:hover{background:var(--acs)}
+.gl-l b{font:400 clamp(2rem,3vw,2.6rem)/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tx)}
+.gl-l span{color:var(--mu);font-size:.82rem;line-height:1.3}
+.ot{border-top:1px solid var(--ln)}
+@media(min-width:760px){.gl-l{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px){.hx-foot{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.ot{border-top:0;border-left:1px solid var(--ln)}}
 .hx-fig{--pw:min(100%,420px);position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
 .hx-fig::before{content:"";position:absolute;left:50%;top:42%;z-index:-1;width:min(150%,680px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,var(--glow),transparent 72%);transform:translate(-50%,-50%);pointer-events:none}
 /* the ID card (js/lanyard.js) hangs from the top of its area. Until it drops in, a dashed outline of the same size holds its place
@@ -261,7 +306,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hx.is-idle *,.hx.is-idle *::before,.hx.is-idle *::after{animation-play-state:paused!important}
 @media(min-width:1000px){
   .hx{display:flex;flex-direction:column;min-height:calc(100svh - var(--nav-h))}
-  .hx-shell{flex:1;grid-template-rows:minmax(0,1fr);width:100%}
+  .hx-shell{flex:1;grid-template-rows:minmax(0,1fr) auto;width:100%}
   .hx-stage{grid-template-columns:minmax(0,1fr) minmax(0,460px);align-items:center;column-gap:clamp(32px,4vw,72px)}
   .hx-fig{--pw:min(100%,420px,calc((100svh - var(--nav-h) - 196px) * .8))}
   /* the card's area runs from the top of the hero, so the band comes down from just under the menu */
@@ -273,9 +318,6 @@ button{font:inherit;color:inherit;cursor:pointer}
   .hx-fig{--pw:min(84vw,380px)}
   .hx-stage{gap:56px}
   .hx-fig--ly{margin-top:-24px}
-}
-@media(max-width:560px){
-  .hx-role{min-height:2.9em}
 }
 /* worked-with strip: the logos scroll slowly in a loop (two copies of the list, the second hidden from screen readers).
    It pauses on hover, on focus, while a menu is open and off screen; with reduced motion it stands still and wraps. */
@@ -344,7 +386,10 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
    on the right. Its colour all comes from the four data colours (--fl-*, section 1). The wires are an SVG behind the cards; the comets
    travel in .fl-packets, above the wires and below the cards, so they seem to leave one card and enter the next */
 #flow{--fl-spring:linear(0,.033,.116,.23,.358,.487,.61,.721,.815,.893,.955,1.001,1.033,1.053,1.064,1.068,1.066,1.061,1.054,1.045,1.036,1.028,1.02,1.013,1.008,1.004,1,.998,.997,.996,1)} /* a damped spring */
-#flow.sec{padding-top:clamp(28px,4vw,52px);padding-bottom:clamp(44px,5vw,72px)}
+#flow.sec{padding-bottom:clamp(28px,3.4vw,44px)}
+/* the results in numbers sit right under the data flow, as part of the same section */
+.sec--join{padding-top:0}
+.imp-k{margin-bottom:14px;color:var(--fa)}
 .fl-head{margin-bottom:clamp(22px,3vw,34px)}
 .fl-head .shead-k{padding-top:0}
 .fl-head h2{margin-top:14px}

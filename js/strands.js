@@ -640,7 +640,7 @@
     layout();
     if (L) { var w = wander(0); A.x = w.x; A.y = w.y; }
 
-    /* the site is dark only: should the light theme ever be set, the strands go */
+    /* the strands are light added to a dark page (additive blending and bloom), so in the light theme they rest and hide */
     new MutationObserver(function () {
       light = root.getAttribute("data-theme") === "light";
       canvas.style.display = light ? "none" : "";
@@ -669,9 +669,19 @@
   }
 
   /* ---------- start: on home after the ID card has loaded, everywhere after 600 ms of idle time, so the strands never delay the page ---------- */
-  var started = false, watch = null;
+  var started = false, watch = null, waitDark = null;
   function begin() {
-    if (started || root.getAttribute("data-theme") === "light") { return; }
+    if (started) { return; }
+    /* a page opened in the light theme starts them once the dark theme is chosen */
+    if (root.getAttribute("data-theme") === "light") {
+      if (!waitDark) {
+        waitDark = new MutationObserver(function () {
+          if (root.getAttribute("data-theme") !== "light") { waitDark.disconnect(); waitDark = null; begin(); }
+        });
+        waitDark.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      }
+      return;
+    }
     started = true;
     if (watch) { watch.disconnect(); }
     init();

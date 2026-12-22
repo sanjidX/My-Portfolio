@@ -36,6 +36,21 @@
     return '<ul class="tags' + (cls ? " " + cls : "") + '">' + list.map(function (t) { return '<li class="tag">' + fmtItem(t) + "</li>"; }).join("") + "</ul>";
   }
   function ptsH(list) { return '<ul class="pts">' + list.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>"; }
+  /* ---------- springs ----------
+     Apple's two numbers: response (seconds, how quickly it gets there) and damping ratio (1 settles without overshoot, lower bounces).
+     A spring state is { x, v }: it always moves on from where it is and how fast it is going, so any motion can be caught and redirected. */
+  function springK(response, damping) { var w = 2 * Math.PI / response; return { k: w * w, c: 4 * Math.PI * damping / response }; }
+  /* one step of a damped spring (mass 1), in small slices so it stays stable at any frame rate; false once it has settled */
+  function springStep(s, to, k, c, dt, eps) {
+    var n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, i;
+    for (i = 0; i < n; i++) { s.v += (-k * (s.x - to) - c * s.v) * h; s.x += s.v * h; }
+    if (Math.abs(s.x - to) < eps && Math.abs(s.v) < eps * 10) { s.x = to; s.v = 0; return false; }
+    return true;
+  }
+  /* where a flick at v px/s comes to rest (Apple's projection, as a scroll view decelerates) */
+  function project(v, d) { d = d || 0.998; return (v / 1000) * d / (1 - d); }
+  /* past an edge the content follows less and less: resistance, not a wall */
+  function rubber(over, dim) { return (over * dim * 0.55) / (dim + 0.55 * Math.abs(over)); }
   var ARROW = '<span class="arr" aria-hidden="true">→</span>';
   var NE = '<span class="arr ne" aria-hidden="true">↗</span>';
   var BB = '<span class="bb" aria-hidden="true"></span>';
@@ -58,8 +73,79 @@
     seal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    chevL: '<path d="M15 6l-6 6 6 6"/>',
+    chevR: '<path d="M9 6l6 6-6 6"/>',
+    pause: '<path d="M9 5.5v13M15 5.5v13"/>',
+    play: '<path d="M8 5v14l11-7z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M20 14.6A8 8 0 0 1 9.4 4a8 8 0 1 0 10.6 10.6z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+    /* skill icons (skills.icons in content.js names them "ic:<name>") */
+    bbox: '<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><rect x="8.5" y="8.5" width="7" height="7" rx="1"/>',
+    tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    car: '<path d="M3 16.5V12l2.2-5.4A1.5 1.5 0 0 1 6.6 5.6h10.8a1.5 1.5 0 0 1 1.4 1L21 12v4.5zM3 12h18M5 16.5V19M19 16.5V19"/><circle cx="7.5" cy="14.3" r=".6"/><circle cx="16.5" cy="14.3" r=".6"/>',
+    wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M3.3 10.5h6.3M14.4 10.5h6.3M12 14.4v6.6"/>',
+    headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>',
+    shield: '<path d="M12 3l8 3v6c0 4.6-3.4 8.3-8 9-4.6-.7-8-4.4-8-9V6z"/>',
+    alert: '<path d="M10.3 4.2L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.5h.01"/>',
+    id: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M5.8 16.2c.6-1.4 1.8-2.1 3.2-2.1s2.6.7 3.2 2.1M15 10h3.5M15 13.5h3.5"/>',
+    compare: '<rect x="3" y="4" width="7.5" height="16" rx="1.5"/><rect x="13.5" y="4" width="7.5" height="16" rx="1.5"/><path d="M5.5 9h2.5M5.5 12.5h2.5M16 9h2.5M16 12.5h2.5"/>',
+    translate: '<path d="M3 5.5h10M8 3.5v2M10.5 5.5c-.8 3.8-3.4 6.8-7 8.3M6 8.5c1.2 2.2 3 3.9 5.2 5"/><path d="M13 21l4-9 4 9M14.4 18h5.2"/>',
+    sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    db: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.5"/><path d="M4.5 5.5v13c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5v-13M4.5 12c0 1.4 3.4 2.5 7.5 2.5s7.5-1.1 7.5-2.5"/>',
+    book: '<path d="M4 19.5v-15A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zm0 0A1.5 1.5 0 0 0 5.5 21H20"/><path d="M8.5 7.5h7"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.3-5.5 6.5-5.5s5.9 2.1 6.5 5.5M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c2 .7 3.2 2.6 3.5 5.2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.6-4.6"/>',
+    clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M9 10h6M9 13.5h6M9 17h3.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+    chart: '<path d="M4 4v16h16M8.5 16.5v-4M12.5 16.5V8M16.5 16.5v-6"/>',
+    pie: '<path d="M11 4.1A8 8 0 1 0 19.9 13H11z"/><path d="M14 3.2A8 8 0 0 1 20.8 10H14z"/>',
+    scatter: '<path d="M4 4v16h16"/><circle cx="9" cy="14.5" r="1.2"/><circle cx="12.5" cy="10" r="1.2"/><circle cx="17" cy="7" r="1.2"/><circle cx="15.5" cy="14" r="1.2"/>',
+    flow: '<rect x="3" y="3.5" width="6.5" height="6.5" rx="1.5"/><rect x="14.5" y="14" width="6.5" height="6.5" rx="1.5"/><path d="M9.5 6.8h6.3a2 2 0 0 1 2 2V14M15 11.2l2.8 2.8 2.8-2.8"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+    sparkle: '<path d="M11 3l1.8 5.2L18 10l-5.2 1.8L11 17l-1.8-5.2L4 10l5.2-1.8z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.4 2.5 3.7 5.5 3.7 9s-1.3 6.5-3.7 9c-2.4-2.5-3.7-5.5-3.7-9S9.6 5.5 12 3z"/>',
+    refresh: '<path d="M19.5 10.5A7.7 7.7 0 0 0 5.6 7.2L4 9M4 4.5V9h4.5M4.5 13.5a7.7 7.7 0 0 0 13.9 3.3L20 15M20 19.5V15h-4.5"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5"/>',
+    kanban: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M5.5 8h1.5M11.2 8h1.6M17 8h1.5M5.5 11.5h1.5M17 11.5h1.5"/>',
+    doc: '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h6.5M9 16h6.5"/>',
+    present: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M12 16v4M8 20.5h8M7 12.5l3-3 2.2 2.2L16.5 7.5"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9.3 10h.01M12.6 10h.01M15.9 10h.01M18.5 10h.01M7.5 14h9"/>'
   };
+  /* filled brand marks for the social links (they follow the text colour) */
+  var SOC = {
+    linkedin: '<svg viewBox="0 0 128 128" fill="currentColor" aria-hidden="true"><path d="M116 3H12a8.91 8.91 0 00-9 8.8v104.42a8.91 8.91 0 009 8.78h104a8.93 8.93 0 009-8.81V11.77A8.93 8.93 0 00116 3zM39.17 107H21.06V48.73h18.11zm-9-66.21a10.5 10.5 0 1110.49-10.5 10.5 10.5 0 01-10.54 10.48zM107 107H88.89V78.65c0-6.75-.12-15.44-9.41-15.44s-10.87 7.36-10.87 15V107H50.53V48.73h17.36v8h.24c2.42-4.58 8.32-9.41 17.13-9.41C103.6 47.28 107 59.35 107 75z"/></svg>',
+    github: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
+  };
+  /* the social links (contact in content.js): LinkedIn, GitHub (once set) and email, as round icon buttons */
+  function socialsH(cls) {
+    var K = C.contact || {}, L = (C.hero && C.hero.socials) || {}, out = [];
+    if (K.linkedin) { out.push('<li><a class="soc" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(L.linkedin || "LinkedIn") + '" title="' + esc(L.linkedin || "LinkedIn") + '">' + SOC.linkedin + "</a></li>"); }
+    if (K.github) { out.push('<li><a class="soc" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(L.github || "GitHub") + '" title="' + esc(L.github || "GitHub") + '">' + SOC.github + "</a></li>"); }
+    if (K.email) { out.push('<li><a class="soc" href="mailto:' + esc(K.email) + '" aria-label="' + esc((L.email || "Email") + ": " + K.email) + '" title="' + esc(L.email || "Email") + '">' + icon(IC.mail) + "</a></li>"); }
+    return out.length ? '<ul class="socs' + (cls ? " " + cls : "") + '">' + out.join("") + "</ul>" : "";
+  }
+
+  /* ---------- skill tiles ----------
+     A small tile per skill: a logo (assets/icons/<name>.svg on a white tile), a line icon ("ic:<name>") or a lettermark ("lt:<text>"),
+     as named in skills.icons (content.js). The lookup tries the whole name, then the name without its note in brackets or its level. */
+  var SKI = (C.skills && C.skills.icons) || {};
+  function markH(spec) {
+    spec = spec || "ic:qa";
+    if (spec.indexOf("ic:") === 0) { return '<span class="mk mk--ic" aria-hidden="true">' + icon(IC[spec.slice(3)] || IC.qa) + "</span>"; }
+    if (spec.indexOf("lt:") === 0) { var t = spec.slice(3); return '<span class="mk mk--lt' + (t.length > 2 ? " mk--lt3" : "") + '" aria-hidden="true">' + esc(t) + "</span>"; }
+    return '<span class="mk mk--logo" aria-hidden="true"><img src="assets/icons/' + esc(spec) + '.svg" alt="" width="24" height="24" loading="lazy" decoding="async"></span>';
+  }
+  function skillMark(name, fallback) {
+    var bare = String(name).replace(/\s*\([^)]*\)\s*$/, ""), base = bare.replace(/:\s.*$/, "");
+    return SKI[name] || SKI[bare] || SKI[base] || fallback;
+  }
+  function tilesH(list, fallback, cls) {
+    return '<ul class="sks' + (cls ? " " + cls : "") + '">' + list.map(function (t) {
+      return '<li class="sk">' + markH(skillMark(t, fallback)) + '<span class="sk-n">' + fmtItem(t) + "</span></li>";
+    }).join("") + "</ul>";
+  }
 
   /* ---------- illustrative visuals (generated SVG, never real client data) ---------- */
   var vgc = 0;
@@ -221,16 +307,18 @@
     if (o.logo) { return '<span class="' + cls + '"><img src="' + esc(o.logo) + '" alt="' + (named ? esc(o.alt || name) : "") + '" loading="lazy" decoding="async"></span>'; }
     return '<span class="' + cls + ' lg--mono"' + (named ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + esc(o.mono || name.charAt(0)) + "</span>";
   }
-  /* "01 · Results" -> numbered label; the label is dropped when it repeats the heading */
+  /* the eyebrow over a section heading ("Data annotation · Projects"); "01 · Results" still gives a numbered label */
   function kicker(eb, heading) {
     if (!eb) { return ""; }
     var m = /^(\d+)\s*·\s*(.+)$/.exec(eb);
-    if (!m) { return '<p class="shead-k k">' + esc(eb) + "</p>"; }
+    if (!m) { return '<p class="shead-k k"><i class="ek" aria-hidden="true"></i>' + esc(eb) + "</p>"; }
     var same = heading && m[2].toLowerCase() === String(heading).toLowerCase();
     return '<p class="shead-k k"><b>' + esc(m[1]) + "</b>" + (same ? "" : '<span class="sr"> · </span><span>' + esc(m[2]) + "</span>") + "</p>";
   }
-  function secHead(eb, h, sub) {
-    return '<header class="shead reveal">' + kicker(eb, h) + "<div><h2>" + accent(h) + "</h2>" +(sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div></header>";
+  /* section header: eyebrow, heading and intro on the left; act ({ label, href }) is a link on the right, such as "Full history" */
+  function secHead(eb, h, sub, act) {
+    return '<header class="shead reveal"><div class="shead-t">' + kicker(eb, h) + "<h2>" + accent(h) + "</h2>" + (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div>" +
+      (act && act.label ? '<a class="shead-a" href="' + esc(act.href) + '">' + esc(act.label) + ARROW + "</a>" : "") + "</header>";
   }
   function photoH(sz, eager, decor) {
     var ph = p.photo;
@@ -253,14 +341,39 @@
           }).join("") + "</div>";
         }).join("") + "</div></div>";
       }
+      if (n.more) {
+        var inMore = n.more.some(function (m) { return m.href === cur; });
+        return '<div class="dd dd--more"><button class="nl' + (inMore ? " cur" : "") + '" type="button" aria-expanded="false" aria-controls="dd-more">' + esc(n.label) + icon(IC.chev, "chev") +
+          '</button><div class="dd-p" id="dd-more">' + n.more.map(function (m) {
+            return '<a class="dd-i dd-i--t" href="' + esc(m.href) + '"' + (m.href === cur ? ' aria-current="page"' : "") + "><span><b>" + esc(m.label) + "</b>" + (m.text ? "<small>" + esc(m.text) + "</small>" : "") + "</span></a>";
+          }).join("") + "</div></div>";
+      }
       return '<a class="nl' + cc + '" href="' + esc(n.href) + '">' + esc(n.label) + "</a>";
     }).join("");
     $$("#menu > *").forEach(function (c, i) { c.style.setProperty("--i", i); });
+    /* "More" opens on a click as well as on hover (a click does not focus a button in every browser); Escape or a click elsewhere closes it */
+    $$(".dd--more").forEach(function (d) {
+      var b = $("button", d);
+      function set(o) { d.classList.toggle("open", o); b.setAttribute("aria-expanded", o ? "true" : "false"); }
+      b.addEventListener("click", function () { set(!d.classList.contains("open")); });
+      doc.addEventListener("pointerdown", function (e) { if (!d.contains(e.target)) { set(false); } });
+      d.addEventListener("keydown", function (e) { if (e.key === "Escape" && d.classList.contains("open")) { set(false); b.focus(); } });
+      d.addEventListener("focusout", function (e) { if (e.relatedTarget && !d.contains(e.relatedTarget)) { set(false); } });
+    });
   }
   $("#logo").innerHTML = logoInner;
   $("#logo").setAttribute("href", base + "#hero");
   $("#burger").innerHTML = icon(IC.menu, "i-menu") + icon(IC.close, "i-close");
   buildMenu();
+  /* the theme button sits in the bar beside the menu button (not on the story page, which is always dark) */
+  var themeBtn = null;
+  if (page !== "story") {
+    themeBtn = doc.createElement("button");
+    themeBtn.className = "icon-btn theme-btn";
+    themeBtn.type = "button";
+    themeBtn.innerHTML = icon(IC.sun, "i-sun") + icon(IC.moon, "i-moon");
+    $("#burger").parentNode.insertBefore(themeBtn, $("#burger"));
+  }
 
   /* ---------- home ---------- */
   /* ---------- home hero ----------
@@ -274,17 +387,39 @@
     return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
       '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>";
   }
+  /* the figures under the hero, counted from the content (hero.glance keys) */
+  function glanceCount(key) {
+    var n = 0;
+    if (key === "projects") { cats.forEach(function (f) { n += f.items.length; }); return n; }
+    if (key === "roles") { return ((C.experience || {}).items || []).length; }
+    if (key === "certs") { return ((C.certs || {}).items || []).length; }
+    if (key === "languages") { return (((C.skills || {}).groups || []).filter(function (g) { return g.id === "languages"; })[0] || { list: [] }).list.length; }
+    return 0;
+  }
+  function tabAttr(x) { return x.tab ? ' data-tab="' + esc(x.tab) + '"' : ""; }
   function heroH() {
-    var roles = p.roles || [];
-    var mainCtas = C.ctas.filter(function (c) { return c.primary || c.accent; });
-    var linkCtas = C.ctas.filter(function (c) { return !(c.primary || c.accent); });
-    var main = '<div class="hx-main"><p class="hero-k k">' + esc(p.location) + '</p><h1 class="hero-name">' + esc(p.name) + "</h1>" +
-      (roles.length ? '<p class="hx-role"><span class="sr">' + esc(roles.join(", ")) + '</span><span class="hx-type" aria-hidden="true">' + esc(reduce ? roles.join(" · ") : roles[0]) + "</span></p>" : "") +
-      '<p class="hero-tag">' + esc(p.tagline) + '</p><nav aria-label="Explore"><div class="hero-cta">' + mainCtas.map(function (c) {
+    var H = C.hero || {}, A = C.about || {}, d0 = ((C.education || {}).degrees || [])[0];
+    var edu = [d0 && d0.name, d0 && d0.short, p.location].filter(Boolean);
+    var bio = [A.lead].concat(A.paragraphs || []).filter(Boolean).join(" ");
+    var sub = H.subtitle || [];
+    var main = '<div class="hx-main">' + (H.badge ? '<p class="hero-k">' + esc(H.badge) + "</p>" : "") + '<h1 class="hero-name">' + esc(p.name) + "</h1>" +
+      (sub.length ? '<p class="hx-sub">' + sub.map(function (s, i) { return (i ? '<span class="x" aria-hidden="true">×</span><span class="sr">, </span>' : "") + "<span>" + esc(s) + "</span>"; }).join("") + "</p>" : "") +
+      '<p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
+      (H.chips && H.chips.length ? '<ol class="hx-chips">' + H.chips.map(function (c, i) {
+        return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + '><span class="n" aria-hidden="true">' + pad2(i + 1) + "</span>" + esc(c.label) + "</a></li>";
+      }).join("") + "</ol>" : "") +
+      (bio ? '<p class="hero-tag">' + esc(bio) + "</p>" : "") +
+      '<div class="hero-cta">' + C.ctas.map(function (c) {
         return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + (c.primary ? ARROW : "") + "</a>";
-      }).join("") + '</div><div class="hero-links">' + linkCtas.map(function (c) {
-        return '<a href="' + esc(c.href) + '">' + esc(c.label) + '<span aria-hidden="true">→</span></a>';
-      }).join("") + "</div></nav></div>";
+      }).join("") + "</div>" + socialsH("hx-soc") + "</div>";
+    /* under the hero: the figures at a glance, and the kinds of work open to */
+    var G = H.glance, O = H.openTo;
+    var foot = (G || O) ? '<div class="hx-foot">' +
+      (G ? '<section class="gl" aria-labelledby="gl-h"><h2 class="k" id="gl-h">' + esc(G.heading) + '</h2><ul class="gl-l">' + G.items.map(function (g) {
+        var v = String(glanceCount(g.key));
+        return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b class="cnt" data-v="' + v + '">' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
+      }).join("") + "</ul></section>" : "") +
+      (O ? '<section class="ot" aria-labelledby="ot-h"><h2 class="k" id="ot-h">' + esc(O.heading) + "</h2>" + tagsH(O.items) + "</section>" : "") + "</div>" : "";
     /* the card's place: a dashed outline the size of the card holds it until the card drops in */
     var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
@@ -292,8 +427,9 @@
     /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
        the hero has grid cells that light up under the cursor instead */
     var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
-    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx">' + (strands ? "" : '<canvas class="hx-cells" aria-hidden="true"></canvas>') + '<div class="hx-shell"><div class="hx-stage">' + main + fig +
-      '<div class="hx-ov" aria-hidden="true"></div></div></div></div>';
+    /* the lit cells are there either way: they light up when the strands are off, which includes the light theme */
+    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+      '<div class="hx-ov" aria-hidden="true"></div></div>' + foot + "</div></div>";
   }
   function heroCanvas() {
     var hx = $("#hx");
@@ -357,8 +493,9 @@
       }
       if (any) { craf = requestAnimationFrame(drawCells); } else { clast = 0; }
     }
+    var withStrands = hx.classList.contains("hx--strands");
     function lightAt(x, y) {
-      if (!cctx || !seen) { return; }
+      if (!cctx || !seen || (withStrands && root.getAttribute("data-theme") !== "light")) { return; }
       var c0 = Math.floor(x / CS), r0 = Math.floor(y / CS), i, j, v, k;
       for (i = -2; i <= 2; i++) {
         for (j = -2; j <= 2; j++) {
@@ -395,32 +532,19 @@
       hx.addEventListener("pointerleave", function () { trx = 0; try2 = 0; if (card && !traf) { traf = requestAnimationFrame(tilt); } });
     }
 
-    /* the role line types itself out, one role after another */
-    var typeEl = $(".hx-type", hx), roles = p.roles || [], ti = 0, tn = roles[0] ? roles[0].length : 0, tdel = false, tt = 0;
-    function typeStep() {
-      tt = 0;
-      if (!seen || doc.hidden) { return; }
-      var r = roles[ti];
-      if (!tdel) {
-        if (tn < r.length) { tn++; typeEl.textContent = r.slice(0, tn); tt = setTimeout(typeStep, 55); } else { tdel = true; tt = setTimeout(typeStep, 2000); }
-      } else if (tn > 0) { tn--; typeEl.textContent = r.slice(0, tn); tt = setTimeout(typeStep, 26); } else { tdel = false; ti = (ti + 1) % roles.length; tt = setTimeout(typeStep, 320); }
-    }
-    function typing() { if (typeEl && !reduce && roles.length > 1 && !tt) { tt = setTimeout(typeStep, 900); } }
-
-    /* animation stops off screen and in hidden tabs (the card pauses itself) */
+    /* animation stops off screen (the card pauses itself) */
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
         seen = en[0].isIntersecting;
         hx.classList.toggle("is-idle", !seen);
-        if (seen) { typing(); }
       }).observe(hx);
     }
-    doc.addEventListener("visibilitychange", function () { if (!doc.hidden) { typing(); } });
 
     function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
     if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
     layout();
-    typing();
+    /* the figures at a glance count up once */
+    $$(".gl .cnt", hx).forEach(countUp);
   }
   /* "Worked with": the logos scroll slowly in a loop (paused on hover, on focus and while a menu is open; still with reduced motion).
      Each logo leads to the work done there: one project opens its case study, several projects open a small menu,
@@ -525,11 +649,8 @@
     })(performance.now());
   }
 
-  /* ---------- home: project steps ("Explore my work") ----------
-     One numbered step per project on the left. On the right a window made like an annotation tool stays pinned and shows the project
-     being read: its drawing, an annotation box (the corner marks and a tag) that visits three close-up areas, a checklist and the first
-     result. When the step changes, the box glides from the last area of one project to the first area of the next. Scrolling is the
-     only control. Everything comes from work.categories; the few words around it are in work.steps. */
+  /* ---------- projects: shared by the home carousel, the work page wall and quick look, and the story ----------
+     close-up areas of each illustration, the project's caption and close-up lines. Everything comes from work.categories. */
   var SC = C.work.showcase || {};
   /* close-up areas of each illustration (x, y, width, height in its 320 × 180 drawing) */
   var CROP = {
@@ -567,244 +688,342 @@
   }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
 
-  function projectStepsH(list) {
-    var W = C.work.steps || {}, info = list.map(scInfo), ph = p.photo, initial = esc(p.short.charAt(0));
-    function colour(x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; }
-    var steps = list.map(function (e, i) {
-      var x = e.x, m = (x.metrics || [])[0];
-      var pts = [[x.role, x.engagement].filter(Boolean).join(" · "), m ? m.v + " " + m.l : ""].filter(Boolean);
-      return '<li class="ps-step" data-step="' + esc(x.id) + '" style="--c:' + colour(x) + '"><span class="ps-num" aria-hidden="true">' + pad2(i + 1) + '</span><div class="ps-body">' +
-        '<p class="ps-meta">' + logoTile(x.org, "sm", true) + '<span class="ps-when">' + esc(x.period || "") + "</span></p>" +
-        '<h3 class="ps-title">' + esc(x.title) + '</h3><p class="ps-sum">' + esc(x.summary || "") + "</p>" +
-        '<ul class="ps-pts">' + pts.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-        /* the window is hidden from screen readers, so its checklist is repeated here */
-        '<ul class="sr">' + info[i].shots.map(function (s) { return "<li>" + esc(s.name + ": " + s.line) + "</li>"; }).join("") + "</ul>" +
-        '<a class="ps-open" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(W.open) + '<span class="sr">: ' + esc(x.title) + "</span>" + ARROW + "</a></div></li>";
+  /* ---------- home: selected projects (a carousel) ----------
+     One card per project, in the order of work.categories. The track moves on a spring: it follows a drag 1:1 once the drag is clearly
+     sideways (so the page still scrolls), resists past the ends, and on release is thrown to the card nearest where the flick would
+     come to rest, keeping the finger's speed. Arrows, keys and a sideways trackpad swipe drive the same spring, and a moving track can be
+     caught at any moment. It moves on by itself (Play / Pause) until a visitor takes over; never with reduced motion. Words: work.carousel. */
+  function pjColour(x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; }
+  function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
+  function projectCardsH(list) {
+    var W = C.work.carousel || {}, n = list.length;
+    var slides = list.map(function (e, i) {
+      var x = e.x, m = (x.metrics || [])[0], tg = x.tags || [], cur = /present/i.test(x.period || "");
+      return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" style="--c:' + pjColour(x) + '">' +
+        '<div class="pj-viz">' + quietSvg(vis(x, false)) + '<span class="pj-ill">' + esc(W.illustrative || "") + "</span></div>" +
+        '<div class="pj-b"><p class="pj-meta">' + logoTile(x.org, "sm", true) + '<span class="pj-when"><span class="k">' + esc(x.period || "") + "</span>" + (cur ? '<span class="now">' + esc(W.current || "Current") + "</span>" : "") + "</span></p>" +
+        '<p class="pj-type k">' + esc(x.type || "") + "</p>" +
+        '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
+        '<p class="pj-sum">' + esc(x.summary || "") + "</p>" +
+        '<ul class="tags pj-tags">' + tg.slice(0, 3).map(function (t) { return '<li class="tag">' + fmtItem(t) + "</li>"; }).join("") +
+        (tg.length > 3 ? '<li class="tag tag--more">' + esc(fill(W.more, { n: tg.length - 3 })) + "</li>" : "") + "</ul>" +
+        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b>" + esc(m.l) + "</span>" : "<span></span>") + '<span class="pj-go" aria-hidden="true">' + esc(W.open || "") + ARROW + "</span></p>" +
+        "</div></article></li>";
     }).join("");
-    var scenes = list.map(function (e, i) {
-      var x = e.x, m = (x.metrics || [])[0];
-      return '<div class="ps-scene" data-scene="' + esc(x.id) + '" style="--ps-c:' + colour(x) + '">' +
-        '<div class="ps-draw" style="--i:0">' + vis(x, false) + "</div>" +
-        '<ul class="ps-checks" style="--i:1">' + info[i].shots.map(function (s) {
-          return '<li><i class="ps-tick">' + icon(IC.check) + "</i><b>" + esc(s.name) + "</b><span>" + esc(s.line) + "</span></li>";
-        }).join("") + "</ul>" +
-        '<div class="ps-foot" style="--i:2"><div class="ps-kind"><p>' + icon(DTI[x.visual] || IC.qa) + "<span>" + esc(x.type || "") + '</span></p><span class="ps-ill">' + esc(W.illustrative) + "</span></div>" +
-        (m ? '<p class="ps-metric"><b>' + esc(m.v) + "</b><span>" + esc(m.l) + "</span></p>" : "") + "</div>" +
-        '<div class="ps-box" data-shared><i class="bb"></i><span class="ps-tag"></span></div></div>';
-    }).join("");
-    var avatar = ph ? '<img class="ps-ava" src="' + esc(ph.base + "-" + ph.sizes[0]) + '.webp" alt="" loading="lazy" decoding="async" style="object-position:' + esc(ph.position || "50% 20%") + '">' : '<span class="ps-ava">' + initial + "</span>";
-    /* the window comes first in the markup, so it can stay on top of the steps when the two columns stack */
-    return '<div class="ps" data-project-steps><div class="ps-grid"><div class="ps-col"><div class="ps-stick"><div class="ps-fit"><div class="ps-win" aria-hidden="true">' +
-      '<div class="ps-bar"><span class="logo-m">' + initial + BB + '</span><span class="ps-field"></span><span class="ps-count"></span>' + avatar + "</div>" +
-      '<div class="ps-scenes">' + scenes + "</div></div></div></div></div>" +
-      '<div class="ps-track"><span class="ps-rail" aria-hidden="true"><i class="ps-fill"></i></span><ol class="ps-list">' + steps + "</ol></div></div></div>";
+    return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
+      '<div class="pj-ctl"><span class="pj-cnt k" aria-hidden="true"></span><span class="pj-bar" aria-hidden="true"><i></i></span>' +
+      (reduce ? "" : '<button class="icon-btn pj-play" type="button" aria-label="' + esc(W.pause || "") + '">' + icon(IC.pause, "i-pause") + icon(IC.play, "i-play") + "</button>") +
+      '<button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<button class="icon-btn pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div>" +
+      '<p class="sr" aria-live="polite"></p></div>';
   }
+  function projectCarousel(list) {
+    var car = $(".pj-car");
+    if (!car) { return; }
+    var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
+    var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
+    var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
+    var step = 1, per = 1, max = 0, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
 
-  /* A story shows one project in the window: async (scene, { wait, still }). wait() gives up quietly once the visitor has moved on;
-     still() means "go straight to the finished state". A visual that deserves a story of its own gets an entry in STORY, by its name. */
-  var STORY = {};
-  async function psStory(scene, ctx) {
-    var ui = scene.ps;
-    if (ctx.still()) { ui.finish(); return; }
-    ui.tick(0);
-    await ctx.wait(1100);
-    ui.glide(1);
-    ui.tick(1);
-    await ctx.wait(1100);
-    ui.glide(2);
-    ui.tick(2);
-    await ctx.wait(620);
-    ui.result();
-  }
-
-  function projectSteps(list) {
-    var el = $("#work .ps");
-    if (!el) { return; }
-    var W = C.work.steps || {}, info = list.map(scInfo), total = list.length, EASE = "cubic-bezier(.2,.75,.2,1)";
-    var stick = $(".ps-stick", el), track = $(".ps-track", el), rail = $(".ps-fill", el), win = $(".ps-win", el), field = $(".ps-field", el), counter = $(".ps-count", el);
-    var steps = $$(".ps-step", el), motion = !reduce && !!el.animate;
-    el.classList.toggle("ps-still", !motion);
-
-    /* ---- the annotation box. It rests where left/top put it, in the window's own pixels (the window itself is scaled to fit).
-       Moves animate translate, width and height, never scale, so the corner marks and the tag never stretch ---- */
-    function rectOf(box) {
-      var t = (window.getComputedStyle(box).translate || "none").split(" ");
-      return { x: box.offsetLeft + (parseFloat(t[0]) || 0), y: box.offsetTop + (parseFloat(t[1]) || 0), w: box.offsetWidth, h: box.offsetHeight };
+    function measure() {
+      var gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      step = slides[0].offsetWidth + gap;
+      per = Math.max(1, Math.floor((view.clientWidth + gap + 2) / step));
+      max = Math.max(0, n * step - gap - view.clientWidth);
+      snaps = [];
+      for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
+      idx = Math.min(idx, snaps.length - 1);
+      car.classList.toggle("is-fit", max <= 1); /* every card shows: no controls needed */
     }
-    function colourOf(box) { return window.getComputedStyle(box).getPropertyValue("--ps-c").trim(); }
-    /* keyframes that take a box from one rectangle to another */
-    function between(box, from, to) {
-      var x = box.offsetLeft, y = box.offsetTop;
-      return [from, to].map(function (r) { return { translate: n1(r.x - x) + "px " + n1(r.y - y) + "px", width: r.w + "px", height: r.h + "px" }; });
+    function nearest(pos) {
+      var b = 0;
+      snaps.forEach(function (s, i) { if (Math.abs(s - pos) < Math.abs(snaps[b] - pos)) { b = i; } });
+      return b;
     }
-
-    function build(sc, i) {
-      var x = list[i].x, shots = info[i].shots, m = (x.metrics || [])[0], anims = [], gone = 0, counting = 0;
-      var draw = $(".ps-draw", sc), box = $(".ps-box", sc), tag = $(".ps-tag", sc), rows = $$(".ps-checks li", sc), metric = $(".ps-metric", sc), num = metric && $("b", metric);
-      function keep(a) { anims.push(a); return a; }
-      function stop() { anims.forEach(function (a) { a.cancel(); }); anims = []; }
-      /* the box on close-up k; an area that reaches past the drawing is trimmed to it */
-      function place(k) {
-        var c = shots[k].crop, s = draw.offsetWidth / 320;
-        var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
-        box.style.left = n1(draw.offsetLeft + l * s) + "px";
-        box.style.top = n1(draw.offsetTop + t * s) + "px";
-        box.style.width = n1((r - l) * s) + "px";
-        box.style.height = n1((b - t) * s) + "px";
-        tag.textContent = shots[k].name;
-        box.classList.toggle("tag-in", t * s < 26);
-        box.classList.toggle("tag-end", l * s + tag.offsetWidth > draw.offsetWidth);
-      }
-      function glide(k) {
-        var from = rectOf(box);
-        stop();
-        place(k);
-        if (!motion) { return; }
-        keep(box.animate(between(box, from, rectOf(box)), { duration: 520, easing: EASE }));
-        keep(tag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140, fill: "backwards" }));
-      }
-      function tick(k) { rows.forEach(function (row, j) { row.classList.toggle("is-on", j <= k); }); }
-      /* the first result: a number counts up and ends on its exact text; words simply fade in */
-      function result() {
-        if (!metric) { return; }
-        metric.classList.add("is-on");
-        var found = /^([\d,]+)(.*)$/.exec(m.v), id = ++counting;
-        if (!found || !motion) { num.textContent = m.v; return; }
-        var to = parseInt(found[1].replace(/,/g, ""), 10), comma = found[1].indexOf(",") > -1, t0 = performance.now();
-        (function step(t) {
-          if (id !== counting) { return; }
-          var k = Math.min(1, Math.max(0, (t - t0) / 900)), s = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
-          num.textContent = k < 1 ? (comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : s) + found[2] : m.v;
-          if (k < 1) { requestAnimationFrame(step); }
-        })(t0);
-      }
-      function reset() {
-        stop();
-        counting++;
-        tick(-1);
-        if (metric) { metric.classList.remove("is-on"); num.textContent = m.v; }
-        place(0);
-      }
-      sc.ps = {
-        box: box, keep: keep, stop: stop, glide: glide, tick: tick, result: result,
-        finish: function () { stop(); place(2); tick(2); result(); },
-        enter: function () {
-          clearTimeout(gone);
-          sc.classList.remove("is-leaving");
-          draw.innerHTML = vis(x, true); /* only the project on show is animated */
-          reset();
-          sc.classList.add("is-active");
-        },
-        leave: function () {
-          sc.classList.remove("is-active");
-          sc.classList.add("is-leaving");
-          gone = setTimeout(function () { sc.classList.remove("is-leaving"); stop(); draw.innerHTML = vis(x, false); }, 700);
-        }
-      };
-      return sc;
+    /* drawn from the live value, every frame: the track, the counter and the position bar */
+    function paint() {
+      track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)";
+      var first = Math.max(0, Math.min(n - 1, Math.round(S.x / step))), lastV = Math.min(n, first + per);
+      cnt.textContent = (per > 1 && lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
+      var share = Math.min(1, per / n), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
+      bar.style.width = (share * 100).toFixed(2) + "%";
+      bar.style.transform = "translateX(" + (at * (1 / share - 1) * 100).toFixed(2) + "%)";
     }
-    /* steps and scenes are paired by project id */
-    var byId = {};
-    $$(".ps-scene", el).forEach(function (s) { byId[s.getAttribute("data-scene")] = s; });
-    var scenes = steps.map(function (s, i) { return build(byId[s.getAttribute("data-step")], i); });
-
-    /* ---- one scene at a time ---- */
-    var cur = -1, run = 0, started = !motion, GIVE_UP = {};
-    function tell(i) {
-      var token = ++run;
-      function wait(ms) { return new Promise(function (ok, no) { setTimeout(function () { if (token === run) { ok(); } else { no(GIVE_UP); } }, ms); }); }
-      (STORY[list[i].x.visual] || psStory)(scenes[i], { wait: wait, still: function () { return !motion; } }).catch(function (e) { if (e !== GIVE_UP) { throw e; } });
+    function tick(t) {
+      raf = 0;
+      var dt = last ? Math.min(0.064, (t - last) / 1000) : 1 / 60;
+      last = t;
+      var moving = springStep(S, target, T.k, T.c, dt, 0.25);
+      paint();
+      if (moving) { raf = requestAnimationFrame(tick); } else { last = 0; }
     }
-    function show(i) {
-      if (i === cur) { return; }
-      var old = cur >= 0 ? scenes[cur] : null, now = scenes[i], from = null, was = "";
-      cur = i;
-      run++; /* ends the story that was running */
-      scenes.forEach(function (s) { if (s !== old && s !== now) { s.ps.stop(); } }); /* and any box still fading from before */
-      if (old) {
-        if (motion) { from = rectOf(old.ps.box); was = colourOf(old.ps.box); } /* where the old box is now, mid-glide or not */
-        old.ps.stop();
-        old.ps.leave();
-      }
-      now.ps.enter();
-      if (from) { morph(old, now, from, was); }
-      else if (motion) { now.ps.keep(now.ps.box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 250, fill: "backwards" })); }
-      steps.forEach(function (s, k) { s.classList.toggle("is-active", k === i); s.classList.toggle("is-past", k < i); });
-      field.textContent = list[i].f.label;
-      counter.textContent = fill(W.counter, { n: pad2(i + 1), total: pad2(total) });
-      if (started) { tell(i); }
+    /* to a position; v (px/s) hands over the speed of a flick. With reduced motion the track goes straight there */
+    function go(to, v, response, damping) {
+      target = to;
+      T = springK(response || 0.4, damping || 1);
+      if (typeof v === "number") { S.v = v; }
+      if (reduce) { S.x = to; S.v = 0; paint(); return; }
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
     }
-    /* the shared box: the new one starts where the old one is and comes home, fading in; the old one travels with it, fading out.
-       Their colours and tags cross over on the way */
-    function morph(old, now, from, was) {
-      var a = old.ps.box, b = now.ps.box, to = rectOf(b), is = colourOf(b), opt = { duration: 640, easing: "cubic-bezier(.2,.8,.2,1)" };
-      var inK = between(b, from, to), outK = between(a, from, to);
-      inK[0]["--ps-c"] = outK[0]["--ps-c"] = was;
-      inK[1]["--ps-c"] = outK[1]["--ps-c"] = is;
-      outK[0].opacity = 1;
-      outK[1].opacity = 0;
-      now.ps.keep(b.animate(inK, opt));
-      now.ps.keep(b.animate([{ opacity: 0 }, { opacity: 1, offset: 0.45 }, { opacity: 1 }], opt));
-      old.ps.keep(a.animate(outK, { duration: opt.duration, easing: opt.easing, fill: "forwards" }));
+    function say() {
+      var first = Math.max(0, Math.min(n - 1, Math.round(snaps[idx] / step))), x = list[first].x;
+      live.textContent = fill(SC.live || "{title}", { n: first + 1, total: n, title: x.title });
+    }
+    function goIdx(i, user) {
+      var m = snaps.length;
+      idx = ((i % m) + m) % m;
+      go(snaps[idx]);
+      if (user) { takeOver(); say(); }
     }
 
-    /* ---- scrolling: the active step is the last one whose top has passed the reading line, the middle of the screen, or when
-       the columns are stacked, 40% of the way down the space under the window. A step with keyboard focus is active too ---- */
-    var stacked = false, vh = 0, under = 0, held = -1, queued = 0;
-    function update() {
-      queued = 0;
-      var line = stacked ? under + (vh - under) * 0.4 : vh / 2, at = 0, r;
-      steps.forEach(function (s, k) { if (s.getBoundingClientRect().top <= line) { at = k; } });
-      show(held >= 0 ? held : at);
-      /* the rail fill ends at the middle of the screen (css does the same where it has scroll-driven animations) */
-      r = track.getBoundingClientRect();
-      rail.style.setProperty("--p", Math.min(1, Math.max(0, (vh / 2 - r.top) / r.height)).toFixed(4));
+    /* drag: nothing moves until the pointer has gone 10px; a mostly vertical move is left to the page */
+    function rubberIn(pos) {
+      var d = view.clientWidth;
+      return pos < 0 ? -rubber(-pos, d) : pos > max ? max + rubber(pos - max, d) : pos;
     }
-    function schedule() { if (!queued) { queued = requestAnimationFrame(update); } }
-    function size() {
-      vh = window.innerHeight;
-      stacked = el.clientWidth < 860;
-      var s = Math.min(1, stick.clientWidth / 520, (stacked ? vh * 0.55 : vh - navH() - 32) / 520);
-      el.style.setProperty("--s", s.toFixed(4));
-      el.style.setProperty("--ps-h", n1(520 * s) + "px");
-      under = navH() + stick.offsetHeight;
-      update();
-    }
-    steps.forEach(function (s, k) {
-      s.addEventListener("focusin", function (e) {
-        var keys = true, r;
-        try { keys = e.target.matches(":focus-visible"); } catch (err) {}
-        if (!keys) { return; }
-        held = k;
-        schedule();
-        /* stacked: the pinned window must not cover the focused link */
-        r = e.target.getBoundingClientRect();
-        if (stacked && (r.top < under + 12 || r.bottom > vh - 12)) { window.scrollBy(0, r.top - (under + vh) / 2); }
-      });
-      s.addEventListener("focusout", function () { if (held === k) { held = -1; schedule(); } });
+    view.addEventListener("pointerdown", function (e) {
+      if ((e.pointerType === "mouse" && e.button !== 0) || max <= 1) { return; }
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, p0: S.x, on: false, hist: [[e.timeStamp, e.clientX]], caught: !!raf };
+      /* touching a moving track catches it where it is, as a scroll view does */
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
+      dragged = false;
     });
-    function release() { if (held >= 0) { held = -1; schedule(); } } /* scrolling by hand takes over again */
-    window.addEventListener("wheel", release, { passive: true });
-    window.addEventListener("touchmove", release, { passive: true });
-    doc.addEventListener("keydown", function (e) { if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/.test(e.key)) { release(); } });
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", size);
-    if ("ResizeObserver" in window) { new ResizeObserver(size).observe(stick); }
-    size();
-
-    /* the first story waits until a quarter of the window is on screen; the drawings rest while the section is away */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (en) { el.classList.toggle("is-off", !en[en.length - 1].isIntersecting); }).observe(el);
-      if (!started) {
-        var first = new IntersectionObserver(function (en) {
-          if (en[en.length - 1].intersectionRatio >= 0.25) { started = true; first.disconnect(); tell(cur); }
-        }, { threshold: [0.25] });
-        first.observe(win);
+    view.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) { return; }
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.on) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { return; }
+        if (Math.abs(dy) > Math.abs(dx)) { release(false); return; }
+        drag.on = true;
+        drag.sx = e.clientX; /* from here on it follows 1:1, without the jump of the threshold */
+        dx = 0;
+        try { view.setPointerCapture(e.pointerId); } catch (er) {}
+        car.classList.add("is-drag");
+        takeOver();
       }
-    } else if (!started) {
-      started = true;
-      tell(cur);
+      S.x = rubberIn(drag.p0 - dx);
+      S.v = 0;
+      paint();
+      drag.hist.push([e.timeStamp, e.clientX]);
+      if (drag.hist.length > 8) { drag.hist.shift(); }
+    });
+    function release(fling) {
+      var d = drag;
+      drag = null;
+      if (!d) { return; }
+      car.classList.remove("is-drag");
+      if (!d.on) { if (d.caught) { idx = nearest(S.x); go(snaps[idx]); } return; }
+      dragged = true;
+      var h = d.hist, a = h[0], b = h[h.length - 1], now = performance.now(), vx = 0, i;
+      for (i = h.length - 1; i >= 0; i--) { if (b[0] - h[i][0] <= 100) { a = h[i]; } }
+      if (fling && b[0] !== a[0] && now - b[0] < 80) { vx = (b[1] - a[1]) / ((b[0] - a[0]) / 1000); }
+      var vel = -vx, landing = Math.max(0, Math.min(max, S.x + project(vel)));
+      idx = nearest(landing);
+      /* a flick earns a little bounce; a slow release settles without one */
+      go(snaps[idx], vel, 0.4, Math.abs(vel) > 500 ? 0.85 : 1);
     }
+    view.addEventListener("pointerup", function (e) { if (drag && e.pointerId === drag.id) { release(true); } });
+    view.addEventListener("pointercancel", function (e) { if (drag && e.pointerId === drag.id) { release(false); } });
+    view.addEventListener("lostpointercapture", function (e) { if (drag && drag.on && e.pointerId === drag.id) { release(true); } });
+    /* a drag is not a click on the card under it */
+    view.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+    view.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    /* a sideways trackpad swipe moves the track directly, then it settles on the nearest card */
+    view.addEventListener("wheel", function (e) {
+      if (max <= 1 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) { return; }
+      e.preventDefault();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
+      takeOver();
+      S.x = Math.max(-60, Math.min(max + 60, S.x + e.deltaX));
+      paint();
+      clearTimeout(wheelEnd);
+      wheelEnd = setTimeout(function () { idx = nearest(S.x); go(snaps[idx]); }, 140);
+    }, { passive: false });
+
+    /* keys and buttons */
+    $(".pj-prev", car).addEventListener("click", function () { goIdx(idx - 1, true); });
+    $(".pj-next", car).addEventListener("click", function () { goIdx(idx + 1, true); });
+    car.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) { return; }
+      e.preventDefault();
+      goIdx(idx + (e.key === "ArrowRight" ? 1 : -1), true);
+    });
+    /* a card reached with Tab comes fully into view (and the browser's own scrolling of the window is undone) */
+    view.addEventListener("scroll", function () { if (view.scrollLeft) { view.scrollLeft = 0; } });
+    car.addEventListener("focusin", function (e) {
+      var s = e.target.closest && e.target.closest(".pj-s"), i = slides.indexOf(s);
+      if (i < 0) { return; }
+      var left = i * step, right = left + step;
+      if (left < target - 1) { idx = nearest(left); go(snaps[idx]); }
+      else if (right > target + view.clientWidth + 1) { idx = nearest(Math.min(max, right - view.clientWidth)); go(snaps[idx]); }
+    });
+
+    /* moving on by itself: held while the pointer or focus is on the carousel, off screen and in hidden tabs; stopped for good once
+       the visitor takes over (Play starts it again) */
+    var auto = !!playB, timer = 0, hold = 0;
+    function plan() {
+      clearTimeout(timer);
+      timer = 0;
+      if (auto && !hold && max > 1) { timer = setTimeout(function () { goIdx(idx + 1); plan(); }, 5200); }
+    }
+    function setAuto(on) {
+      auto = on;
+      if (playB) {
+        car.classList.toggle("is-paused", !on);
+        playB.setAttribute("aria-label", on ? W.pause : W.play);
+      }
+      plan();
+    }
+    function takeOver() { if (auto) { setAuto(false); } }
+    function holdIf(bit, on) { hold = on ? hold | bit : hold & ~bit; plan(); }
+    if (playB) {
+      playB.addEventListener("click", function () { setAuto(!auto); });
+      car.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { holdIf(1, true); } });
+      car.addEventListener("pointerleave", function () { holdIf(1, false); });
+      car.addEventListener("focusin", function (e) { if (e.target !== playB) { holdIf(2, true); } });
+      car.addEventListener("focusout", function (e) { if (!e.relatedTarget || !car.contains(e.relatedTarget)) { holdIf(2, false); } });
+      if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { holdIf(4, !en[en.length - 1].isIntersecting); }).observe(car); }
+      doc.addEventListener("visibilitychange", function () { holdIf(8, doc.hidden); });
+    }
+
+    function layout() {
+      measure();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+      S.x = target = snaps[idx];
+      S.v = 0;
+      paint();
+    }
+    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(view); } else { window.addEventListener("resize", layout); }
+    layout();
+    setAuto(auto);
+  }
+
+  /* ---------- tabs (the quality process and the skills): a row of tabs over one panel ----------
+     Arrow keys, Home and End move between tabs (roving tabindex); a pill slides behind the chosen tab. pick(i) shows tab i. */
+  function tabsKit(list, vertical, pick) {
+    var tabs = $$('[role="tab"]', list), pill = $(".tab-pill", list), cur = -1;
+    function place(t) {
+      if (!pill || !t) { return; }
+      pill.style.width = t.offsetWidth + "px";
+      pill.style.height = t.offsetHeight + "px";
+      pill.style.transform = "translate(" + t.offsetLeft + "px," + t.offsetTop + "px)";
+    }
+    function show(i, focus) {
+      i = Math.max(0, Math.min(tabs.length - 1, i));
+      tabs.forEach(function (t, k) { t.setAttribute("aria-selected", k === i ? "true" : "false"); t.tabIndex = k === i ? 0 : -1; });
+      place(tabs[i]);
+      if (focus) { tabs[i].focus(); }
+      /* a tab out of sight in a scrolling row slides into view */
+      if (list.scrollWidth > list.clientWidth) {
+        var t = tabs[i], l = t.offsetLeft - 16, r = t.offsetLeft + t.offsetWidth + 16;
+        if (l < list.scrollLeft || r > list.scrollLeft + list.clientWidth) { list.scrollTo({ left: Math.max(0, l), behavior: reduce ? "auto" : "smooth" }); }
+      }
+      if (i !== cur) { cur = i; pick(i); }
+    }
+    tabs.forEach(function (t, k) { t.addEventListener("click", function () { show(k); }); });
+    list.addEventListener("keydown", function (e) {
+      var k = tabs.indexOf(doc.activeElement), next = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (k < 0) { return; }
+      if (next && (vertical || /Left|Right/.test(e.key))) { e.preventDefault(); show((k + next + tabs.length) % tabs.length, true); }
+      else if (e.key === "Home" || e.key === "End") { e.preventDefault(); show(e.key === "Home" ? 0 : tabs.length - 1, true); }
+    });
+    if ("ResizeObserver" in window) { new ResizeObserver(function () { place(tabs[cur]); }).observe(list); }
+    return { show: show, index: function () { return cur; } };
+  }
+  /* a panel's content changes with a short rise and fade (transform and opacity only; a plain swap with reduced motion) */
+  function settle(el) {
+    if (reduce || !el.animate) { return; }
+    el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.75,.2,1)" });
+  }
+
+  /* ---------- home: the quality process, one step at a time (process in content.js) ---------- */
+  function methodsH() {
+    var P = C.process, Wd = P.words || {}, n = P.steps.length;
+    return '<div class="mth reveal"><div class="mth-list" role="tablist" aria-label="' + esc(Wd.label || P.heading) + '" aria-orientation="vertical"><span class="tab-pill" aria-hidden="true"></span>' +
+      P.steps.map(function (s, i) {
+        return '<button class="mth-t" type="button" role="tab" id="mth-t' + i + '" aria-controls="mth-p" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '"><span class="n">' + pad2(i + 1) + "</span><span>" + esc(s.title) + "</span></button>";
+      }).join("") + '</div><div class="mth-p" id="mth-p" role="tabpanel" aria-labelledby="mth-t0" tabindex="0"><div class="mth-in"></div>' +
+      '<div class="mth-foot"><span class="mth-bar" aria-hidden="true"><i></i></span><button class="icon-btn mth-prev" type="button" aria-label="' + esc(Wd.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<button class="icon-btn mth-next" type="button" aria-label="' + esc(Wd.next || "") + '">' + icon(IC.chevR) + "</button></div></div></div>";
+  }
+  function methods() {
+    var el = $("#methods .mth");
+    if (!el) { return; }
+    var P = C.process, Wd = P.words || {}, n = P.steps.length, panel = $(".mth-p", el), inner = $(".mth-in", el), bar = $(".mth-bar i", el);
+    var kit = tabsKit($(".mth-list", el), true, function (i) {
+      var s = P.steps[i];
+      panel.setAttribute("aria-labelledby", "mth-t" + i);
+      inner.innerHTML = '<span class="mth-n" aria-hidden="true">' + pad2(i + 1) + '</span><p class="k">' + esc(fill(Wd.step, { n: i + 1, total: n })) + "</p><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p>";
+      bar.style.transform = "scaleX(" + ((i + 1) / n).toFixed(4) + ")";
+      settle(inner);
+    });
+    $(".mth-prev", el).addEventListener("click", function () { kit.show((kit.index() + n - 1) % n); });
+    $(".mth-next", el).addEventListener("click", function () { kit.show((kit.index() + 1) % n); });
+    kit.show(0);
+  }
+
+  /* ---------- home: the technical stack, one tab per skill group with its count (skills in content.js) ---------- */
+  var stackKit = null;
+  function stackH() {
+    var S = C.skills, Hm = S.home || {};
+    return '<div class="stk reveal"><div class="stk-tabs" role="tablist" aria-label="' + esc(Hm.label || S.heading) + '"><span class="tab-pill" aria-hidden="true"></span>' + S.groups.map(function (g, i) {
+      return '<button class="stk-t" type="button" role="tab" id="stk-t-' + esc(g.id) + '" data-g="' + esc(g.id) + '" aria-controls="stk-p" aria-selected="false" tabindex="-1">' + esc(g.label) + '<span class="c">' + g.list.length + "</span></button>";
+    }).join("") + '</div><div class="stk-p" id="stk-p" role="tabpanel" tabindex="0"></div></div>';
+  }
+  function stack() {
+    var el = $("#skills .stk");
+    if (!el) { return; }
+    var S = C.skills, Hm = S.home || {}, panel = $(".stk-p", el), first = 0;
+    S.groups.forEach(function (g, i) { if (g.id === Hm.tab) { first = i; } });
+    stackKit = tabsKit($(".stk-tabs", el), false, function (i) {
+      var g = S.groups[i];
+      panel.setAttribute("aria-labelledby", "stk-t-" + g.id);
+      panel.innerHTML = tilesH(g.list, g.icon);
+      settle(panel);
+    });
+    stackKit.show(first);
+  }
+  /* links that name a tab (data-tab, such as the Languages figure in the hero) open it on their way to the section */
+  doc.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-tab]");
+    if (!a || !stackKit) { return; }
+    var t = $('#skills [role="tab"][data-g="' + a.getAttribute("data-tab") + '"]');
+    if (t) { stackKit.show($$('#skills [role="tab"]').indexOf(t)); }
+  });
+
+  /* ---------- home: previews of the inner pages (Experience, Education, Certifications) ---------- */
+  function experienceH() {
+    var X = C.experience, Hm = X.home || {}, seen = {};
+    return '<ol class="xp">' + X.items.slice(0, Hm.count || 3).map(function (i) {
+      var to = seen[i.org] ? "" : "#x-" + slug(i.org);
+      seen[i.org] = 1;
+      return '<li class="reveal"><a class="xp-c" href="experience.html' + esc(to) + '">' + logoTile(i.org, "md") + '<div class="xp-b"><p class="xp-d"><span class="k">' + esc(i.period) + "</span>" +
+        (i.current ? '<span class="now">Current</span>' : "") + "</p><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + '</p></div><span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
+    }).join("") + "</ol>";
+  }
+  function educationH() {
+    var Ed = C.education, Hm = Ed.home || {};
+    var cards = '<ul class="edg">' + Ed.degrees.map(function (d) {
+      return '<li class="reveal"><article class="ed">' + markH(d.short ? "lt:" + d.short : "ic:book") + (d.period ? '<p class="k">' + esc(d.period) + "</p>" : "") + "<h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p>" +
+        (d.note ? '<p class="ed-n">' + esc(d.note) + "</p>" : "") + "</article></li>";
+    }).join("") + "</ul>";
+    var rows = [];
+    if (Ed.projects && Ed.projects.length) {
+      rows.push('<div><dt class="k">' + esc(Hm.projects || Ed.projectsHeading) + "</dt><dd>" + Ed.projects.map(function (x) { return esc(x.title) + ' <span class="meta">' + esc(x.org) + " · " + esc(x.period) + "</span>"; }).join("<br>") + "</dd></div>");
+    }
+    if (Ed.activities && Ed.activities.length) {
+      rows.push('<div><dt class="k">' + esc(Hm.activities || Ed.activitiesHeading) + "</dt><dd>" + Ed.activities.map(function (a) { return esc(a.title) + ' <span class="meta">' + esc(a.role) + "</span>"; }).join("<br>") + "</dd></div>");
+    }
+    return cards + (rows.length ? '<dl class="ed-more reveal">' + rows.join("") + "</dl>" : "");
+  }
+  function issuerMarks(issuer) {
+    var list = ((C.certs || {}).issuers || {})[issuer] || ["ic:seal"];
+    return '<span class="mks">' + list.map(markH).join("") + "</span>";
+  }
+  function credentialsH() {
+    return '<ul class="crg">' + C.certs.items.map(function (c) {
+      return '<li class="reveal"><a class="cr" href="certifications.html">' + issuerMarks(c.issuer) + '<p class="k">' + esc(c.issued) + "</p><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p></a></li>";
+    }).join("") + "</ul>";
   }
 
   /* "What I annotate" bento: card borders light up near the cursor (neighbouring cards too), a spotlight follows it
@@ -1217,56 +1436,54 @@
     }
   }
 
+  /* ---------- home: the sections in order (the ids are in index.html) ----------
+     hero · worked with · projects · data & quality (+ results) · quality process · focus · technical stack · experience · education
+     · certifications · contact. Each section header has its eyebrow; the previews link on to their full pages. */
   if (page === "home") {
     put("hero", heroH());
     heroCanvas();
     lanyard();
-    /* the data flow sits right under the hero */
-    if (C.flow) { flow(); }
     put("worked", clientsH());
     clients();
 
-    var allP = [];
+    var allP = [], Wk = C.work;
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
-    put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="stats reveal">' + C.impact.items.map(function (s, n) {
-      return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
-        '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
-    }).join("") + "</ul>"), "sec");
-
     if (allP.length) {
-      put("work", wrap(secHead(C.work.eyebrow, C.work.heading, C.work.intro) + projectStepsH(allP) +
-        (C.work.wall && C.work.wall.home ? '<div class="ps-more"><a class="btn" href="work.html">' + esc(C.work.wall.home) + ARROW + "</a></div>" : "") +
-        '<p class="note">' + esc(C.work.note) + "</p>"), "sec");
-      projectSteps(allP);
+      put("projects", wrap(secHead(Wk.eyebrow, Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
+        projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
+      projectCarousel(allP);
     }
 
-    var A = C.about;
-    /* About is text only: the photo is on the ID card in the hero */
-    put("about", wrap(secHead(A.eyebrow, A.heading) + '<div class="about about--solo"><div class="about-txt reveal"><p class="lead">' + esc(A.lead) + "</p>" +
-      A.paragraphs.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
-      (A.facts ? '<dl class="facts">' + A.facts.map(function (f) { return '<div><dt class="k">' + esc(f.k) + "</dt><dd>" + esc(f.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
-      '<span class="k">' + esc(A.topLabel) + "</span>" + tagsH(A.top, "tags--lg") + "</div></div>"), "sec");
-  }
+    /* the data flow, and the results in numbers under it */
+    if (C.flow) { flow(); }
+    if (C.impact) {
+      put("impact", wrap('<h3 class="k imp-k reveal">' + esc(C.impact.heading) + '</h3><ul class="stats reveal">' + C.impact.items.map(function (s, n) {
+        return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
+          '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
+      }).join("") + "</ul>"), "sec sec--join");
+    }
 
-  if (page === "home") {
-    var F = C.focus, P = C.process, E = C.explore, T = C.tools, K = C.contact;
-    /* bento grid; the large card's outline icon (.fi-bg) is decoration only */
+    put("methods", wrap(secHead(C.process.eyebrow, C.process.heading) + methodsH()), "sec");
+    methods();
+
+    /* focus: a bento grid; each card says how many projects work on that kind of data and whether one is current */
+    var F = C.focus, FS = F.status || {};
     put("focus", wrap(secHead(F.eyebrow, F.heading) + '<div class="bento"><ul class="focus">' + F.items.map(function (i) {
-      var ic = icon(IC[i.icon] || IC.qa);
-      return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p></li>";
+      var ic = icon(IC[i.icon] || IC.qa), on = allP.filter(function (e) { return FL_TYPES.indexOf(i.icon) < 0 || (e.x.data || []).indexOf(i.icon) >= 0; });
+      var active = on.some(function (e) { return /present/i.test(e.x.period || ""); });
+      var st = on.length ? '<p class="fst"><span class="' + (active ? "now" : "fst-e") + '">' + esc(active ? FS.active : FS.earlier) + "</span><span>" + esc(on.length === 1 ? FS.project : fill(FS.projects, { n: on.length })) + "</span></p>" : "";
+      return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p>" + st + "</li>";
     }).join("") + '</ul><span class="bento-fx" aria-hidden="true"></span></div>'), "sec");
     bento();
-    put("process", wrap(secHead(P.eyebrow, P.heading) + '<ol class="steps reveal">' + P.steps.map(function (s, n) {
-      return '<li class="step"><span class="k">' + pad2(n + 1) + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
-    }).join("") + "</ol>"), "sec");
-    put("path", wrap(secHead(E.eyebrow, E.heading, E.intro) + '<ul class="index">' + E.items.map(function (e) {
-      return '<li class="reveal"><a class="ix" href="' + esc(e.href) + '"><span class="ix-n k">' + esc(e.n) + '</span><div class="ix-b"><h3>' + esc(e.title) + '</h3><p class="ix-d">' + esc(e.text) + '</p><span class="ix-a" aria-hidden="true">' + icon(IC.arrow) + "</span></div></a></li>";
-    }).join("") + "</ul>"), "sec");
-    put("tools", wrap(secHead(T.eyebrow, T.heading) + '<div class="tools">' + T.groups.map(function (g) {
-      return '<div class="tg reveal"><h3 class="k">' + esc(g.name) + "</h3><ul>" + g.list.map(function (t) { return "<li>" + fmtItem(t) + "</li>"; }).join("") + "</ul></div>";
-    }).join("") + "</div>"), "sec");
 
-    var btns = [];
+    var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
+    put("skills", wrap(secHead(SkH.eyebrow, SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
+    stack();
+    put("experience", wrap(secHead(XH.eyebrow, XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
+    put("education", wrap(secHead(EdH.eyebrow, EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
+    put("credentials", wrap(secHead(CeH.eyebrow, CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
+
+    var K = C.contact, btns = [];
     if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
     if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
     if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
@@ -1331,13 +1548,7 @@
     var raf = 0, last = 0, seen = true, dirty = true, wyT = 0, rzF = 0;
     function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
     function lerp(a, b, t) { return a + (b - a) * t; }
-    /* damped spring (mass 1), stepped in small slices so it stays stable at any frame rate; false once it has settled */
-    function spring(s, to, k, c, dt, eps) {
-      var n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, i;
-      for (i = 0; i < n; i++) { s.v += (-k * (s.x - to) - c * s.v) * h; s.x += s.v * h; }
-      if (Math.abs(s.x - to) < eps && Math.abs(s.v) < eps * 10) { s.x = to; s.v = 0; return false; }
-      return true;
-    }
+    var spring = springStep; /* the shared spring (top of this file) */
     function quiet(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
     function fit(svg) { return svg.replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" '); }
 
@@ -1937,7 +2148,7 @@
         list = [1, 2, 3].map(function () { return '<span class="pi ghost"></span>'; }).join("");
         body = '<article class="cs soonpane"><h2>Projects coming soon</h2><p>Projects for this field are on the way.</p></article>';
       }
-      var backs = '<a class="back" href="index.html#work"><span aria-hidden="true">←</span> Back to portfolio</a>';
+      var backs = '<a class="back" href="index.html#projects"><span aria-hidden="true">←</span> Back to portfolio</a>';
       var rest = tabs + '<div class="wk" id="wk"><div class="plist-wrap"><span class="plist-k k">Projects · ' + pad2(n) + '</span><nav class="plist" aria-label="Projects">' + list + "</nav></div>" + body + '</div><p class="note">' + esc(C.work.note) + "</p>";
       wall.unmount();
       if (s.w) {
@@ -2024,7 +2235,7 @@
       var box = $("#slist");
       box.className = "sgrid";
       box.innerHTML = S.groups.filter(function (x) { return g === "all" || x.id === g; }).map(function (x) {
-        return '<section class="sg"><header><h3>' + esc(x.label) + '</h3><span class="k">' + x.list.length + "</span></header>" + tagsH(x.list, "tags--lg") + "</section>";
+        return '<section class="sg"><header><h3>' + esc(x.label) + '</h3><span class="k">' + x.list.length + "</span></header>" + tilesH(x.list, x.icon) + "</section>";
       }).join("");
       swapIn(box);
     };
@@ -2036,7 +2247,7 @@
   if (page === "certs") {
     var Ce = C.certs;
     put("pg", '<div class="wrap page">' + pHead("Credentials", Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
-      return '<article class="cert reveal"><div class="cert-top"><span class="seal">' + icon(IC.seal) + '</span><span class="k">Issued ' + esc(c.issued) + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
+      return '<article class="cert reveal"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
         (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (c.skills.length ? '<span class="k sk">Skills covered</span>' + tagsH(c.skills) : "") +
         (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">View credential' + NE + "</a>" : "") + "</article>";
     }).join("") + '</div><div class="cta-row"><a class="btn" href="' + esc(C.contact.linkedin) + '" target="_blank" rel="noopener noreferrer">See all on LinkedIn' + NE + "</a></div></div>");
@@ -2237,14 +2448,54 @@
   if (page === "story" && C.story) { storyPage(); }
 
   /* ---------- footer ---------- */
-  var yr = Math.max((C.footer && C.footer.year) || 0, new Date().getFullYear());
-  $("#footer").innerHTML = '<div class="wrap foot-in"><div><a class="logo" href="' + base + '#hero">' + logoInner + '</a><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + '</p></div><button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div>';
+  /* ---------- footer: the brand and a button, two columns of links (sections of the home page, the pages), the social links ---------- */
+  var FT = C.footer || {}, yr = Math.max(FT.year || 0, new Date().getFullYear());
+  var pages = [];
+  C.nav.forEach(function (n) { if (n.more) { pages = pages.concat(n.more); } else if (!n.cta) { pages.push(n); } });
+  function colH(label, list, home) {
+    return '<nav class="foot-col" aria-label="' + esc(label) + '"><h2 class="k">' + esc(label) + "</h2><ul>" + list.map(function (l) {
+      return '<li><a href="' + esc((home && l.href.charAt(0) === "#" ? base : "") + l.href) + '">' + esc(l.label) + "</a></li>";
+    }).join("") + "</ul></nav>";
+  }
+  $("#footer").innerHTML = '<div class="wrap"><div class="foot-in"><div class="foot-brand"><a class="logo" href="' + base + '#hero">' + logoInner + "</a>" +
+    (p.tagline ? '<p class="foot-tag">' + esc(p.tagline) + "</p>" : "") + ((p.roles || []).length ? '<p class="foot-roles k">' + p.roles.map(esc).join("<i aria-hidden=\"true\"> · </i>") + "</p>" : "") +
+    (FT.cta ? '<a class="btn btn--pri" href="' + base + '#contact">' + esc(FT.cta) + ARROW + "</a>" : "") + "</div>" +
+    (FT.explore ? colH(FT.exploreLabel || "Explore", FT.explore, true) : "") + colH(FT.pagesLabel || "Pages", pages) + "</div>" +
+    '<div class="foot-bot"><p class="meta">© ' + yr + " " + esc(p.name) + " · " + esc(p.location) + "</p>" + socialsH("foot-soc") +
+    '<button class="btn totop" type="button">Back to top <span aria-hidden="true">↑</span></button></div></div>';
   $(".totop").addEventListener("click", function () { window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); $("#logo").focus({ preventScroll: true }); });
 
-  /* ---------- theme: dark only for now. The light colours stay in css/style.css; to bring the toggle back, restore the
-     button in the page headers and a setTheme function here. A choice saved by the old toggle is cleared. ---------- */
-  root.setAttribute("data-theme", "dark");
-  try { localStorage.removeItem("theme"); } catch (e) {}
+  /* ---------- theme: light or dark. The page's head sets it before anything is drawn (from a saved choice, else the device's
+     setting); the button switches it and saves the choice, and until a visitor chooses, the site follows the device. The story page
+     is always dark. The switch cross-fades (a view transition) where the browser can, with no movement. ---------- */
+  var THEME_BG = { dark: "#07080a", light: "#f3f1ea" }, themeMeta = $('meta[name="theme-color"]');
+  function themeNow() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+  function applyTheme(t) {
+    root.setAttribute("data-theme", t);
+    if (themeMeta) { themeMeta.setAttribute("content", THEME_BG[t]); }
+    if (themeBtn) {
+      var to = t === "light" ? "dark" : "light", L = C.theme || {};
+      themeBtn.setAttribute("aria-label", to === "dark" ? L.toDark || "Switch to dark theme" : L.toLight || "Switch to light theme");
+      themeBtn.title = themeBtn.getAttribute("aria-label");
+    }
+  }
+  function switchTheme(t) {
+    if (!reduce && doc.startViewTransition) { root.classList.add("theme-x"); var vt = doc.startViewTransition(function () { applyTheme(t); }); vt.finished.then(function () { root.classList.remove("theme-x"); }, function () { root.classList.remove("theme-x"); }); }
+    else { applyTheme(t); }
+  }
+  if (page === "story") {
+    applyTheme("dark");
+  } else {
+    applyTheme(themeNow());
+    themeBtn.addEventListener("click", function () {
+      var t = themeNow() === "light" ? "dark" : "light";
+      try { localStorage.setItem("theme", t); } catch (e) {}
+      switchTheme(t);
+    });
+    var sysLight = window.matchMedia("(prefers-color-scheme: light)");
+    var follow = function () { var saved = null; try { saved = localStorage.getItem("theme"); } catch (e) {} if (saved !== "light" && saved !== "dark") { switchTheme(sysLight.matches ? "light" : "dark"); } };
+    if (sysLight.addEventListener) { sysLight.addEventListener("change", follow); } else if (sysLight.addListener) { sysLight.addListener(follow); }
+  }
 
   /* ---------- mobile menu ---------- */
   var bg = $("#burger"), menu = $("#menu");
@@ -2262,7 +2513,7 @@
   /* ---------- light that follows the cursor across project, education and certificate cards ---------- */
   if (window.matchMedia("(hover: hover)").matches) {
     doc.addEventListener("pointermove", function (e) {
-      var el = e.target.closest && e.target.closest(".pc,.card,.cert");
+      var el = e.target.closest && e.target.closest(".pj,.card,.cert,.ed,.cr,.xp-c");
       if (!el) { return; }
       var r = el.getBoundingClientRect();
       el.style.setProperty("--mx", (e.clientX - r.left) + "px");
@@ -2279,7 +2530,7 @@
     var sib = [].filter.call(el.parentNode.children, function (c) { return c.classList.contains("reveal"); }), i = sib.indexOf(el);
     if (i > 0) { el.style.setProperty("--d", (Math.min(i, 5) * 0.07).toFixed(2) + "s"); }
   });
-  function reveal(el) { el.classList.add("in"); $$(".stat-v", el).forEach(countUp); }
+  function reveal(el) { el.classList.add("in"); $$(".stat-v,.cnt", el).forEach(countUp); }
   if ("IntersectionObserver" in window && !reduce) {
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (x) { if (x.isIntersecting) { reveal(x.target); io.unobserve(x.target); } });

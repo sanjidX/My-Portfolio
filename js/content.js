@@ -38,28 +38,56 @@ window.PORTFOLIO = {
     "Aman Graphics & Designs Limited": { logo: "assets/logos/unifill-group.png", alt: "Unifill Group logo (Aman Graphics & Designs Limited)", wide: true, short: "Aman Graphics & Designs" },
     "United Youth Network (UYN)": { mono: "UYN" }
   },
+  /* The menu. "dynamic: projects" lists every project under that item; "more" makes a small menu of its own. cta is the button at the end. */
   nav: [
     { label: "See my work", href: "work.html", dynamic: "projects" },
-    { label: "My story", href: "story.html" },
-    { label: "Education", href: "education.html" },
     { label: "Work Experience", href: "experience.html" },
+    { label: "Education", href: "education.html" },
     { label: "Skills", href: "skills.html" },
-    { label: "Certifications", href: "certifications.html" },
+    { label: "More", more: [
+      { label: "Certifications", href: "certifications.html", text: "Microsoft, LinkedIn Learning and DisasterReady" },
+      { label: "My story", href: "story.html", text: "A short 3D story of how labeled data teaches AI" }
+    ] },
     { label: "Contact me", href: "index.html#contact", cta: true }
   ],
+  /* the buttons in the hero: one primary, the others plain */
   ctas: [
-    { label: "See my work", href: "#work", primary: true },
-    { label: "Education", href: "education.html" },
+    { label: "See my work", href: "#projects", primary: true },
     { label: "Work Experience", href: "experience.html" },
-    { label: "Skills", href: "skills.html" },
-    { label: "Certifications", href: "certifications.html" },
-    { label: "Contact me", href: "#contact", accent: true }
+    { label: "Contact me", href: "#contact" }
   ],
-  /* Home hero: the text is in profile above; the ID card is profile.lanyard. hello is the label over the framed portrait (when it stands in for the card),
-     nameTag the tag on the frame that appears when the mouse is over the name. The data strands behind it are set in strands below.
-     facts are not shown on the home page at the moment; the story page shows them as its three big figures ("projects" is replaced
-     by the number of projects in work). */
+  /* the theme button in the menu (light or dark; the site follows the device until a visitor chooses) */
+  theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
+  /* Home hero: name and location are in profile above; the ID card is profile.lanyard. The bio is about.lead and about.paragraphs.
+     badge: the pill over the name. subtitle: the line under the name, joined by ×. chips: numbered links into the page
+     (tab opens that tab of the skills section). glance: the figures under the hero, counted from the content by key
+     (projects, roles, certs, languages). openTo: the kinds of work, beside the figures.
+     hello is the label over the framed portrait (when it stands in for the card), nameTag the tag on the frame that appears when
+     the mouse is over the name. The data strands behind it are set in strands below.
+     facts are shown on the story page as its three big figures ("projects" is replaced by the number of projects in work). */
   hero: {
+    badge: "Open to remote annotation & AI data work",
+    subtitle: ["Data Annotation", "Annotation QA", "AI Training Data", "Bengali–English"],
+    chips: [
+      { label: "Sociology graduate", href: "#education" },
+      { label: "Data annotation", href: "#projects" },
+      { label: "Quality assurance", href: "#methods" },
+      { label: "Bengali–English linguist", href: "#skills", tab: "languages" }
+    ],
+    glance: {
+      heading: "At a glance",
+      items: [
+        { key: "projects", label: "Annotation projects", href: "#projects" },
+        { key: "roles", label: "Roles", href: "#experience" },
+        { key: "certs", label: "Certifications", href: "#credentials" },
+        { key: "languages", label: "Languages", href: "#skills", tab: "languages" }
+      ]
+    },
+    openTo: {
+      heading: "Open to",
+      items: ["Data annotation roles", "Annotation QA roles", "AI trainer work", "Bengali–English linguist work", "Remote contract work"]
+    },
+    socials: { linkedin: "LinkedIn", github: "GitHub", email: "Email" },
     hello: "Hi, I'm Sanjid",
     nameTag: "Name",
     facts: [
@@ -84,9 +112,9 @@ window.PORTFOLIO = {
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
   clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
+  /* shown under the data flow, as one row of figures */
   impact: {
     heading: "Results in numbers",
-    eyebrow: "02 · Results",
     items: [
       { value: "100%", label: "accuracy on Bengali audio transcription", pct: 100 },
       { value: "100%", label: "guideline adherence across 100+ SoT evaluations", pct: 100 },
@@ -94,12 +122,12 @@ window.PORTFOLIO = {
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
   },
-  /* Data flow (home page, right under the hero): a diagram of data types going through annotation and QA into projects.
+  /* Data flow (home page, after the projects): a diagram of data types going through annotation and QA into projects.
      It has no list of its own: the data types are the focus items with the icon video, audio, text or image; the projects are those
      in work that have a "data" field; the check pips on the hub are the steps of process. Only the words are here.
      {n}, {name}, {title}, {projects}, {types} and {list} are filled in by the page. */
   flow: {
-    eyebrow: "01 · How my work connects",
+    eyebrow: "Data & Quality",
     heading: "Four kinds of data. One standard of quality.",
     intro: "Video, audio, text and images arrive raw. I label each item to the guidelines and check it before it reaches the project it belongs to. Point at a data type to see where it goes. Click one to send a batch.",
     cta: { label: "See my work", href: "work.html" },
@@ -115,32 +143,37 @@ window.PORTFOLIO = {
     describe: "Diagram: video, audio, text and image data flow through annotation and QA into the projects that use them.",
     note: "Illustrative animation. Counts show this visit only; real results are on each project."
   },
+  /* the bio in the home hero */
   about: {
-    heading: "About",
-    eyebrow: "04 · About",
     lead: "Bengali–English data annotation and QA specialist for AI training data.",
     paragraphs: [
       "I label, transcribe and review video, audio and text to the guidelines, and self-check every submission before it goes out."
-    ],
-    topLabel: "Top skills",
-    top: ["Data Annotation", "Quality Assurance", "Data Validation", "Analytical Skills", "Data Maintenance"],
-    facts: [{ k: "Based in", v: "Dhaka, Bangladesh" }, { k: "Languages", v: "Bengali (native), English (fluent)" }, { k: "Works with", v: "Video, audio, text and images" }]
+    ]
   },
   work: {
-    heading: "Explore my work",
-    eyebrow: "03 · Selected work",
-    intro: "Scroll through my projects to see the brief, how I worked and the results.",
+    heading: "Selected projects",
+    eyebrow: "Data annotation · Projects",
+    intro: "Swipe through my projects, or open one to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
        It puts the project in the data flow on the home page; a project without it is left out of that diagram.
-       The home page also shows every project as a numbered step ("Explore my work"), beside a window that follows the scroll. The window's
-       box takes its colour from the first data entry and visits three close-ups of the visual. closeups (optional) names them, each
-       with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
-       label (optional) is the project's caption on the work page cards. The few words around the steps are in steps. */
-    steps: {
+       The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
+       summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
+       reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
+       closeups (optional) names three close-ups of the visual, used by the work page and the story, each with a line taken from the
+       project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
+       label (optional) is the project's caption on the work page cards. */
+    carousel: {
       open: "Open case study",
+      illustrative: "Illustrative visual",
       counter: "{n} / {total}",
-      illustrative: "Illustrative visual"
+      slide: "{n} of {total}",
+      more: "+{n} more",
+      prev: "Previous project",
+      next: "Next project",
+      pause: "Pause",
+      play: "Play",
+      label: "Projects"
     },
     /* words used by the quick look on the work page */
     showcase: {
@@ -274,9 +307,12 @@ window.PORTFOLIO = {
          , { id: "analysis", label: "Data Analysis", tagline: "...", items: [ ...projects ] } */
     ]
   },
+  /* Each card shows how many projects work on that kind of data and whether one of them is current (worked out from work:
+     a project is current when its period ends in "Present"). The quality card counts every project. */
   focus: {
     heading: "What I annotate",
-    eyebrow: "05 · Focus",
+    eyebrow: "Focus",
+    status: { active: "Active", earlier: "Earlier", projects: "{n} projects", project: "1 project" },
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -285,9 +321,11 @@ window.PORTFOLIO = {
       { icon: "qa", title: "Quality", text: "Guideline adherence, edge-case handling, self-QA, validation and productivity tracking." }
     ]
   },
+  /* Home: one step at a time, with numbered markers to pick a step (arrow keys work too). */
   process: {
     heading: "How I keep quality high",
-    eyebrow: "06 · Process",
+    eyebrow: "Quality process",
+    words: { step: "Step {n} of {total}", prev: "Previous step", next: "Next step", label: "Quality process steps" },
     steps: [
       { title: "Study the guidelines", text: "Read the Source of Truth (SoT) rules before the first task." },
       { title: "Annotate consistently", text: "Apply the same rules to every clip, segment and item." },
@@ -296,24 +334,16 @@ window.PORTFOLIO = {
       { title: "Track and report", text: "Monitor volume, handling time and quality, and give accurate feedback." }
     ]
   },
-  explore: {
-    heading: "More about me",
-    eyebrow: "07 · Explore",
-    intro: "Open a page for the full story.",
-    items: [
-      { n: "01", title: "Education", text: "My degree and academic research projects.", href: "education.html" },
-      { n: "02", title: "Work Experience", text: "My full-time role at Rooya and earlier work in data validation, research and operations.", href: "experience.html" },
-      { n: "03", title: "Skills", text: "Annotation, quality, tools, data and language skills in one place.", href: "skills.html" },
-      { n: "04", title: "Certifications", text: "Microsoft, LinkedIn Learning and DisasterReady credentials.", href: "certifications.html" }
-    ]
-  },
+  /* home: the Education section (degree cards and a summary of the rest). short: the letters on a degree's tile; the first
+     degree's short also goes into the line under the name in the hero. */
   education: {
     heading: "Education",
     tagline: "My degree and schooling, plus the academic research that shaped how I work with data.",
+    home: { eyebrow: "Education", heading: "Degrees and schooling", more: "Full details", projects: "Academic projects", activities: "Activities" },
     degrees: [
-      { name: "BSS in Sociology", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
-      { name: "Higher Secondary Certificate (Science)", org: "Cantonment Public School & College, Mymensingh" },
-      { name: "Secondary School Certificate (Science)", org: "Islami Academy School & College, Trishal, Mymensingh" }
+      { name: "BSS in Sociology", short: "BUP", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
+      { name: "Higher Secondary Certificate (Science)", short: "CPSC", org: "Cantonment Public School & College, Mymensingh" },
+      { name: "Secondary School Certificate (Science)", short: "IASC", org: "Islami Academy School & College, Trishal, Mymensingh" }
     ],
     projectsHeading: "Academic projects",
     projects: [
@@ -329,9 +359,11 @@ window.PORTFOLIO = {
     activitiesHeading: "Activities",
     activities: [{ title: "BUP Cultural Forum", role: "Executive Member" }]
   },
+  /* home: the Experience section shows the first "count" roles below, with a link to the full page */
   experience: {
     heading: "Work Experience",
     tagline: "My full-time role and earlier work in data validation, research and operations, newest first.",
+    home: { eyebrow: "Experience", heading: "Data, quality and operations roles", count: 3, more: "Full history" },
     note: "My annotation contract work with Babel Audio, Sigma AI and Innodata is shown as projects in",
     noteLink: { label: "See my work", href: "work.html" },
     filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
@@ -356,21 +388,50 @@ window.PORTFOLIO = {
         tags: ["Excel", "Data verification", "Documentation"] }
     ]
   },
+  /* Skills: the skills page and the home section (one tab per group; home.tab is the tab that opens first).
+     Every skill shows a small tile. icons says which, by skill name (a level after ":" or a note in brackets can be left off):
+       "python"   a logo, the file assets/icons/python.svg (logos sit on a white tile, like the company logos)
+       "ic:chart" a line icon drawn by js/main.js (the names are listed in SKILL_ICONS there)
+       "lt:NV"    a lettermark, for a tool with no logo of its own
+     A skill not listed takes its group's icon. To add a logo: put the SVG in assets/icons/ and add the name here. */
   skills: {
     heading: "Skills",
     tagline: "Everything in one place, grouped by area.",
+    home: { eyebrow: "Technical stack", heading: "Tools, platforms and skills", tab: "tools", more: "All skills", label: "Skill groups" },
+    icons: {
+      "Data Annotation": "ic:bbox", "Video Annotation": "ic:video", "Dashcam Event Tagging": "ic:car", "Driver Behavior Analysis": "ic:wheel",
+      "Audio Transcription": "ic:mic", "Speech & Noise Tagging": "ic:audio", "Voiceover / Audio Quality Evaluation": "ic:headphones",
+      "Content Moderation": "ic:shield", "Toxicity & Hate Speech Review": "ic:alert", "PII Identification": "ic:id", "Image Dataset Preparation": "ic:image",
+      "Object & Content Tagging": "ic:tag", "Data Labeling": "ic:tag", "Reference-Based Quality Evaluation": "ic:compare", "Bengali–English Annotation": "ic:translate",
+      "Quality Assurance": "ic:qa", "Annotation Quality Assurance": "ic:seal", "Quality Control": "ic:sliders", "Data Validation": "ic:check",
+      "Data Maintenance": "ic:db", "Guideline Adherence": "ic:book", "Edge-Case Handling": "ic:alert", "Inter-Annotator Consistency": "ic:users",
+      "Discrepancy & Root-Cause Analysis": "ic:search", "Compliance Review": "ic:shield", "Self-QA": "ic:check", "Auditing": "ic:clipboard",
+      "Productivity / AHT Tracking": "ic:clock",
+      "Labelbox": "lt:Lb", "Data Compute Platform": "lt:DC", "Python": "python", "OpenCV": "opencv", "Pillow": "lt:PIL", "Pandas": "pandas",
+      "NumPy": "numpy", "Matplotlib": "matplotlib", "Seaborn": "seaborn", "SQL": "ic:db", "PostgreSQL": "postgresql", "Google Looker Studio": "looker",
+      "SPSS": "spss", "NVivo": "lt:NV", "Kobo Toolbox": "lt:Kobo", "Jira": "jira", "Confluence": "confluence", "Microsoft Office Suite": "microsoft",
+      "Google Workspace": "google", "Canva": "canva",
+      "Analytical Skills": "ic:chart", "Data Visualization": "ic:pie", "Exploratory Data Analysis": "ic:scatter", "ETL": "ic:flow", "Data Management": "ic:db",
+      "Data Masking & Privacy Protocols": "ic:lock", "Research Methods": "ic:book", "Survey & Questionnaire Design": "ic:clipboard", "Artificial Intelligence (AI)": "ic:sparkle",
+      "Independent Remote Work": "ic:globe", "Cross-Functional Collaboration": "ic:users", "Adaptability": "ic:refresh", "Multitasking": "ic:layers",
+      "Project Management": "ic:kanban", "Documentation & Reporting": "ic:doc", "Presentation Skills": "ic:present", "Public Speaking": "ic:mic", "Fast Typing": "ic:keyboard",
+      "Bengali": "lt:বা", "English": "lt:En", "Hindi": "lt:हि", "Urdu": "lt:اُ"
+    },
     groups: [
-      { id: "annotation", label: "Annotation", list: ["Data Annotation", "Video Annotation", "Dashcam Event Tagging", "Driver Behavior Analysis", "Audio Transcription", "Speech & Noise Tagging", "Voiceover / Audio Quality Evaluation", "Content Moderation", "Toxicity & Hate Speech Review", "PII Identification", "Image Dataset Preparation", "Object & Content Tagging", "Data Labeling", "Reference-Based Quality Evaluation", "Bengali–English Annotation"] },
-      { id: "quality", label: "Quality & Review", list: ["Quality Assurance", "Annotation Quality Assurance", "Quality Control", "Data Validation", "Data Maintenance", "Guideline Adherence (SoT)", "Edge-Case Handling", "Inter-Annotator Consistency", "Discrepancy & Root-Cause Analysis", "Compliance Review", "Self-QA", "Auditing", "Productivity / AHT Tracking"] },
-      { id: "tools", label: "Tools & Platforms", list: ["Labelbox", "Data Compute Platform", "Python", "OpenCV", "Pillow", "Pandas", "NumPy", "Matplotlib", "Seaborn", "SQL", "PostgreSQL", "Google Looker Studio", "SPSS", "NVivo", "Kobo Toolbox", "Jira", "Confluence", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)", "Canva"] },
-      { id: "data", label: "Data & Analytics", list: ["Analytical Skills", "Data Visualization", "Exploratory Data Analysis", "ETL", "Data Management", "Data Masking & Privacy Protocols", "Research Methods", "Survey & Questionnaire Design", "Artificial Intelligence (AI)"] },
-      { id: "professional", label: "Professional", list: ["Independent Remote Work", "Cross-Functional Collaboration", "Adaptability", "Multitasking", "Project Management", "Documentation & Reporting", "Presentation Skills", "Public Speaking", "Fast Typing (60 WPM)"] },
-      { id: "languages", label: "Languages", list: ["Bengali: Native", "English: Fluent", "Hindi: Conversational", "Urdu: Conversational"] }
+      { id: "annotation", label: "Annotation", icon: "ic:tag", list: ["Data Annotation", "Video Annotation", "Dashcam Event Tagging", "Driver Behavior Analysis", "Audio Transcription", "Speech & Noise Tagging", "Voiceover / Audio Quality Evaluation", "Content Moderation", "Toxicity & Hate Speech Review", "PII Identification", "Image Dataset Preparation", "Object & Content Tagging", "Data Labeling", "Reference-Based Quality Evaluation", "Bengali–English Annotation"] },
+      { id: "quality", label: "Quality & Review", icon: "ic:qa", list: ["Quality Assurance", "Annotation Quality Assurance", "Quality Control", "Data Validation", "Data Maintenance", "Guideline Adherence (SoT)", "Edge-Case Handling", "Inter-Annotator Consistency", "Discrepancy & Root-Cause Analysis", "Compliance Review", "Self-QA", "Auditing", "Productivity / AHT Tracking"] },
+      { id: "tools", label: "Tools & Platforms", icon: "ic:grid", list: ["Labelbox", "Data Compute Platform", "Python", "OpenCV", "Pillow", "Pandas", "NumPy", "Matplotlib", "Seaborn", "SQL", "PostgreSQL", "Google Looker Studio", "SPSS", "NVivo", "Kobo Toolbox", "Jira", "Confluence", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)", "Canva"] },
+      { id: "data", label: "Data & Analytics", icon: "ic:chart", list: ["Analytical Skills", "Data Visualization", "Exploratory Data Analysis", "ETL", "Data Management", "Data Masking & Privacy Protocols", "Research Methods", "Survey & Questionnaire Design", "Artificial Intelligence (AI)"] },
+      { id: "professional", label: "Professional", icon: "ic:users", list: ["Independent Remote Work", "Cross-Functional Collaboration", "Adaptability", "Multitasking", "Project Management", "Documentation & Reporting", "Presentation Skills", "Public Speaking", "Fast Typing (60 WPM)"] },
+      { id: "languages", label: "Languages", icon: "ic:translate", list: ["Bengali: Native", "English: Fluent", "Hindi: Conversational", "Urdu: Conversational"] }
     ]
   },
+  /* issuers: the tiles beside each certificate, by issuer name (same kinds as skills.icons: a logo file name, "ic:" or "lt:") */
   certs: {
     heading: "Certifications",
     tagline: "Credentials from Microsoft, LinkedIn Learning and DisasterReady.",
+    home: { eyebrow: "Credentials", heading: "Certifications", more: "All certifications" },
+    issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "DisasterReady": ["lt:DR"] },
     /* Credential links Sanjid sent, not yet matched to certificates. Paste the right one into each "url" below:
        https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/
        https://www.linkedin.com/learning/certificates/1c7415fcbbf25324304f9c2cd792c7a4227f5dd0a3a0530536968922b96f4019/
@@ -391,19 +452,9 @@ window.PORTFOLIO = {
         skills: ["Data Management", "Project Management", "Project Design", "Project Planning", "Project Implementation", "Project Closure"], url: "" }
     ]
   },
-  tools: {
-    heading: "Toolbox",
-    eyebrow: "08 · Toolbox",
-    groups: [
-      { name: "Platforms", list: ["Labelbox", "Data Compute Platform"] },
-      { name: "Data & code", list: ["Python", "Pandas", "NumPy", "SQL"] },
-      { name: "Work tools", list: ["Jira", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)"] },
-      { name: "Languages", list: ["English (Fluent)", "Bengali (Native)", "Hindi", "Urdu"] }
-    ]
-  },
   contact: {
     heading: "Let's work together",
-    eyebrow: "09 · Contact",
+    eyebrow: "Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
@@ -439,5 +490,20 @@ window.PORTFOLIO = {
     describe: "Illustration: a soft robot that knows nothing sits in a dark room of unlabeled data, walks through a glowing labeling frame, lights up, passes my projects and waves at the end.",
     note: "Illustrative 3D story. No client data is shown."
   },
-  footer: { year: 2027 }
+  /* footer: the brand (profile.tagline and roles), a button, and two columns of links: explore (sections of the home page) and the pages of the menu */
+  footer: {
+    year: 2027,
+    cta: "Get in touch",
+    exploreLabel: "Explore",
+    pagesLabel: "Pages",
+    explore: [
+      { label: "Projects", href: "#projects" },
+      { label: "Data & Quality", href: "#flow" },
+      { label: "Quality process", href: "#methods" },
+      { label: "Technical stack", href: "#skills" },
+      { label: "Experience", href: "#experience" },
+      { label: "Education", href: "#education" },
+      { label: "Certifications", href: "#credentials" }
+    ]
+  }
 };
