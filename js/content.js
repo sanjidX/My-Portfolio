@@ -71,7 +71,7 @@ window.PORTFOLIO = {
     chips: [
       { label: "Sociology graduate", href: "#education" },
       { label: "Data annotation", href: "#projects" },
-      { label: "Quality assurance", href: "#methods" },
+      { label: "Quality assurance", href: "#process" },
       { label: "Bengali–English linguist", href: "#skills", tab: "languages" }
     ],
     glance: {
@@ -115,6 +115,7 @@ window.PORTFOLIO = {
   /* shown under the data flow, as one row of figures */
   impact: {
     heading: "Results in numbers",
+    eyebrow: "Impact",
     items: [
       { value: "100%", label: "accuracy on Bengali audio transcription", pct: 100 },
       { value: "100%", label: "guideline adherence across 100+ SoT evaluations", pct: 100 },
@@ -133,7 +134,7 @@ window.PORTFOLIO = {
     cta: { label: "See my work", href: "work.html" },
     hub: { title: "Annotation & QA", checked: "{n} items checked this visit" },
     source: { projects: "{n} projects", project: "1 project", sent: "{n} sent", button: "{name}, {projects}. Send a batch" },
-    open: "{title}: open case study",
+    open: "{title}: view details",
     status: {
       rest: "{types} kinds of data, {projects} projects, one quality check in between.",
       active: "{name} goes to {list}.",
@@ -160,12 +161,12 @@ window.PORTFOLIO = {
        The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
        summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
        reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
-       closeups (optional) names three close-ups of the visual, used by the work page and the story, each with a line taken from the
-       project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
-       label (optional) is the project's caption on the work page cards. */
+       closeups (optional) names three close-ups of the visual, used by the work page, the "What I annotate" ring and the story, each
+       with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
+       label (optional) is the project's caption on the work page cards and in the ring. */
     carousel: {
-      open: "Open case study",
-      illustrative: "Illustrative visual",
+      open: "View details",
+      current: "Current",
       counter: "{n} / {total}",
       slide: "{n} of {total}",
       more: "+{n} more",
@@ -191,7 +192,7 @@ window.PORTFOLIO = {
       skip: "Skip to the projects",
       all: "All projects",
       card: "Quick look: {title}",
-      open: "Open case study",
+      open: "View details",
       close: "Close",
       prev: "Previous project",
       next: "Next project",
@@ -307,12 +308,8 @@ window.PORTFOLIO = {
          , { id: "analysis", label: "Data Analysis", tagline: "...", items: [ ...projects ] } */
     ]
   },
-  /* Each card shows how many projects work on that kind of data and whether one of them is current (worked out from work:
-     a project is current when its period ends in "Present"). The quality card counts every project. */
   focus: {
-    heading: "What I annotate",
-    eyebrow: "Focus",
-    status: { active: "Active", earlier: "Earlier", projects: "{n} projects", project: "1 project" },
+    /* the kinds of data I work with: the data flow (its left column) and the "What I annotate" ring (the ring block) name them from here */
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -321,18 +318,41 @@ window.PORTFOLIO = {
       { icon: "qa", title: "Quality", text: "Guideline adherence, edge-case handling, self-QA, validation and productivity tracking." }
     ]
   },
-  /* Home: one step at a time, with numbered markers to pick a step (arrow keys work too). */
   process: {
     heading: "How I keep quality high",
     eyebrow: "Quality process",
-    words: { step: "Step {n} of {total}", prev: "Previous step", next: "Next step", label: "Quality process steps" },
     steps: [
       { title: "Study the guidelines", text: "Read the Source of Truth (SoT) rules before the first task." },
       { title: "Annotate consistently", text: "Apply the same rules to every clip, segment and item." },
       { title: "Work the edge cases", text: "Handle difficult utterances, overlapping speech, noise and sensitive content with care." },
       { title: "Self-QA", text: "Review my own work before it is submitted." },
       { title: "Track and report", text: "Monitor volume, handling time and quality, and give accurate feedback." }
-    ]
+    ],
+    /* "How I keep quality high" on the home page: one labeled item taken apart into its layers as you scroll. Each step above is one
+       layer with a numbered callout. The data layer is the drawing of the first project in work, with its three close-up areas. */
+    layers: {
+      hint: "Scroll to take it apart",
+      data: "The data",
+      report: ["Volume", "Handling time", "Quality"],
+      describe: "Illustration: one labeled item taken apart into its layers: the guidelines, the data, the annotation boxes, an edge-case flag, self-QA ticks and a report card.",
+      note: "Illustrative visual"
+    }
+  },
+  /* What I annotate (home page, after the results): close-ups from the project drawings on a 3D ring that keeps turning. It can be dragged and
+     paused, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The kinds of data take
+     turns around the ring (a project's kind is its first data entry, named as in focus.items), and each kind's projects and close-ups in
+     turn. count is how many frames: at least one per kind, at most 12 and at most three per project. */
+  ring: {
+    eyebrow: "Focus",
+    heading: "What I annotate",
+    lead: "Video, audio, text and images, each checked before it moves on.",
+    hint: "Drag to turn",
+    open: "View details",
+    pause: "Pause",
+    play: "Play",
+    count: 12,
+    describe: "A turning ring of close-ups from my project drawings, showing the video, audio, text and images I annotate. Each close-up opens its project's details.",
+    note: "Illustrative visuals. No client data is shown."
   },
   /* home: the Education section (degree cards and a summary of the rest). short: the letters on a degree's tile; the first
      degree's short also goes into the line under the name in the hero. */
@@ -484,7 +504,7 @@ window.PORTFOLIO = {
     hero: { kicker: "My story", heading: "Every AI starts out knowing nothing.", text: "It learns from data that people label. Scroll to see where I come in." },
     unknown: { statement: "Unlabeled", text: "Video, audio, text and images arrive raw. To an AI, it is all noise." },
     portal: { kicker: "Annotation & QA", heading: "This is where I come in.", text: "I label each item to the guidelines and check it before it moves on." },
-    work: { kicker: "Projects", heading: "The work, project by project.", open: "Open case study" },
+    work: { kicker: "Projects", heading: "The work, project by project.", open: "View details" },
     archive: { kicker: "Archive", heading: "A look back at the work.", text: "Close-ups from my projects and the certifications behind them.", certs: "Certifications" },
     contact: { email: "Email me", work: "See my work", linkedin: "LinkedIn" },
     describe: "Illustration: a soft robot that knows nothing sits in a dark room of unlabeled data, walks through a glowing labeling frame, lights up, passes my projects and waves at the end.",
@@ -499,7 +519,8 @@ window.PORTFOLIO = {
     explore: [
       { label: "Projects", href: "#projects" },
       { label: "Data & Quality", href: "#flow" },
-      { label: "Quality process", href: "#methods" },
+      { label: "What I annotate", href: "#ring" },
+      { label: "Quality process", href: "#process" },
       { label: "Technical stack", href: "#skills" },
       { label: "Experience", href: "#experience" },
       { label: "Education", href: "#education" },

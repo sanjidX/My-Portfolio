@@ -71,6 +71,9 @@
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     seal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14l-1.5 7 5-3 5 3-1.5-7"/>',
+    cap: '<path d="M2 9.5l10-5 10 5-10 5z"/><path d="M6 11.5v4.6c0 1.6 2.7 2.9 6 2.9s6-1.3 6-2.9v-4.6M22 9.5v5.5"/>',
+    case: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3 13h18"/>',
+    bars: '<rect x="3" y="4" width="12" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="8" height="4" rx="2"/>',
     mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
@@ -143,7 +146,7 @@
   }
   function tilesH(list, fallback, cls) {
     return '<ul class="sks' + (cls ? " " + cls : "") + '">' + list.map(function (t) {
-      return '<li class="sk">' + markH(skillMark(t, fallback)) + '<span class="sk-n">' + fmtItem(t) + "</span></li>";
+      return '<li class="skt">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + fmtItem(t) + "</span></li>";
     }).join("") + "</ul>";
   }
 
@@ -381,7 +384,26 @@
      home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
      The data strands (js/strands.js) run behind it all; hovering the name shows an annotation frame around it. */
   var HX = C.hero || {};
-  var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
+  /* the card's still pictures (captured from the card itself, at twice the slot's size): from 760 px wide, and below */
+  var LY_POSTER = { wide: "assets/id-card-poster.webp", narrow: "assets/id-card-poster-sp.webp" };
+  /* the first sign of a visitor: a wheel turn, a pointer move or press, a touch or a key, or a page already scrolled past 50 px
+     (a restored position). The ID card and the data strands (js/strands.js keeps its own copy) start then, so the first screen
+     never waits for 3D */
+  function firstInput(fn) {
+    var evs = ["wheel", "pointermove", "pointerdown", "touchstart", "keydown"], opt = { passive: true, capture: true }, done = false;
+    function go() {
+      if (done) { return; }
+      done = true;
+      evs.forEach(function (e) { window.removeEventListener(e, go, opt); });
+      window.removeEventListener("scroll", far, opt);
+      fn();
+    }
+    function far() { if (window.pageYOffset > 50) { go(); } }
+    evs.forEach(function (e) { window.addEventListener(e, go, opt); });
+    window.addEventListener("scroll", far, opt);
+    far();
+  }
+  var LYH =page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
   var hxGrab = function () {};
   function portraitH() {
     return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
@@ -420,8 +442,10 @@
         return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b class="cnt" data-v="' + v + '">' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
       }).join("") + "</ul></section>" : "") +
       (O ? '<section class="ot" aria-labelledby="ot-h"><h2 class="k" id="ot-h">' + esc(O.heading) + "</h2>" + tagsH(O.items) + "</section>" : "") + "</div>" : "";
-    /* the card's place: a dashed outline the size of the card holds it until the card drops in */
-    var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
+    /* the card's place: a still picture of the card at rest (its first frame) holds it until the card starts on the visitor's first
+       input; should the picture be missing, a dashed outline the size of the card holds it and the card drops in */
+    var poster = '<picture class="ly-poster"><source media="(max-width:759px)" srcset="' + LY_POSTER.narrow + '"><img src="' + LY_POSTER.wide + '" alt="' + esc(LYH ? LYH.alt : "") + '" fetchpriority="high" decoding="async"></picture>';
+    var id = LYH ? '<div class="ly hx-id ly--poster" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span>' + poster + '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
     var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
     /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
@@ -700,7 +724,7 @@
     var slides = list.map(function (e, i) {
       var x = e.x, m = (x.metrics || [])[0], tg = x.tags || [], cur = /present/i.test(x.period || "");
       return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" style="--c:' + pjColour(x) + '">' +
-        '<div class="pj-viz">' + quietSvg(vis(x, false)) + '<span class="pj-ill">' + esc(W.illustrative || "") + "</span></div>" +
+        '<div class="pj-viz">' + quietSvg(vis(x, false)) + "</div>" +
         '<div class="pj-b"><p class="pj-meta">' + logoTile(x.org, "sm", true) + '<span class="pj-when"><span class="k">' + esc(x.period || "") + "</span>" + (cur ? '<span class="now">' + esc(W.current || "Current") + "</span>" : "") + "</span></p>" +
         '<p class="pj-type k">' + esc(x.type || "") + "</p>" +
         '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
@@ -723,13 +747,15 @@
     var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
     var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
     var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
-    var step = 1, per = 1, max = 0, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
+    var step = 1, per = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
 
+    /* vw: the width the cards show in (the view less its side padding, which lets shadows and the focus ring show past the edge) */
     function measure() {
-      var gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      var cs = window.getComputedStyle(view), gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      vw = Math.max(1, view.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
       step = slides[0].offsetWidth + gap;
-      per = Math.max(1, Math.floor((view.clientWidth + gap + 2) / step));
-      max = Math.max(0, n * step - gap - view.clientWidth);
+      per = Math.max(1, Math.floor((vw + gap + 2) / step));
+      max = Math.max(0, n * step - gap - vw);
       snaps = [];
       for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
       idx = Math.min(idx, snaps.length - 1);
@@ -778,7 +804,7 @@
 
     /* drag: nothing moves until the pointer has gone 10px; a mostly vertical move is left to the page */
     function rubberIn(pos) {
-      var d = view.clientWidth;
+      var d = vw;
       return pos < 0 ? -rubber(-pos, d) : pos > max ? max + rubber(pos - max, d) : pos;
     }
     view.addEventListener("pointerdown", function (e) {
@@ -849,13 +875,14 @@
       goIdx(idx + (e.key === "ArrowRight" ? 1 : -1), true);
     });
     /* a card reached with Tab comes fully into view (and the browser's own scrolling of the window is undone) */
+    function gapOf() { return parseFloat(window.getComputedStyle(track).columnGap) || 0; }
     view.addEventListener("scroll", function () { if (view.scrollLeft) { view.scrollLeft = 0; } });
     car.addEventListener("focusin", function (e) {
       var s = e.target.closest && e.target.closest(".pj-s"), i = slides.indexOf(s);
       if (i < 0) { return; }
       var left = i * step, right = left + step;
       if (left < target - 1) { idx = nearest(left); go(snaps[idx]); }
-      else if (right > target + view.clientWidth + 1) { idx = nearest(Math.min(max, right - view.clientWidth)); go(snaps[idx]); }
+      else if (right - gapOf() > target + vw + 1) { idx = nearest(Math.min(max, right - gapOf() - vw)); go(snaps[idx]); }
     });
 
     /* moving on by itself: held while the pointer or focus is on the carousel, off screen and in hidden tabs; stopped for good once
@@ -898,7 +925,7 @@
     setAuto(auto);
   }
 
-  /* ---------- tabs (the quality process and the skills): a row of tabs over one panel ----------
+  /* ---------- tabs (the technical stack): a row of tabs over one panel ----------
      Arrow keys, Home and End move between tabs (roving tabindex); a pill slides behind the chosen tab. pick(i) shows tab i. */
   function tabsKit(list, vertical, pick) {
     var tabs = $$('[role="tab"]', list), pill = $(".tab-pill", list), cur = -1;
@@ -931,35 +958,9 @@
     return { show: show, index: function () { return cur; } };
   }
   /* a panel's content changes with a short rise and fade (transform and opacity only; a plain swap with reduced motion) */
-  function settle(el) {
+  function fadeIn(el) {
     if (reduce || !el.animate) { return; }
     el.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.75,.2,1)" });
-  }
-
-  /* ---------- home: the quality process, one step at a time (process in content.js) ---------- */
-  function methodsH() {
-    var P = C.process, Wd = P.words || {}, n = P.steps.length;
-    return '<div class="mth reveal"><div class="mth-list" role="tablist" aria-label="' + esc(Wd.label || P.heading) + '" aria-orientation="vertical"><span class="tab-pill" aria-hidden="true"></span>' +
-      P.steps.map(function (s, i) {
-        return '<button class="mth-t" type="button" role="tab" id="mth-t' + i + '" aria-controls="mth-p" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '"><span class="n">' + pad2(i + 1) + "</span><span>" + esc(s.title) + "</span></button>";
-      }).join("") + '</div><div class="mth-p" id="mth-p" role="tabpanel" aria-labelledby="mth-t0" tabindex="0"><div class="mth-in"></div>' +
-      '<div class="mth-foot"><span class="mth-bar" aria-hidden="true"><i></i></span><button class="icon-btn mth-prev" type="button" aria-label="' + esc(Wd.prev || "") + '">' + icon(IC.chevL) + "</button>" +
-      '<button class="icon-btn mth-next" type="button" aria-label="' + esc(Wd.next || "") + '">' + icon(IC.chevR) + "</button></div></div></div>";
-  }
-  function methods() {
-    var el = $("#methods .mth");
-    if (!el) { return; }
-    var P = C.process, Wd = P.words || {}, n = P.steps.length, panel = $(".mth-p", el), inner = $(".mth-in", el), bar = $(".mth-bar i", el);
-    var kit = tabsKit($(".mth-list", el), true, function (i) {
-      var s = P.steps[i];
-      panel.setAttribute("aria-labelledby", "mth-t" + i);
-      inner.innerHTML = '<span class="mth-n" aria-hidden="true">' + pad2(i + 1) + '</span><p class="k">' + esc(fill(Wd.step, { n: i + 1, total: n })) + "</p><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p>";
-      bar.style.transform = "scaleX(" + ((i + 1) / n).toFixed(4) + ")";
-      settle(inner);
-    });
-    $(".mth-prev", el).addEventListener("click", function () { kit.show((kit.index() + n - 1) % n); });
-    $(".mth-next", el).addEventListener("click", function () { kit.show((kit.index() + 1) % n); });
-    kit.show(0);
   }
 
   /* ---------- home: the technical stack, one tab per skill group with its count (skills in content.js) ---------- */
@@ -979,7 +980,7 @@
       var g = S.groups[i];
       panel.setAttribute("aria-labelledby", "stk-t-" + g.id);
       panel.innerHTML = tilesH(g.list, g.icon);
-      settle(panel);
+      fadeIn(panel);
     });
     stackKit.show(first);
   }
@@ -1009,10 +1010,10 @@
     }).join("") + "</ul>";
     var rows = [];
     if (Ed.projects && Ed.projects.length) {
-      rows.push('<div><dt class="k">' + esc(Hm.projects || Ed.projectsHeading) + "</dt><dd>" + Ed.projects.map(function (x) { return esc(x.title) + ' <span class="meta">' + esc(x.org) + " · " + esc(x.period) + "</span>"; }).join("<br>") + "</dd></div>");
+      rows.push('<div><dt class="k">' + esc(Hm.projects || Ed.projectsHeading) + "</dt>" + Ed.projects.map(function (x) { return "<dd><span>" + esc(x.title) + '</span><span class="meta">' + esc(x.org) + " · " + esc(x.period) + "</span></dd>"; }).join("") + "</div>");
     }
     if (Ed.activities && Ed.activities.length) {
-      rows.push('<div><dt class="k">' + esc(Hm.activities || Ed.activitiesHeading) + "</dt><dd>" + Ed.activities.map(function (a) { return esc(a.title) + ' <span class="meta">' + esc(a.role) + "</span>"; }).join("<br>") + "</dd></div>");
+      rows.push('<div><dt class="k">' + esc(Hm.activities || Ed.activitiesHeading) + "</dt>" + Ed.activities.map(function (a) { return "<dd><span>" + esc(a.title) + '</span><span class="meta">' + esc(a.role) + "</span></dd>"; }).join("") + "</div>");
     }
     return cards + (rows.length ? '<dl class="ed-more reveal">' + rows.join("") + "</dl>" : "");
   }
@@ -1026,35 +1027,140 @@
     }).join("") + "</ul>";
   }
 
-  /* "What I annotate" bento: card borders light up near the cursor (neighbouring cards too), a spotlight follows it
-     inside the card (the shared --mx/--my effect), and a click sends a ring of light across the grid.
-     Light needs a mouse; taps still send the ring; reduced motion turns the ring off. */
-  function bento() {
-    var b = $(".bento"), sec = $("#focus");
-    if (!b || !sec) { return; }
-    var cards = $$(".focus > li", b), fx = $(".bento-fx", b), R = 260, px = 0, py = 0, raf = 0;
-    function paint() {
-      raf = 0;
-      cards.forEach(function (c) {
-        var r = c.getBoundingClientRect(), dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
-        c.style.setProperty("--mx", (px - r.left).toFixed(1) + "px");
-        c.style.setProperty("--my", (py - r.top).toFixed(1) + "px");
-        c.style.setProperty("--o", Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / R).toFixed(3));
+  /* ---------- home: the moving sections (Results, About, What I annotate, Process, Explore, Contact) ----------
+     The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes, bottom to top: the guidelines, the data (the first
+     project's drawing), the annotation boxes on its three close-up areas, an edge-case flag, self-QA ticks and a report card */
+  var AXK = 1.4, AXX = 36, AXY = 34; /* where the 320 × 180 drawing sits on a plane */
+  function axBox(c) { /* a close-up area, trimmed to the drawing, in plane coordinates */
+    var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
+    return { x: AXX + l * AXK, y: AXY + t * AXK, w: (r - l) * AXK, h: (b - t) * AXK };
+  }
+  function corners(b, s) { /* the corner marks of an annotation box */
+    var x = n1(b.x), y = n1(b.y), r = n1(b.x + b.w), u = n1(b.y + b.h);
+    return "M" + x + " " + (y + s) + "V" + y + "H" + (x + s) + "M" + (r - s) + " " + y + "H" + r + "V" + (y + s) + "M" + r + " " + (u - s) + "V" + u + "H" + (r - s) + "M" + (x + s) + " " + u + "H" + x + "V" + (u - s);
+  }
+  function axLayers(e) {
+    var x = e.x, sh = scInfo(e).shots, L = (C.process && C.process.layers) || {}, bx = sh.map(function (s) { return axBox(s.crop); });
+    var plane = function (cls) { return '<rect class="ax-pl' + (cls ? " " + cls : "") + '" x=".5" y=".5" width="519" height="319" rx="10"/>'; };
+    var svg = function (inner) { return '<svg viewBox="0 0 520 320" focusable="false">' + inner + "</svg>"; };
+    var o = [], s = "", i, y;
+    /* guidelines: a ruled sheet with a few rule boxes, labeled SoT */
+    s = plane("ax-pl--sheet") + '<text class="ax-sot" x="40" y="62">SoT</text><path class="ax-rule" d="M40 76H480"/>';
+    for (i = 0; i < 8; i++) {
+      y = 100 + i * 24;
+      s += (i % 2 ? "" : '<rect class="ax-cb" x="40" y="' + (y - 9) + '" width="12" height="12" rx="3"/>' + (i < 5 ? '<path class="ax-cbk" d="M43 ' + (y - 3) + "l2.6 2.6 4.6-5.2" + '"/>' : "")) +
+        '<path class="ax-rule" d="M' + (i % 2 ? 64 : 64) + " " + y + "H" + [440, 380, 470, 300, 420, 360, 460, 330][i] + '"/>';
+    }
+    o.push(svg(s));
+    /* the data: the project's drawing, the same one the project steps use */
+    o.push(svg(plane("ax-pl--data") + vis(x, false).replace(/^<svg [^>]*>/, '<svg x="' + AXX + '" y="' + AXY + '" width="' + 320 * AXK + '" height="' + 180 * AXK + '" viewBox="0 0 320 180">')));
+    /* annotation: corner-mark boxes with their tags, in the project's data colour */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b, k) {
+      var tw = sh[k].name.length * 6.2 + 14, ty = b.y > 22 ? b.y - 19 : b.y + 4, tx = Math.min(b.x, 516 - tw);
+      s += '<rect class="ax-bx" x="' + n1(b.x) + '" y="' + n1(b.y) + '" width="' + n1(b.w) + '" height="' + n1(b.h) + '" rx="3"/><path class="ax-bc" d="' + corners(b, 12) + '"/>' +
+        '<rect class="ax-tg" x="' + n1(tx) + '" y="' + n1(ty) + '" width="' + n1(tw) + '" height="15" rx="3"/><text class="ax-tgt" x="' + n1(tx + 7) + '" y="' + n1(ty + 10.6) + '">' + esc(sh[k].name) + "</text>";
+    });
+    o.push(svg(s));
+    /* edge cases: a dashed box and a small "?" flag on the second area */
+    var b2 = bx[1], fx = Math.min(b2.x + b2.w - 2, 494), fy = Math.max(b2.y - 30, 8);
+    o.push(svg(plane("ax-pl--glass") + '<rect class="ax-dash" x="' + n1(b2.x - 6) + '" y="' + n1(b2.y - 6) + '" width="' + n1(b2.w + 12) + '" height="' + n1(b2.h + 12) + '" rx="5"/>' +
+      '<path class="ax-pole" d="M' + n1(fx) + " " + n1(b2.y - 4) + "V" + n1(fy) + '"/><path class="ax-flag" d="M' + n1(fx) + " " + n1(fy) + "h22l-5 7 5 7h-22z" + '"/><text class="ax-q" x="' + n1(fx + 8.5) + '" y="' + n1(fy + 10.6) + '">?</text>'));
+    /* self-QA: a mint tick at the corner of every box */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b) {
+      var cx = n1(Math.min(b.x + b.w, 508)), cy = n1(Math.max(b.y + b.h, 12));
+      s += '<circle class="ax-ok" cx="' + cx + '" cy="' + cy + '" r="9"/><path class="ax-okc" d="M' + n1(cx - 4) + " " + cy + "l2.8 2.8 5.2-5.6" + '"/>';
+    });
+    o.push(svg(s));
+    /* report: a small card with three labeled bars and no numbers */
+    s = plane("ax-pl--glass") + '<rect class="ax-card" x="318" y="206" width="180" height="96" rx="9"/>';
+    (L.report || []).slice(0, 3).forEach(function (t, k) {
+      var yy = 230 + k * 26;
+      s += '<text class="ax-rt" x="332" y="' + yy + '">' + esc(t) + '</text><rect class="ax-rb" x="332" y="' + (yy + 5) + '" width="152" height="4" rx="2"/><rect class="ax-rf" x="332" y="' + (yy + 5) + '" width="' + [128, 96, 146][k] + '" height="4" rx="2"/>';
+    });
+    o.push(svg(s));
+    return o;
+  }
+  function processH(P, first) {
+    var L = P.layers || {}, steps = P.steps || [], layers = first ? axLayers(first) : [];
+    /* layer l: 0 guidelines, 1 data, 2 to 5 the other steps; step n sits on layer n (n = 0) or n + 1 */
+    var stepOf = [0, -1, 1, 2, 3, 4];
+    var stack = layers.map(function (svg, l) {
+      var n = stepOf[l];
+      /* the anchor of its callout: I on the right, the data and II on the left, then right and left in turn */
+      var side = l === 1 || n % 2 ? "l" : "r";
+      return '<div class="ax-layer" data-l="' + l + '" style="--l:' + l + '">' + svg + '<span class="ax-pin ax-pin--' + side + '"></span>' +
+        (n >= 0 && steps[n] ? '<span class="ax-tag">' + ROMAN[n] + "</span>" : "") + "</div>";
+    }).join("");
+    var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
+    return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + kicker(P.eyebrow, P.heading) + "<h2>" + accent(P.heading) + "</h2></header>" +
+      (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
+      (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack" style="--c:' + (first && (first.x.data || [])[0] ? flColour(first.x.data[0]) : "var(--ac)") + '">' + stack + "</div></div></div>" : "") +
+      '<ol class="ax-steps">' + steps.map(function (s, n) {
+        var l = n ? n + 1 : 0;
+        return '<li class="ax-co" data-l="' + l + '" data-side="' + (n % 2 ? "l" : "r") + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
+      }).join("") + "</ol>" +
+      (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="1" data-side="l" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
+      (layers.length ? '<div class="ax-lines" aria-hidden="true">' + lines + "</div>" : "") +
+      '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
+      (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
+  }
+  function ringShots(list) {
+    /* the kinds of data take turns around the ring: round by round, one close-up of each kind, from that kind's projects in turn */
+    var R = C.ring || {}, info = list.map(scInfo), by = {}, order = [], next = {}, out = [], more = true;
+    list.forEach(function (e, j) { var d = (e.x.data || [])[0] || "other"; if (!by[d]) { by[d] = []; next[d] = 0; order.push(d); } by[d].push(j); });
+    var n = Math.min(Math.max(R.count || 0, order.length), 12, list.length * 3);
+    while (out.length < n && more) {
+      more = false;
+      order.forEach(function (d) {
+        var c = next[d], ps = by[d];
+        if (out.length >= n || c >= ps.length * 3) { return; }
+        var j = ps[c % ps.length];
+        out.push({ e: list[j], s: info[j].shots[Math.floor(c / ps.length)], type: d });
+        next[d] = c + 1;
+        more = true;
       });
     }
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      sec.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; if (!raf) { raf = requestAnimationFrame(paint); } }, { passive: true });
-      sec.addEventListener("pointerleave", function () { cancelAnimationFrame(raf); raf = 0; cards.forEach(function (c) { c.style.setProperty("--o", "0"); }); });
+    return out;
+  }
+  function ringCrop(e, c) { /* the close-up area, trimmed to the drawing, filling a square frame */
+    var l = Math.max(0, c[0]), t = Math.max(0, c[1]), r = Math.min(320, c[0] + c[2]), b = Math.min(180, c[1] + c[3]);
+    return cropSvg(e.x, [l, t, r - l, b - t], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+  }
+  function ringH(list) {
+    var R = C.ring, shots = ringShots(list);
+    var kind = function (d) { var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === d; })[0]; return it ? it.title : ""; };
+    /* each frame is a card with two faces: the close-up in front, the kind of data on its back (seen as it passes behind) */
+    return '<div class="wrap rg-in"><header class="rg-head">' + kicker(R.eyebrow, R.heading) + '<h2 class="rg-title h3d">' + accent(R.heading) + "</h2></header>" +
+      (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") + '<div class="rg-stage"><div class="rg-ring"><ul class="rg-list">' + shots.map(function (h, i) {
+        var x = h.e.x, k = kind(h.type), ic = icon(IC[h.type] || IC.qa), c = FL_TYPES.indexOf(h.type) >= 0 ? flColour(h.type) : "var(--ac)";
+        return '<li class="rg-li" style="--rg-c:' + c + '"><div class="rg-card"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" aria-label="' +
+          esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
+          (k ? '<span class="rg-type" aria-hidden="true">' + ic + esc(k) + "</span>" : "") +
+          '<span class="rg-cap" aria-hidden="true"><b>' + esc(h.s.name) + "</b><span>" + esc(x.label || x.title) + "</span>" +
+          (R.open ? '<span class="rg-go">' + esc(R.open) + ARROW + "</span>" : "") + "</span></a>" +
+          '<span class="rg-bk" aria-hidden="true">' + ic + "<b>" + esc(k) + "</b></span></div></li>";
+      }).join("") + "</ul></div></div>" +
+      '<div class="rg-foot">' + (R.lead ? '<p class="sub rg-lead">' + esc(R.lead) + "</p>" : "") + '<div class="rg-ctl">' +
+      (R.hint ? '<span class="k rg-hint" aria-hidden="true">' + esc(R.hint) + "</span>" : "") +
+      (R.pause ? '<button class="btn rg-play" type="button" data-pause="' + esc(R.pause) + '" data-play="' + esc(R.play || R.pause) + '">' + esc(R.pause) + "</button>" : "") + "</div>" +
+      (R.note ? '<p class="note">' + esc(R.note) + "</p>" : "") + "</div></div>";
+  }
+  /* the drawings in the ring are put in only as the section comes near, so the first screen never waits for them */
+  function ringPics(list) {
+    var sec = $("#ring"), shots = ringShots(list), done = false;
+    if (!sec) { return; }
+    function fillAll() {
+      if (done) { return; }
+      done = true;
+      $$(".rg-pic", sec).forEach(function (p) { var h = shots[+p.getAttribute("data-i")]; if (h) { p.innerHTML = ringCrop(h.e, h.s.crop); } });
     }
-    if (reduce || !fx) { return; }
-    b.addEventListener("click", function (e) {
-      var r = b.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, h = r.height;
-      var d = 2 * Math.max(Math.hypot(x, y), Math.hypot(w - x, y), Math.hypot(x, h - y), Math.hypot(w - x, h - y));
-      var ring = doc.createElement("i");
-      ring.style.cssText = "left:" + x.toFixed(1) + "px;top:" + y.toFixed(1) + "px;--d:" + Math.round(d) + "px";
-      fx.appendChild(ring);
-      setTimeout(function () { if (ring.parentNode) { ring.parentNode.removeChild(ring); } }, 1600);
-    });
+    if (!("IntersectionObserver" in window)) { fillAll(); return; }
+    var io = new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) { io.disconnect(); fillAll(); } }, { rootMargin: "900px 0px" });
+    io.observe(sec);
   }
 
   /* scripts loaded on demand (each once), the site's fonts and waiting for them */
@@ -1072,8 +1178,9 @@
     return Promise.race([all, new Promise(function (ok) { setTimeout(ok, 3000); })]).catch(function () {});
   }
 
-  /* Hero: the 3D ID card on a lanyard. js/lanyard.js and the card photo start loading straight away and the card drops in when the
-     hero is on screen. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
+  /* Hero: the 3D ID card on a lanyard. Until the visitor's first input, a still picture of the card at rest holds its place; then
+     js/lanyard.js and the card photo load (fetched ahead after the page's load event), the card mounts and replaces the picture in
+     the same frame. With reduced motion, data saver, no WebGL or any error, the framed portrait takes its place. */
   /* still: the story page also runs with reduced motion (it then shows one still frame per scene) */
   function lanyardOK(still) {
     function glOK() {
@@ -1089,8 +1196,15 @@
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
-    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
+    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false, poster = $(".ly-poster", st);
     st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
+    function dropPoster() {
+      if (poster && poster.parentNode) { poster.parentNode.removeChild(poster); }
+      poster = null;
+    }
+    /* no picture: the dashed outline holds the place and the card drops in, as it did before the pictures existed */
+    var pimg = poster && $("img", poster);
+    if (pimg) { pimg.addEventListener("error", function () { st.classList.remove("ly--poster"); dropPoster(); }); }
     var F = siteFonts();
     function load() {
       return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js")]));
@@ -1103,6 +1217,7 @@
     function fallback() {
       if (dead) { return; }
       dead = true;
+      dropPoster();
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
       var fig = st.parentNode;
       if (!fig) { return; }
@@ -1120,12 +1235,15 @@
         var S = LY.settings || {};
         var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
           band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
-        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
+        /* over the picture the card starts at rest (no drop), so its first frame is the picture itself */
+        var still = !!(poster && pimg && pimg.complete && pimg.naturalWidth);
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }, still ? { intro: false } : {}), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
             box.setAttribute("aria-label", LY.alt);
             st.classList.add("is-3d");
+            dropPoster(); /* in the same task as the card's first frame */
           },
           onFlip: function (back) { btn.setAttribute("aria-pressed", back ? "true" : "false"); },
           onError: fallback
@@ -1134,11 +1252,18 @@
       }).catch(fallback);
     }
     btn.addEventListener("click", function () { if (ctl) { ctl.flip(); } });
-    load().catch(function () {});
-    var seen = new IntersectionObserver(function (en) {
-      if (en[0].isIntersecting) { seen.disconnect(); go(); }
-    }, { threshold: 0.2 });
+    /* after the page has loaded, the two files are only fetched ahead (not run); the card starts on the visitor's first input,
+       once its slot is on screen */
+    function prefetch() {
+      if (location.protocol === "file:") { return; } /* opened by double-click: nothing to fetch ahead */
+      ["js/lanyard.js", "assets/lanyard-photo.js"].forEach(function (h) { var l = doc.createElement("link"); l.rel = "prefetch"; l.href = h; doc.head.appendChild(l); });
+    }
+    if (doc.readyState === "complete") { prefetch(); } else { window.addEventListener("load", prefetch); }
+    var shown = false, woke = false, started = false;
+    function maybe() { if (shown && woke && !started) { started = true; seen.disconnect(); go(); } }
+    var seen = new IntersectionObserver(function (en) { shown = en[en.length - 1].isIntersecting; maybe(); }, { threshold: 0.2 });
     seen.observe(st);
+    firstInput(function () { woke = true; maybe(); });
   }
 
   /* ---------- data flow (home, right under the hero) ----------
@@ -1419,7 +1544,7 @@
       run();
     }
 
-    /* the same light as the bento cards: a pool under the pointer and a lit stretch of border on the cards nearby */
+    /* a pointer light: a pool under the pointer and a lit stretch of border on the cards nearby */
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       var cards = src.concat(prj), px = 0, py = 0, raf = 0;
       var paint = function () {
@@ -1437,8 +1562,12 @@
   }
 
   /* ---------- home: the sections in order (the ids are in index.html) ----------
-     hero · worked with · projects · data & quality (+ results) · quality process · focus · technical stack · experience · education
-     · certifications · contact. Each section header has its eyebrow; the previews link on to their full pages. */
+     hero · worked with · projects · data & quality · results · what I annotate (the ring) · how I keep quality high (the stack)
+     · technical stack · experience · education · certifications · contact. Each section header has its eyebrow; the previews link
+     on to their full pages. The hero and the logo strip are built at once; every section below them is built in its own task after
+     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the results, the ring, the stack and
+     the contact heading. */
+  var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
     put("hero", heroH());
     heroCanvas();
@@ -1448,65 +1577,65 @@
 
     var allP = [], Wk = C.work;
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
-    if (allP.length) {
-      put("projects", wrap(secHead(Wk.eyebrow, Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
-        projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
-      projectCarousel(allP);
-    }
+    later.push(function () {
+      if (allP.length) {
+        put("projects", wrap(secHead(Wk.eyebrow, Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
+          projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
+        projectCarousel(allP);
+      }
+      /* the data flow, then the results: one column per impact item, standing on rising rungs until js/motion.js lets them land on
+         one baseline */
+      if (C.flow) { flow(); }
+      var IM = C.impact.items;
+      put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
+        return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
+          '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : '<span class="rs-bar rs-bar--none" aria-hidden="true"></span>') + "</div></li>";
+      }).join("") + "</ul>"), "sec");
+    });
+    var P = C.process, K = C.contact;
+    later.push(function () {
+      /* What I annotate: close-ups of every kind of data on a 3D ring that keeps turning (js/motion.js) */
+      if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
+      /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
+      put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
+    });
+    later.push(function () {
+      /* the technical stack (tabs of skill tiles), then previews of the experience, education and certifications pages */
+      var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
+      put("skills", wrap(secHead(SkH.eyebrow, SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
+      stack();
+      put("experience", wrap(secHead(XH.eyebrow, XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
+      put("education", wrap(secHead(EdH.eyebrow, EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
+      put("credentials", wrap(secHead(CeH.eyebrow, CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
 
-    /* the data flow, and the results in numbers under it */
-    if (C.flow) { flow(); }
-    if (C.impact) {
-      put("impact", wrap('<h3 class="k imp-k reveal">' + esc(C.impact.heading) + '</h3><ul class="stats reveal">' + C.impact.items.map(function (s, n) {
-        return '<li class="stat"><span class="k">' + pad2(n + 1) + '</span><b class="stat-v" data-v="' + esc(s.value) + '">' + esc(s.value) + "</b>" +
-          '<span class="stat-bar" aria-hidden="true">' + (s.pct ? '<i style="--p:' + Number(s.pct) + '%"></i>' : "") + '</span><span class="stat-l">' + esc(s.label) + "</span></li>";
-      }).join("") + "</ul>"), "sec sec--join");
-    }
-
-    put("methods", wrap(secHead(C.process.eyebrow, C.process.heading) + methodsH()), "sec");
-    methods();
-
-    /* focus: a bento grid; each card says how many projects work on that kind of data and whether one is current */
-    var F = C.focus, FS = F.status || {};
-    put("focus", wrap(secHead(F.eyebrow, F.heading) + '<div class="bento"><ul class="focus">' + F.items.map(function (i) {
-      var ic = icon(IC[i.icon] || IC.qa), on = allP.filter(function (e) { return FL_TYPES.indexOf(i.icon) < 0 || (e.x.data || []).indexOf(i.icon) >= 0; });
-      var active = on.some(function (e) { return /present/i.test(e.x.period || ""); });
-      var st = on.length ? '<p class="fst"><span class="' + (active ? "now" : "fst-e") + '">' + esc(active ? FS.active : FS.earlier) + "</span><span>" + esc(on.length === 1 ? FS.project : fill(FS.projects, { n: on.length })) + "</span></p>" : "";
-      return '<li class="reveal"><span class="fi">' + ic + '</span><span class="fi-bg" aria-hidden="true">' + ic + "</span><h3>" + esc(i.title) + "</h3><p>" + esc(i.text) + "</p>" + st + "</li>";
-    }).join("") + '</ul><span class="bento-fx" aria-hidden="true"></span></div>'), "sec");
-    bento();
-
-    var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
-    put("skills", wrap(secHead(SkH.eyebrow, SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
-    stack();
-    put("experience", wrap(secHead(XH.eyebrow, XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
-    put("education", wrap(secHead(EdH.eyebrow, EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
-    put("credentials", wrap(secHead(CeH.eyebrow, CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
-
-    var K = C.contact, btns = [];
-    if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
-    if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
-    if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
-    var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-    put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + "<h2>" + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
-      (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
-      '<div class="ct-btns">' + btns.join("") + "</div>" +
-      (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
-      "</div></div>"), "sec");
-    if (gmt) {
-      var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
-      var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
-      tick(); setInterval(tick, 15000);
-    }
-    var mc = $(".mail");
-    if (mc) {
-      mc.addEventListener("click", function () {
-        var t = mc.getAttribute("data-mail"), act = $(".mail-b", mc), live = $("#copied");
-        function done() { act.textContent = "Copied"; mc.classList.add("ok"); if (live) { live.textContent = "Email address copied"; } setTimeout(function () { act.textContent = "Copy"; mc.classList.remove("ok"); }, 1800); }
-        function fallback() { var ta = doc.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; doc.body.appendChild(ta); ta.select(); try { doc.execCommand("copy"); done(); } catch (e) {} doc.body.removeChild(ta); }
-        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
-      });
-    }
+      var btns = [];
+      if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
+      if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
+      if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
+      var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
+      put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + '<h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+        (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
+        '<div class="ct-btns">' + btns.join("") + "</div>" +
+        (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
+        "</div></div>"), "sec");
+      if (gmt) {
+        var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
+        var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
+        tick(); setInterval(tick, 15000);
+      }
+      var mc = $(".mail");
+      if (mc) {
+        mc.addEventListener("click", function () {
+          var t = mc.getAttribute("data-mail"), act = $(".mail-b", mc), live = $("#copied");
+          function done() { act.textContent = "Copied"; mc.classList.add("ok"); if (live) { live.textContent = "Email address copied"; } setTimeout(function () { act.textContent = "Copy"; mc.classList.remove("ok"); }, 1800); }
+          function fallback() { var ta = doc.createElement("textarea"); ta.value = t; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; doc.body.appendChild(ta); ta.select(); try { doc.execCommand("copy"); done(); } catch (e) {} doc.body.removeChild(ta); }
+          if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, fallback); } else { fallback(); }
+        });
+      }
+    });
+    /* js/motion.js (loaded after this file, home only) moves the sections built above; it uses the count-up from here.
+       window.SanjidMotion is its one global: this file only leaves the kit on it */
+    (window.SanjidMotion = window.SanjidMotion || {}).kit = { countUp: countUp };
   }
 
   /* ---------- inner pages ---------- */
@@ -2306,7 +2435,7 @@
         var x = e.x, m = (x.metrics || [])[0];
         return '<li class="st-pj' + (j ? "" : " is-on") + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><div class="st-pj-top"><span class="k st-pj-n"><b>' + pad2(j + 1) + "</b> / " + pad2(N) + "</span>" + logoTile(x.org, "md", true) + "</div>" +
           "<h3>" + esc(x.title) + '</h3><p class="k st-pj-p">' + esc(x.period || "") + "</p>" + (m ? '<p class="st-pj-m"><b>' + esc(m.v) + "</b><span>" + esc(m.l) + "</span></p>" : "") +
-          '<a class="btn" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(Wk.open || "Open case study") + ARROW + "</a></li>";
+          '<a class="btn" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '">' + esc(Wk.open || "View details") + ARROW + "</a></li>";
       }).join("") + "</ol>") +
       sec(4, "st-archive", '<p class="k st-kick">' + esc(Ar.kicker || "") + '</p><h2 class="st-h2" id="st-t4">' + accent(Ar.heading || "") + '</h2><p class="st-lead">' + esc(Ar.text || "") + '</p><ul class="st-arch">' +
         all.map(function (e, j) { return '<li><a href="work.html#' + esc(e.f.id) + "/" + esc(e.x.id) + '" data-i="' + j + '" style="--c:' + (e.type ? flColour(e.type) : "var(--ac)") + '"><span class="st-ad" aria-hidden="true"></span>' + esc(e.x.title) + "</a></li>"; }).join("") +
@@ -2481,6 +2610,7 @@
   }
   function switchTheme(t) {
     if (!reduce && doc.startViewTransition) { root.classList.add("theme-x"); var vt = doc.startViewTransition(function () { applyTheme(t); }); vt.finished.then(function () { root.classList.remove("theme-x"); }, function () { root.classList.remove("theme-x"); }); }
+    else if (!reduce) { root.classList.add("theme-fade"); applyTheme(t); setTimeout(function () { root.classList.remove("theme-fade"); }, 400); } /* colours ease instead */
     else { applyTheme(t); }
   }
   if (page === "story") {
@@ -2497,15 +2627,20 @@
     if (sysLight.addEventListener) { sysLight.addEventListener("change", follow); } else if (sysLight.addListener) { sysLight.addListener(follow); }
   }
 
-  /* ---------- mobile menu ---------- */
-  var bg = $("#burger"), menu = $("#menu");
+  /* ---------- mobile menu: a sheet that grows from the menu button over a dimmed page; tapping the dimmed page closes it ---------- */
+  var bg = $("#burger"), menu = $("#menu"), scrim = doc.createElement("div");
+  scrim.className = "scrim";
+  scrim.setAttribute("aria-hidden", "true");
+  doc.body.appendChild(scrim);
   function setMenu(o) {
     menu.classList.toggle("open", o);
+    scrim.classList.toggle("on", o);
     doc.body.classList.toggle("menu-open", o);
     bg.setAttribute("aria-expanded", o);
     bg.setAttribute("aria-label", o ? "Close menu" : "Open menu");
   }
   bg.addEventListener("click", function () { setMenu(!menu.classList.contains("open")); });
+  scrim.addEventListener("click", function () { setMenu(false); });
   menu.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("a")) { setMenu(false); } });
   window.addEventListener("resize", function () { if (window.innerWidth > 980 && menu.classList.contains("open")) { setMenu(false); } });
   doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && menu.classList.contains("open")) { setMenu(false); bg.focus(); } });
@@ -2526,6 +2661,8 @@
   function onScroll() { navEl.classList.toggle("scrolled", window.pageYOffset > 8); }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
+  /* reveal-on-scroll and deep links need every section: on home they wait for the later building steps */
+  function settle() {
   $$(".reveal").forEach(function (el) {
     var sib = [].filter.call(el.parentNode.children, function (c) { return c.classList.contains("reveal"); }), i = sib.indexOf(el);
     if (i > 0) { el.style.setProperty("--d", (Math.min(i, 5) * 0.07).toFixed(2) + "s"); }
@@ -2543,5 +2680,25 @@
     var target = doc.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) { requestAnimationFrame(function () { target.scrollIntoView(); }); }
   }
+  }
   if (location.hash) { window.addEventListener("load", function () { setTimeout(function () { root.style.scrollBehavior = ""; }, 400); }); }
+
+  /* home: one task per building step, the first after the hero has been painted (or after 100 ms if no frame comes, as in a
+     background tab); then the reveals and deep links; then js/motion.js is told that the sections are there */
+  if (later.length) {
+    var li = 0, going = false;
+    var stepLater = function () {
+      later[li++]();
+      if (li < later.length) { setTimeout(stepLater, 0); return; }
+      settle();
+      var M = window.SanjidMotion = window.SanjidMotion || {};
+      M.built = true;
+      if (M.start) { M.start(); }
+    };
+    var goLater = function () { if (!going) { going = true; setTimeout(stepLater, 0); } };
+    requestAnimationFrame(goLater);
+    setTimeout(goLater, 100);
+  } else {
+    settle();
+  }
 })();

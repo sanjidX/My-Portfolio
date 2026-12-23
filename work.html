@@ -14,9 +14,7 @@
 <meta property="og:image" content="assets/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Geist:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<script>/* the two fonts of the first screen, fetched ahead; not when the page is opened from a file, where browsers refuse font preloads */if (location.protocol !== "file:") { ["instrument-serif-latin-400-normal", "geist-latin-wght-normal"].forEach(function (n) { var l = document.createElement("link"); l.rel = "preload"; l.as = "font"; l.type = "font/woff2"; l.crossOrigin = ""; l.href = "assets/fonts/" + n + ".woff2"; document.head.appendChild(l); }); }</script>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-page="work">
@@ -36,8 +34,8 @@
   <noscript><p class="wrap">Please enable JavaScript to view this portfolio.</p></noscript>
 </main>
 <footer id="footer" class="foot"></footer>
-<script src="js/content.js"></script>
-<script src="js/main.js"></script>
-<script src="js/strands.js"></script>
+<script src="js/content.js" defer></script>
+<script src="js/main.js" defer></script>
+<script src="js/strands.js" defer></script>
 </body>
 </html>
