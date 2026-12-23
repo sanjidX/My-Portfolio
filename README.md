@@ -13,7 +13,7 @@ Plain HTML, CSS and JavaScript. No build step.
 
 ## Data strands (every page)
 
-The glowing strands behind the top of each page are streams of data. They enter as one bundle at the left, fan out behind the ID card (home), the page title (other pages) or the robot (My story) and gather where the visitor points. A light packet that passes through that bright knot gets labeled and turns mint, and a click on empty space sends a pulse along every strand. The code is `js/strands.js`; the settings are in `js/content.js`, in the `strands` block:
+The glowing strands behind each page are streams of data. On the inner pages they enter as one bundle at the left and fan out behind the page title (or the robot, on My story). On the home page they are one trail: they come out from behind the ID card, open out, weave down the whole page behind the sections and gather again into the email button in Contact. They gather where the visitor points; a light packet that passes through that bright knot gets labeled and turns mint, and a click on empty space sends a pulse along every strand. The code is `js/strands.js`; the settings are in `js/content.js`, in the `strands` block:
 
 ```js
 strands: {
@@ -21,11 +21,14 @@ strands: {
   pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
   desktop: { strands: 46, points: 60 },
   phone: { strands: 26, points: 40 },
-  fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 }
+  fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
+  trail: { enabled: true, floor: 0.3 }
 }
 ```
 
-**How they fade.** At the top of a page they are at full strength. As the visitor scrolls they grow vaguer (fewer, fainter, wider, calmer) until they reach `fade.floor` and then stay there as a background to the end of the page. Scrolling back up brings them back. The fade is measured in screen heights: `fade.home` on the home page, `fade.pages` on every other page. The work page starts already softened, at `fade.workStart`. On the My story page they fade out completely by the end of the first scene and stop, because the 3D story takes over.
+**The home trail (`trail`).** It is laid out over the whole page and only the stretch on screen is drawn, so it scrolls with the page. Its strength follows where the visitor is: full at the top and when Contact is in the middle of the screen, faint (`trail.floor`) while a section fills the screen, a little brighter where one section gives way to the next; it eases between these in about a third of a second. The light packets run the whole way, from the card down to the email button. While the trail's end is on screen the contact card lets it show through faintly and the email button lights up. `trail.enabled: false` gives the home page the fan instead.
+
+**How they fade (the fan).** At the top of a page they are at full strength. As the visitor scrolls they grow vaguer (fewer, fainter, wider, calmer) until they reach `fade.floor` and then stay there as a background to the end of the page. Scrolling back up brings them back. The fade is measured in screen heights: `fade.home` on the home page, `fade.pages` on every other page. The work page starts already softened, at `fade.workStart`. On the My story page they fade out completely by the end of the first scene and stop, because the 3D story takes over.
 
 - **Turn them off everywhere:** set `enabled: false`.
 - **Turn them off on one page:** remove that page from `pages`. The names are `home`, `work`, `education`, `experience`, `skills`, `certs` (Certifications) and `story`.
@@ -53,7 +56,7 @@ The counts ("sent" and "items checked") are only what has moved on screen during
 
 The home page follows one long column of labelled sections, each with a small eyebrow above its heading: the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Data & Quality** (the data flow), **Results in numbers**, **What I annotate** (the ring), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
-- **Hero (`hero` block):** `badge` (the line with the green dot), the name, `subtitle` (joined by ×), a line from the first degree (its `short` letters) and the location, four numbered `chips` that jump to sections (a chip with `tab` also opens that skills tab), the bio (`about.lead` and `about.paragraphs`), the buttons (`ctas`) and the social icons. Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
+- **Hero (`hero` block):** `badge` (the line with the green dot), the name, a line from the first degree (its `short` letters) and the location, four numbered `chips` that jump to sections (a chip with `tab` also opens that skills tab), the bio (`about.lead` and `about.paragraphs`), the buttons (`ctas`) and the social icons. Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
 - **Footer (`footer` block):** the brand, roles and a Get in touch button, an **Explore** column of home sections (`footer.explore`) and a **Pages** column made from `nav`, then the socials and Back to top.
 
@@ -70,21 +73,29 @@ Every project in `work.categories` becomes a card, in the order written: its dra
 The skill groups in `skills.groups` show as tabs with their counts (the home page opens `skills.home.tab` first; arrow keys move between tabs). Each skill is a tile with a mark, set in `skills.icons` by the skill's name:
 
 - a logo slug, such as `"python"`: the file `assets/icons/python.svg` on a white tile, like the company logos. The logos come from Devicon (MIT) and Simple Icons (CC0); the Microsoft mark is drawn in the file.
-- `"lt:Kobo"`: a lettermark tile, for tools with no logo to use.
+- `"lt:En"`: a lettermark tile, for skills with no logo (the languages).
 - `"ic:tag"`: a line icon from the `IC` set in `js/main.js`, for skills that are not tools.
 
-A skill with no entry gets its group's `icon`. A name may leave out its level or the note in brackets (`"Bengali"` covers `"Bengali: Native"`). Certification issuers get marks the same way in `certs.issuers`.
+A skill with no entry gets its group's `icon`. A name may leave out its level or the note in brackets (`"Bengali"` covers `"Bengali: Native"`).
+
+**Suites (`skills.suites`):** Microsoft Office Suite and Google Workspace lead the Tools tab, each with its apps as small icons under its name (Word, Excel, PowerPoint, Outlook; Docs, Sheets, Slides, Drive). Each app is `[file in assets/icons/, name]`. The Office app icons come from VS Code Icons (MIT), Docs, Sheets and Slides from Simple Icons (CC0, in their brand colours) and Drive from SVG Logos (CC0).
+
+## Certifications (home page and certifications page)
+
+Every certificate is an entry in `certs.items`: `title`, `issuer`, `issued`, `length` (as the certificate gives it), `about`, `skills` (or other tasks, with `skillsLabel`) and `url`, the credential's own page (the LinkedIn Learning certificates link to `linkedin.com/learning/certificates/<certificate ID>`; "View credential" is hidden while it is empty). The certifications page shows them all, in order. The home page shows the first `certs.home.count` (4) and a **Show all certifications** button that opens the rest in place; each card opens its certificate on the certifications page. The story page's archive takes the same first four.
+
+The marks beside each certificate are set per issuer in `certs.issuers`, the same way as skill logos; a file with its own extension (`"disasterready.png"`) is used as it is. UNICEF and BCG are from Wikimedia Commons, Forage's gem from its own logo and DisasterReady's mark from its site icon.
 ## Scroll motion (home page)
 
 Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
 
 - **Results (`impact.items`):** one column per figure, standing on rising steps that land on one baseline as the row reaches the middle of the screen; each figure counts up once as it lands. With more than five figures, or below 760 px wide, they stand flat (in rows; two columns on phones). A figure's bar shows only if it has a `pct`.
-- **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer is the drawing of the first project in `work.categories`, with its three close-up boxes. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
+- **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
 - **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
 
 ## What I annotate: the close-ups ring (home page)
 
-Close-ups from the project drawings on a 3D ring that keeps turning, under the title "What I annotate". The frames stand apart from each other; the far row stands above the near one, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
+Close-ups from the project drawings on a 3D ring that keeps turning, under the title "What I annotate". Each frame has the kind of data at the top, the close-up in a window of its own (always shown whole: the view widens to the window's shape around the close-up area) and its caption below. The frames stand apart from each other; the far row stands above the near one, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
 
 - **The kinds of data:** video, audio, text and images take turns around the ring. A project's kind is its first `data` entry; its name and icon come from the matching entry in `focus.items`, its colour from the matching `--fl-` variable. A new project joins the ring with its close-ups.
 - **How many frames:** `count`, up to 12, but never fewer than one per kind of data nor more than three per project (each has three close-ups).
@@ -112,7 +123,7 @@ A scroll-driven 3D story of a soft robot that knows nothing until it learns from
 It has no list of its own. Everything in the scene follows `js/content.js`:
 
 - **Stations:** one for every project in `work.categories` that has a `data` field, in the order written. The colour is the project's first `data` entry; the panel is the project's `visual`. Add, remove or reorder a project and the station, its words, its archive card and the figures follow.
-- **Archive:** the three close-ups of each project (`closeups`), one card for every certification in `certs`, and the three big figures from `hero.facts` (the value `"projects"` counts the projects).
+- **Archive:** the three close-ups of each project (`closeups`), one card for each of the first four certifications in `certs` (`certs.home.count`), and the three big figures from `hero.facts` (the value `"projects"` counts the projects).
 - **Frame labels:** the titles in `process.steps`. **Tags on the data:** `story.labels`.
 - **Words:** the `story` block (headings, the chapter names on the rail in `chapters`, "Skip the story", the screen-reader description `describe`, the note under the last scene).
 

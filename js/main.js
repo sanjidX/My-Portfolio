@@ -132,13 +132,15 @@
 
   /* ---------- skill tiles ----------
      A small tile per skill: a logo (assets/icons/<name>.svg on a white tile), a line icon ("ic:<name>") or a lettermark ("lt:<text>"),
-     as named in skills.icons (content.js). The lookup tries the whole name, then the name without its note in brackets or its level. */
-  var SKI = (C.skills && C.skills.icons) || {};
+     as named in skills.icons (content.js). The lookup tries the whole name, then the name without its note in brackets or its level.
+     A suite (skills.suites: Microsoft Office, Google Workspace) also shows its apps as a row of small icons under its name. */
+  var SKI = (C.skills && C.skills.icons) || {}, SUITES = (C.skills && C.skills.suites) || {};
+  function iconSrc(spec) { return "assets/icons/" + esc(spec) + (/\.\w+$/.test(spec) ? "" : ".svg"); } /* a name with its own extension is used as it is */
   function markH(spec) {
     spec = spec || "ic:qa";
     if (spec.indexOf("ic:") === 0) { return '<span class="mk mk--ic" aria-hidden="true">' + icon(IC[spec.slice(3)] || IC.qa) + "</span>"; }
     if (spec.indexOf("lt:") === 0) { var t = spec.slice(3); return '<span class="mk mk--lt' + (t.length > 2 ? " mk--lt3" : "") + '" aria-hidden="true">' + esc(t) + "</span>"; }
-    return '<span class="mk mk--logo" aria-hidden="true"><img src="assets/icons/' + esc(spec) + '.svg" alt="" width="24" height="24" loading="lazy" decoding="async"></span>';
+    return '<span class="mk mk--logo" aria-hidden="true"><img src="' + iconSrc(spec) + '" alt="" width="24" height="24" loading="lazy" decoding="async"></span>';
   }
   function skillMark(name, fallback) {
     var bare = String(name).replace(/\s*\([^)]*\)\s*$/, ""), base = bare.replace(/:\s.*$/, "");
@@ -146,6 +148,12 @@
   }
   function tilesH(list, fallback, cls) {
     return '<ul class="sks' + (cls ? " " + cls : "") + '">' + list.map(function (t) {
+      var apps = SUITES[t];
+      if (apps) { /* the apps' names are read out with the suite's ("Microsoft Office Suite: Word, Excel, …") */
+        return '<li class="skt skt--suite">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + esc(t) + '<span class="sr">: </span><span class="skt-apps">' + apps.map(function (a, i) {
+          return '<span class="skt-app" title="' + esc(a[1]) + '"><img src="' + iconSrc(a[0]) + '" alt="" width="18" height="18" loading="lazy" decoding="async"><span class="sr">' + esc(a[1]) + (i < apps.length - 1 ? ", " : "") + "</span></span>";
+        }).join("") + "</span></span></li>";
+      }
       return '<li class="skt">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + fmtItem(t) + "</span></li>";
     }).join("") + "</ul>";
   }
@@ -423,9 +431,7 @@
     var H = C.hero || {}, A = C.about || {}, d0 = ((C.education || {}).degrees || [])[0];
     var edu = [d0 && d0.name, d0 && d0.short, p.location].filter(Boolean);
     var bio = [A.lead].concat(A.paragraphs || []).filter(Boolean).join(" ");
-    var sub = H.subtitle || [];
     var main = '<div class="hx-main">' + (H.badge ? '<p class="hero-k">' + esc(H.badge) + "</p>" : "") + '<h1 class="hero-name">' + esc(p.name) + "</h1>" +
-      (sub.length ? '<p class="hx-sub">' + sub.map(function (s, i) { return (i ? '<span class="x" aria-hidden="true">×</span><span class="sr">, </span>' : "") + "<span>" + esc(s) + "</span>"; }).join("") + "</p>" : "") +
       '<p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
       (H.chips && H.chips.length ? '<ol class="hx-chips">' + H.chips.map(function (c, i) {
         return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + '><span class="n" aria-hidden="true">' + pad2(i + 1) + "</span>" + esc(c.label) + "</a></li>";
@@ -1021,17 +1027,38 @@
     var list = ((C.certs || {}).issuers || {})[issuer] || ["ic:seal"];
     return '<span class="mks">' + list.map(markH).join("") + "</span>";
   }
+  function certId(c) { return "c-" + slug(c.title); }
+  /* the first certs.home.count certificates; the button under them opens the rest in place (and closes them again) */
   function credentialsH() {
-    return '<ul class="crg">' + C.certs.items.map(function (c) {
-      return '<li class="reveal"><a class="cr" href="certifications.html">' + issuerMarks(c.issuer) + '<p class="k">' + esc(c.issued) + "</p><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p></a></li>";
-    }).join("") + "</ul>";
+    var Hm = C.certs.home || {}, all = C.certs.items, n = Math.min(Hm.count || all.length, all.length);
+    return '<ul class="crg" id="crg">' + all.map(function (c, i) {
+      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<p class="k">' + esc(c.issued) + "</p><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p></a></li>";
+    }).join("") + "</ul>" +
+      (n < all.length ? '<div class="cr-more-row"><button class="btn cr-more" type="button" aria-expanded="false" aria-controls="crg">' + esc(fill(Hm.showAll || "Show all ({n})", { n: all.length })) + "</button></div>" : "");
+  }
+  function certsMore() {
+    var b = $("#credentials .cr-more"), Hm = C.certs.home || {};
+    if (!b) { return; }
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("aria-expanded") !== "true", extra = $$("#credentials .cr-x");
+      extra.forEach(function (li, i) {
+        li.hidden = !open;
+        if (open && !reduce && li.animate) { li.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 8) * 40, easing: "cubic-bezier(.2,.75,.2,1)", fill: "backwards" }); }
+      });
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? (Hm.showLess || "Show fewer") : fill(Hm.showAll || "Show all ({n})", { n: C.certs.items.length });
+      if (open && extra[0]) { var a = $("a", extra[0]); if (a) { a.focus({ preventScroll: true }); } }
+      else if (!open) { var sec = $("#credentials"); if (sec && sec.getBoundingClientRect().top < 0) { sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } }
+    });
   }
 
   /* ---------- home: the moving sections (Results, About, What I annotate, Process, Explore, Contact) ----------
      The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
   var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-  /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes, bottom to top: the guidelines, the data (the first
-     project's drawing), the annotation boxes on its three close-up areas, an edge-case flag, self-QA ticks and a report card */
+  /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes: the data (the first project's drawing) and five
+     see-through layers over it, one per step: the guidelines, the annotation boxes on its three close-up areas, an edge-case flag,
+     self-QA ticks and a report card. axLayers gives them in step order; processH stacks them with step I on top, so the steps read
+     from the top down: I at the top left, II to the right of it and lower, and so on, as the stack comes apart from the top */
   var AXK = 1.4, AXX = 36, AXY = 34; /* where the 320 × 180 drawing sits on a plane */
   function axBox(c) { /* a close-up area, trimmed to the drawing, in plane coordinates */
     var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
@@ -1046,8 +1073,8 @@
     var plane = function (cls) { return '<rect class="ax-pl' + (cls ? " " + cls : "") + '" x=".5" y=".5" width="519" height="319" rx="10"/>'; };
     var svg = function (inner) { return '<svg viewBox="0 0 520 320" focusable="false">' + inner + "</svg>"; };
     var o = [], s = "", i, y;
-    /* guidelines: a ruled sheet with a few rule boxes, labeled SoT */
-    s = plane("ax-pl--sheet") + '<text class="ax-sot" x="40" y="62">SoT</text><path class="ax-rule" d="M40 76H480"/>';
+    /* guidelines: a ruled sheet with a few rule boxes, labeled SoT (see-through, as it lies over the data) */
+    s = plane("ax-pl--glass ax-pl--sheet") + '<text class="ax-sot" x="40" y="62">SoT</text><path class="ax-rule" d="M40 76H480"/>';
     for (i = 0; i < 8; i++) {
       y = 100 + i * 24;
       s += (i % 2 ? "" : '<rect class="ax-cb" x="40" y="' + (y - 9) + '" width="12" height="12" rx="3"/>' + (i < 5 ? '<path class="ax-cbk" d="M43 ' + (y - 3) + "l2.6 2.6 4.6-5.2" + '"/>' : "")) +
@@ -1085,14 +1112,15 @@
     return o;
   }
   function processH(P, first) {
-    var L = P.layers || {}, steps = P.steps || [], layers = first ? axLayers(first) : [];
-    /* layer l: 0 guidelines, 1 data, 2 to 5 the other steps; step n sits on layer n (n = 0) or n + 1 */
-    var stepOf = [0, -1, 1, 2, 3, 4];
+    var L = P.layers || {}, steps = P.steps || [], made = first ? axLayers(first) : [];
+    /* layer l, bottom to top: 0 the data, then the steps from V up to I; step n sits on layer 5 - n (js/motion.js opens the gaps in
+       step order, from the top down). Sides: I on the left, II on the right, and so on in turn; the data's label on the right */
+    var layers = made.length ? [made[1], made[5], made[4], made[3], made[2], made[0]] : [];
+    var stepOf = [-1, 4, 3, 2, 1, 0], top = layers.length - 1;
+    function sideOf(n) { return n < 0 || n % 2 ? "r" : "l"; }
     var stack = layers.map(function (svg, l) {
       var n = stepOf[l];
-      /* the anchor of its callout: I on the right, the data and II on the left, then right and left in turn */
-      var side = l === 1 || n % 2 ? "l" : "r";
-      return '<div class="ax-layer" data-l="' + l + '" style="--l:' + l + '">' + svg + '<span class="ax-pin ax-pin--' + side + '"></span>' +
+      return '<div class="ax-layer" data-l="' + l + '" style="--l:' + l + '">' + svg + '<span class="ax-pin ax-pin--' + sideOf(n) + '"></span>' +
         (n >= 0 && steps[n] ? '<span class="ax-tag">' + ROMAN[n] + "</span>" : "") + "</div>";
     }).join("");
     var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
@@ -1100,10 +1128,9 @@
       (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
       (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack" style="--c:' + (first && (first.x.data || [])[0] ? flColour(first.x.data[0]) : "var(--ac)") + '">' + stack + "</div></div></div>" : "") +
       '<ol class="ax-steps">' + steps.map(function (s, n) {
-        var l = n ? n + 1 : 0;
-        return '<li class="ax-co" data-l="' + l + '" data-side="' + (n % 2 ? "l" : "r") + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
+        return '<li class="ax-co" data-l="' + (top - n) + '" data-side="' + sideOf(n) + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
       }).join("") + "</ol>" +
-      (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="1" data-side="l" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
+      (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="0" data-side="r" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
       (layers.length ? '<div class="ax-lines" aria-hidden="true">' + lines + "</div>" : "") +
       '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
       (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
@@ -1126,22 +1153,29 @@
     }
     return out;
   }
-  function ringCrop(e, c) { /* the close-up area, trimmed to the drawing, filling a square frame */
-    var l = Math.max(0, c[0]), t = Math.max(0, c[1]), r = Math.min(320, c[0] + c[2]), b = Math.min(180, c[1] + c[3]);
-    return cropSvg(e.x, [l, t, r - l, b - t], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid slice" ');
+  /* the close-up area, trimmed to the drawing, shown whole in a window of the given shape (width / height): the view is widened to
+     the window's shape around the area, taking in more of the drawing where there is more, so nothing of the area is ever cut off */
+  function ringCrop(e, c, shape) {
+    var l = Math.max(0, c[0]), t = Math.max(0, c[1]), w = Math.min(320, c[0] + c[2]) - l, h = Math.min(180, c[1] + c[3]) - t;
+    var a = shape > 0.2 ? shape : 1.4, pad = 1.08, vw = Math.max(w, h * a) * pad, vh = vw / a;
+    var x = l + w / 2 - vw / 2, y = t + h / 2 - vh / 2;
+    if (vw <= 320) { x = Math.min(Math.max(x, 0), 320 - vw); } else { x = 160 - vw / 2; } /* inside the drawing where it fits, else centred */
+    if (vh <= 180) { y = Math.min(Math.max(y, 0), 180 - vh); } else { y = 90 - vh / 2; }
+    return cropSvg(e.x, [n1(x), n1(y), n1(vw), n1(vh)], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid meet" ');
   }
   function ringH(list) {
     var R = C.ring, shots = ringShots(list);
     var kind = function (d) { var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === d; })[0]; return it ? it.title : ""; };
-    /* each frame is a card with two faces: the close-up in front, the kind of data on its back (seen as it passes behind) */
+    /* each frame is a card with two faces: in front the kind of data, the close-up in a window of its own (so the badge and the caption
+       never sit on it) and its caption; on the back the kind of data (seen as it passes behind) */
     return '<div class="wrap rg-in"><header class="rg-head">' + kicker(R.eyebrow, R.heading) + '<h2 class="rg-title h3d">' + accent(R.heading) + "</h2></header>" +
       (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") + '<div class="rg-stage"><div class="rg-ring"><ul class="rg-list">' + shots.map(function (h, i) {
         var x = h.e.x, k = kind(h.type), ic = icon(IC[h.type] || IC.qa), c = FL_TYPES.indexOf(h.type) >= 0 ? flColour(h.type) : "var(--ac)";
         return '<li class="rg-li" style="--rg-c:' + c + '"><div class="rg-card"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" aria-label="' +
-          esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' +
+          esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '">' +
           (k ? '<span class="rg-type" aria-hidden="true">' + ic + esc(k) + "</span>" : "") +
-          '<span class="rg-cap" aria-hidden="true"><b>' + esc(h.s.name) + "</b><span>" + esc(x.label || x.title) + "</span>" +
-          (R.open ? '<span class="rg-go">' + esc(R.open) + ARROW + "</span>" : "") + "</span></a>" +
+          '<span class="rg-win"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' + (R.open ? '<span class="rg-go" aria-hidden="true">' + esc(R.open) + ARROW + "</span>" : "") + "</span>" +
+          '<span class="rg-cap" aria-hidden="true"><b>' + esc(h.s.name) + "</b><span>" + esc(x.label || x.title) + "</span></span></a>" +
           '<span class="rg-bk" aria-hidden="true">' + ic + "<b>" + esc(k) + "</b></span></div></li>";
       }).join("") + "</ul></div></div>" +
       '<div class="rg-foot">' + (R.lead ? '<p class="sub rg-lead">' + esc(R.lead) + "</p>" : "") + '<div class="rg-ctl">' +
@@ -1156,7 +1190,7 @@
     function fillAll() {
       if (done) { return; }
       done = true;
-      $$(".rg-pic", sec).forEach(function (p) { var h = shots[+p.getAttribute("data-i")]; if (h) { p.innerHTML = ringCrop(h.e, h.s.crop); } });
+      $$(".rg-pic", sec).forEach(function (p) { var h = shots[+p.getAttribute("data-i")]; if (h) { p.innerHTML = ringCrop(h.e, h.s.crop, p.clientWidth / Math.max(1, p.clientHeight)); } });
     }
     if (!("IntersectionObserver" in window)) { fillAll(); return; }
     var io = new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) { io.disconnect(); fillAll(); } }, { rootMargin: "900px 0px" });
@@ -1607,6 +1641,7 @@
       put("experience", wrap(secHead(XH.eyebrow, XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
       put("education", wrap(secHead(EdH.eyebrow, EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
       put("credentials", wrap(secHead(CeH.eyebrow, CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
+      certsMore();
 
       var btns = [];
       if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
@@ -2376,8 +2411,9 @@
   if (page === "certs") {
     var Ce = C.certs;
     put("pg", '<div class="wrap page">' + pHead("Credentials", Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
-      return '<article class="cert reveal"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
-        (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (c.skills.length ? '<span class="k sk">Skills covered</span>' + tagsH(c.skills) : "") +
+      var sk = c.skills || [];
+      return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + (c.length ? " · " + esc(c.length) : "") + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
+        (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || "Skills covered") + "</span>" + tagsH(sk) : "") +
         (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">View credential' + NE + "</a>" : "") + "</article>";
     }).join("") + '</div><div class="cta-row"><a class="btn" href="' + esc(C.contact.linkedin) + '" target="_blank" rel="noopener noreferrer">See all on LinkedIn' + NE + "</a></div></div>");
   }
@@ -2557,7 +2593,8 @@
     var ctx = {
       projects: all, info: all.map(scInfo), vis: vis, cropSvg: cropSvg, IC: IC, DTI: DTI, types: types,
       facts: ((C.hero && C.hero.facts) || []).map(function (f) { return { v: f.value === "projects" ? String(N) : f.value, l: f.label }; }),
-      certs: ((C.certs && C.certs.items) || []).map(function (c) { return c.title; }), certLabel: Ar.certs || "Certifications",
+      /* the archive shows the same top certificates as the home page (certs.home.count) */
+      certs: ((C.certs && C.certs.items) || []).slice(0, ((C.certs && C.certs.home) || {}).count || 4).map(function (c) { return c.title; }), certLabel: Ar.certs || "Certifications",
       steps: steps.map(function (s) { return s.title; }), labels: ST.labels || {}, fonts: siteFonts(), reduce: reduce,
       g: function () { return g; }, wkT: wkT, wkJ: wkJ, cross: cross,
       ready: done, fail: fallback

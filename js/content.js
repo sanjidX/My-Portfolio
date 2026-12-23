@@ -59,7 +59,7 @@ window.PORTFOLIO = {
   /* the theme button in the menu (light or dark; the site follows the device until a visitor chooses) */
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   /* Home hero: name and location are in profile above; the ID card is profile.lanyard. The bio is about.lead and about.paragraphs.
-     badge: the pill over the name. subtitle: the line under the name, joined by ×. chips: numbered links into the page
+     badge: the pill over the name. chips: numbered links into the page
      (tab opens that tab of the skills section). glance: the figures under the hero, counted from the content by key
      (projects, roles, certs, languages). openTo: the kinds of work, beside the figures.
      hello is the label over the framed portrait (when it stands in for the card), nameTag the tag on the frame that appears when
@@ -67,7 +67,6 @@ window.PORTFOLIO = {
      facts are shown on the story page as its three big figures ("projects" is replaced by the number of projects in work). */
   hero: {
     badge: "Open to remote annotation & AI data work",
-    subtitle: ["Data Annotation", "Annotation QA", "AI Training Data", "Bengali–English"],
     chips: [
       { label: "Sociology graduate", href: "#education" },
       { label: "Data annotation", href: "#projects" },
@@ -85,7 +84,7 @@ window.PORTFOLIO = {
     },
     openTo: {
       heading: "Open to",
-      items: ["Data annotation roles", "Annotation QA roles", "AI trainer work", "Bengali–English linguist work", "Remote contract work"]
+      items: ["Data annotation roles", "Annotation QA roles", "AI trainer work", "Bengali–English linguist work"]
     },
     socials: { linkedin: "LinkedIn", github: "GitHub", email: "Email" },
     hello: "Hi, I'm Sanjid",
@@ -101,13 +100,17 @@ window.PORTFOLIO = {
      education, experience, skills, certs, story). desktop (1000 px wide and up) and phone: how many strands and how smooth (points).
      fade: floor is the faintest they get (they never vanish); home and pages are how many screen heights it takes to get there;
      workStart is where they start on the work page, so its project wall stays the focus. On the story page they fade out by the end
-     of the first scene. */
+     of the first scene.
+     trail (home only): instead of fanning out at the top, the strands start behind the ID card, run down the whole page behind the
+     sections and gather into the email button in Contact. floor is how faint they get while a section fills the screen (between
+     sections they come up a little); at the top and at Contact they are at full strength. enabled: false gives home the top fan. */
   strands: {
     enabled: true,
     pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
     desktop: { strands: 46, points: 60 },
     phone: { strands: 26, points: 40 },
-    fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 }
+    fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
+    trail: { enabled: true, floor: 0.3 }
   },
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
@@ -412,8 +415,10 @@ window.PORTFOLIO = {
      Every skill shows a small tile. icons says which, by skill name (a level after ":" or a note in brackets can be left off):
        "python"   a logo, the file assets/icons/python.svg (logos sit on a white tile, like the company logos)
        "ic:chart" a line icon drawn by js/main.js (the names are listed in SKILL_ICONS there)
-       "lt:NV"    a lettermark, for a tool with no logo of its own
-     A skill not listed takes its group's icon. To add a logo: put the SVG in assets/icons/ and add the name here. */
+       "lt:En"    a lettermark, for a skill with no logo of its own (the languages)
+     A skill not listed takes its group's icon. To add a logo: put the SVG in assets/icons/ and add the name here.
+     suites: a tool made of several apps (Microsoft Office, Google Workspace) shows its apps as small icons under its name:
+     [file in assets/icons/, app name]. */
   skills: {
     heading: "Skills",
     tagline: "Everything in one place, grouped by area.",
@@ -427,49 +432,78 @@ window.PORTFOLIO = {
       "Data Maintenance": "ic:db", "Guideline Adherence": "ic:book", "Edge-Case Handling": "ic:alert", "Inter-Annotator Consistency": "ic:users",
       "Discrepancy & Root-Cause Analysis": "ic:search", "Compliance Review": "ic:shield", "Self-QA": "ic:check", "Auditing": "ic:clipboard",
       "Productivity / AHT Tracking": "ic:clock",
-      "Labelbox": "lt:Lb", "Data Compute Platform": "lt:DC", "Python": "python", "OpenCV": "opencv", "Pillow": "lt:PIL", "Pandas": "pandas",
+      "Microsoft Office Suite": "microsoft", "Google Workspace": "google", "Python": "python", "Pandas": "pandas",
       "NumPy": "numpy", "Matplotlib": "matplotlib", "Seaborn": "seaborn", "SQL": "ic:db", "PostgreSQL": "postgresql", "Google Looker Studio": "looker",
-      "SPSS": "spss", "NVivo": "lt:NV", "Kobo Toolbox": "lt:Kobo", "Jira": "jira", "Confluence": "confluence", "Microsoft Office Suite": "microsoft",
-      "Google Workspace": "google", "Canva": "canva",
+      "SPSS": "spss", "Jira": "jira", "Canva": "canva",
       "Analytical Skills": "ic:chart", "Data Visualization": "ic:pie", "Exploratory Data Analysis": "ic:scatter", "ETL": "ic:flow", "Data Management": "ic:db",
       "Data Masking & Privacy Protocols": "ic:lock", "Research Methods": "ic:book", "Survey & Questionnaire Design": "ic:clipboard", "Artificial Intelligence (AI)": "ic:sparkle",
       "Independent Remote Work": "ic:globe", "Cross-Functional Collaboration": "ic:users", "Adaptability": "ic:refresh", "Multitasking": "ic:layers",
       "Project Management": "ic:kanban", "Documentation & Reporting": "ic:doc", "Presentation Skills": "ic:present", "Public Speaking": "ic:mic", "Fast Typing": "ic:keyboard",
       "Bengali": "lt:বা", "English": "lt:En", "Hindi": "lt:हि", "Urdu": "lt:اُ"
     },
+    suites: {
+      "Microsoft Office Suite": [["word", "Word"], ["excel", "Excel"], ["powerpoint", "PowerPoint"], ["outlook", "Outlook"]],
+      "Google Workspace": [["gdocs", "Docs"], ["gsheets", "Sheets"], ["gslides", "Slides"], ["gdrive", "Drive"]]
+    },
     groups: [
       { id: "annotation", label: "Annotation", icon: "ic:tag", list: ["Data Annotation", "Video Annotation", "Dashcam Event Tagging", "Driver Behavior Analysis", "Audio Transcription", "Speech & Noise Tagging", "Voiceover / Audio Quality Evaluation", "Content Moderation", "Toxicity & Hate Speech Review", "PII Identification", "Image Dataset Preparation", "Object & Content Tagging", "Data Labeling", "Reference-Based Quality Evaluation", "Bengali–English Annotation"] },
       { id: "quality", label: "Quality & Review", icon: "ic:qa", list: ["Quality Assurance", "Annotation Quality Assurance", "Quality Control", "Data Validation", "Data Maintenance", "Guideline Adherence (SoT)", "Edge-Case Handling", "Inter-Annotator Consistency", "Discrepancy & Root-Cause Analysis", "Compliance Review", "Self-QA", "Auditing", "Productivity / AHT Tracking"] },
-      { id: "tools", label: "Tools & Platforms", icon: "ic:grid", list: ["Labelbox", "Data Compute Platform", "Python", "OpenCV", "Pillow", "Pandas", "NumPy", "Matplotlib", "Seaborn", "SQL", "PostgreSQL", "Google Looker Studio", "SPSS", "NVivo", "Kobo Toolbox", "Jira", "Confluence", "Microsoft Office Suite (Word, Excel, PowerPoint, Outlook)", "Google Workspace (Docs, Sheets, Slides, Drive)", "Canva"] },
+      { id: "tools", label: "Tools & Platforms", icon: "ic:grid", list: ["Microsoft Office Suite", "Google Workspace", "Python", "Pandas", "NumPy", "Matplotlib", "Seaborn", "SQL", "PostgreSQL", "Google Looker Studio", "SPSS", "Jira", "Canva"] },
       { id: "data", label: "Data & Analytics", icon: "ic:chart", list: ["Analytical Skills", "Data Visualization", "Exploratory Data Analysis", "ETL", "Data Management", "Data Masking & Privacy Protocols", "Research Methods", "Survey & Questionnaire Design", "Artificial Intelligence (AI)"] },
       { id: "professional", label: "Professional", icon: "ic:users", list: ["Independent Remote Work", "Cross-Functional Collaboration", "Adaptability", "Multitasking", "Project Management", "Documentation & Reporting", "Presentation Skills", "Public Speaking", "Fast Typing (60 WPM)"] },
       { id: "languages", label: "Languages", icon: "ic:translate", list: ["Bengali: Native", "English: Fluent", "Hindi: Conversational", "Urdu: Conversational"] }
     ]
   },
-  /* issuers: the tiles beside each certificate, by issuer name (same kinds as skills.icons: a logo file name, "ic:" or "lt:") */
+  /* Certifications: the certifications page shows all of them; the home section shows the first home.count, and its "Show all"
+     button opens the rest in place. issuers: the tiles beside each certificate, by issuer name (same kinds as skills.icons: a logo
+     file in assets/icons/, "ic:" or "lt:"; a name with its own extension, such as "disasterready.png", is used as it is).
+     length: how long the course took, as the certificate gives it. skillsLabel: a heading in place of "Skills covered".
+     url: the credential's own page ("View credential"); the button stays hidden while it is empty. */
   certs: {
     heading: "Certifications",
-    tagline: "Credentials from Microsoft, LinkedIn Learning and DisasterReady.",
-    home: { eyebrow: "Credentials", heading: "Certifications", more: "All certifications" },
-    issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "DisasterReady": ["lt:DR"] },
-    /* Credential links Sanjid sent, not yet matched to certificates. Paste the right one into each "url" below:
-       https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/
-       https://www.linkedin.com/learning/certificates/1c7415fcbbf25324304f9c2cd792c7a4227f5dd0a3a0530536968922b96f4019/
-       https://www.linkedin.com/learning/certificates/f7ebb322d321b4fe0b242e2ea8f79a4d77e677f786c0d5646aa6762dd569839e/
-       The "View credential" button stays hidden while a url is empty. */
+    tagline: "Credentials from Microsoft and LinkedIn Learning, UNICEF, BCG and DisasterReady.",
+    home: { eyebrow: "Credentials", heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer" },
+    issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "UNICEF": ["unicef"], "BCG via Forage": ["bcg", "forage"], "DisasterReady": ["disasterready.png"] },
     items: [
-      { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025",
+      { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 43 min",
         about: "Beginner learning path on how generative AI works, how to write effective prompts, how to use Microsoft Copilot to streamline work, and the ethical risks of these tools.",
-        skills: ["Artificial Intelligence (AI)", "Multitasking", "Generative AI", "Prompt Writing", "Microsoft Copilot", "AI Ethics"], url: "" },
-      { title: "Career Essentials in Data Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "2025",
+        skills: ["Artificial Intelligence (AI)", "Multitasking", "Generative AI", "Prompt Writing", "Microsoft Copilot", "AI Ethics"],
+        url: "https://www.linkedin.com/learning/certificates/f7ebb322d321b4fe0b242e2ea8f79a4d77e677f786c0d5646aa6762dd569839e/" },
+      { title: "Career Essentials in Data Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "9 h 13 min",
         about: "Three-course learning path covering core data analysis concepts, hands-on practice with analytics and visualization tools, and how to produce quality data sets and accurate visualizations.",
-        skills: ["Data Analysis", "Data Analytics", "Data Visualization", "Data Quality"], url: "" },
-      { title: "Career Essentials in Administrative Assistance", issuer: "Microsoft & LinkedIn Learning", issued: "2025",
+        skills: ["Data Analysis", "Data Analytics", "Data Visualization", "Data Quality"],
+        url: "https://www.linkedin.com/learning/certificates/1c7415fcbbf25324304f9c2cd792c7a4227f5dd0a3a0530536968922b96f4019/" },
+      { title: "Career Essentials in Administrative Assistance", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 41 min",
         about: "Learning path on what it takes to succeed as an administrative professional: communication, writing, time management and collaboration with Microsoft 365.",
-        skills: ["Communication", "Writing Skills", "Time Management", "Microsoft 365"], url: "" },
+        skills: ["Business Communications", "Writing Skills", "Time Management", "Microsoft 365"],
+        url: "https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/" },
+      { title: "Community Engagement for Behaviour and Social Change in Humanitarian Action", issuer: "UNICEF", issued: "May 2025",
+        about: "UNICEF course, taken on its Agora learning platform, on community engagement for behaviour and social change under UNICEF's Core Commitments for Children (CCCs) in humanitarian action.",
+        skills: ["Community Engagement", "Social and Behaviour Change", "Humanitarian Action"], url: "" },
+      { title: "Career Essentials in Business Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 53 min",
+        about: "Learning path on the work of a business analyst: gathering requirements from stakeholders, analysing business needs and supporting projects from start to finish.",
+        skills: ["Requirements Gathering", "Project Management", "Business Analysis"],
+        url: "https://www.linkedin.com/learning/certificates/5dea50458bc11d6b78e0a05140ca609216a33be7953128a6c8c54de470809390/" },
+      { title: "Build Your Generative AI Productivity Skills", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "4 h 51 min",
+        about: "Learning path on using generative AI tools in everyday work to get more done, and on applying AI to business tasks.",
+        skills: ["Artificial Intelligence for Business", "AI Productivity", "Generative AI"],
+        url: "https://www.linkedin.com/learning/certificates/dfa4b5267a6013444ab0ca4e20168f4a3383961249c129fb09da30f4a61ffd0b/" },
+      { title: "Career Essentials in System Administration", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 5 min",
+        about: "Course on the foundations of system administration: managing systems and networks and keeping them secure.",
+        skills: ["System Administration", "Network Administration", "Network Security"],
+        url: "https://www.linkedin.com/learning/certificates/78fa72fdf12d1476c40c97d42b2065394f9168876dbc6856bec0639befec22bd/" },
+      { title: "Climate & Sustainability Job Simulation", issuer: "BCG via Forage", issued: "May 2025",
+        about: "Boston Consulting Group job simulation on Forage: practical tasks taking a client's sustainability work from a baseline to a lasting plan.",
+        skillsLabel: "Tasks completed", skills: ["Setting the Baseline", "Context and Benchmarking", "Costs and Benefits", "Adding Value", "Risks and Opportunities", "Making it Stick"], url: "" },
+      { title: "Core Humanitarian Essentials", issuer: "DisasterReady", issued: "May 2025", length: "6 h 30 min",
+        about: "Course from the Cornerstone OnDemand Foundation's DisasterReady program on the essentials of working in humanitarian response.",
+        skills: ["Humanitarian Action"], url: "" },
       { title: "Project Management Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
         about: "Free, assessment-based program aligned to the Project DPro Guide and built for humanitarian and development professionals, covering how to design, plan, implement and close projects.",
-        skills: ["Data Management", "Project Management", "Project Design", "Project Planning", "Project Implementation", "Project Closure"], url: "" }
+        skills: ["Data Management", "Project Management", "Project Design", "Project Planning", "Project Implementation", "Project Closure"], url: "" },
+      { title: "MEAL Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
+        about: "DisasterReady certificate on monitoring, evaluation, accountability and learning (MEAL) for humanitarian and development programs.",
+        skills: ["Monitoring", "Evaluation", "Accountability", "Learning"], url: "" }
     ]
   },
   contact: {

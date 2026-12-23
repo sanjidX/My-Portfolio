@@ -1,10 +1,14 @@
 /* The data strands: fibres of light that enter as one bundle at the left and fan out behind the top of every page. They gather into
    a bright knot where the visitor points. They are streams of data: a light packet that passes through the knot, or is hit by the
    pulse a click sends out, gets labeled and turns from a dim warm white to mint.
-   One fixed canvas (.strands) behind the page. At the top of a page the fan follows the page's own anchors (the ID card on home, the
-   page header on inner pages, the robot on the story page). For the first screen of scrolling it drifts up at 30% of the scroll speed
-   and relaxes into a calm, wide fan, then holds still as a background. The further down the page, the softer and fainter it gets
-   (strength k, from 1 down to a floor): it never disappears, except on the story page, where it hands over to the 3D story.
+   One fixed canvas (.strands) behind the page. At the top of a page the fan follows the page's own anchors (the page header on inner
+   pages, the robot on the story page). For the first screen of scrolling it drifts up at 30% of the scroll speed and relaxes into a
+   calm, wide fan, then holds still as a background. The further down the page, the softer and fainter it gets (strength k, from 1 down
+   to a floor): it never disappears, except on the story page, where it hands over to the 3D story.
+   Home (strands.trail): one trail instead of the fan. The strands come out from behind the ID card as one bundle, open out, weave
+   down the whole page behind the sections and gather again into the email button in Contact, where the card around it lights up.
+   The trail is laid out in page coordinates and only the stretch on screen is drawn, so it scrolls with the page. Its strength
+   follows the visitor: full at the top and at Contact, faint while a section fills the screen, a little brighter between sections.
    Settings: strands in js/content.js. Plain WebGL, no libraries. With reduced motion or data saver the strands are drawn still and
    redrawn only when the strength or layout changes; without WebGL the same still shapes are drawn on a 2D canvas. */
 (function () {
@@ -15,6 +19,8 @@
   function num(v, d) { return typeof v === "number" && isFinite(v) ? v : d; }
   var FD = S.fade || {}, FLOOR = num(FD.floor, 0.16), DEPTH = page === "home" ? num(FD.home, 2.5) : num(FD.pages, 1.5);
   var K0 = page === "work" ? num(FD.workStart, 0.55) : 1, STORY = page === "story", hx = page === "home" ? doc.getElementById("hx") : null;
+  var TR = S.trail || {}, TRAIL = !!hx && TR.enabled !== false, TFLOOR = num(TR.floor, 0.3);
+  var VF = TRAIL ? TFLOOR * 0.75 : FLOOR; /* the strength at which the strands are at their vaguest */
 
   var canvas = doc.createElement("canvas");
   canvas.className = "strands";
@@ -29,7 +35,10 @@
   var W = 0, H = 0, dpr = 1, wide = wideQ.matches;
   var strands = [], M = 0, verts = null, lite = false;
   var P = null, L = null;                                   /* anchors at the top of the page (page coordinates), and as drawn now */
-  var k = K0, v = 0, kDrawn = -1, sy = 0;                    /* strength, vagueness (0 clear, 1 at the floor) and the scroll it was worked out for */
+  var k = K0, v = 0, kDrawn = -1, sy = 0, kT = K0, scrollAt = -1e9; /* strength, vagueness (0 clear, 1 at the floor), the scroll it was worked out for, the strength it eases to (the trail), the last scroll */
+  /* the trail (home): its start behind the ID card (x0, y0) and its end at the email button (x1, y1) in page coordinates, how far it
+     swings across (amp) and opens out (sp), the tops of the sections (cuts); Y0 and Y1: the stretch drawn now, in screen coordinates */
+  var T = { x0: 0, y0: 0, x1: 0, y1: 1, amp: 0.3, ph: 0, sp: 0, fade: 60, cuts: [], card: null, endEl: null, linked: false }, Y0 = 0, Y1 = 0;
   var PAL, TEXT;
   var A = { x: 0, y: 0, s: 0.55, invR2: 1 };               /* the attractor: where the knot is, and how strong */
   var ptr = { x: 0, y: 0, at: -1e9 }, dragging = false, pulses = [];
@@ -62,15 +71,22 @@
       var hs = doc.getElementById("hero-scene"), end = hs ? hs.getBoundingClientRect().bottom + y - H / 2 : H;
       return 1 - smoothstep(y / Math.max(1, end));
     }
+    if (TRAIL) { return trailStrength(y); }
     return K0 + (FLOOR - K0) * smoothstep(y / Math.max(1, DEPTH * H));
   }
-  function setScroll() {
-    sy = window.pageYOffset || 0;
-    k = strength(sy);
-    v = clamp((1 - k) / (1 - FLOOR), 0, 1);
+  function setK(x) {
+    k = x;
+    v = clamp((1 - k) / (1 - VF), 0, 1);
     var r = Math.round(k * 100) / 100;
     if (canvas.getAttribute("data-k") !== String(r)) { canvas.setAttribute("data-k", String(r)); }
   }
+  /* the trail eases to its new strength while the strands move (see frame); everywhere else the strength follows the scroll at once */
+  function setScroll() {
+    sy = window.pageYOffset || 0;
+    kT = strength(sy);
+    if (!TRAIL || !moving()) { setK(kT); }
+  }
+  function low() { return k <= (TRAIL ? TFLOOR : FLOOR) + 0.005; } /* at (or under) the floor */
 
   /* ---------- layout: where the fan lies at the top of the page ---------- */
   function rectOf(sel, scope) {
@@ -89,7 +105,8 @@
     H = canvas.clientHeight || window.innerHeight;
     wide = wideQ.matches;
     var a = null, t, b;
-    if (hx) { /* home: exactly as before, over the hero and the ID card */
+    if (TRAIL) { trailMeasure(); P = calm(); return; }
+    if (hx) { /* home without the trail: the fan over the hero and the ID card */
       var hr = rectOf("#hx") || { x: 0, y: 0, w: W, h: H };
       var card = rectOf(".ly-view", hx) || rectOf(".hx-fig", hx) || { x: hr.x + W * 0.6, y: hr.y, w: W * 0.4, h: hr.h };
       a = { u0: 0.38, ul: 0.5, amp: hr.h, box: card, floor: null };
@@ -126,6 +143,7 @@
   }
   /* the anchors as drawn at this scroll position: the page's own, drifting up at 30% of the scroll, relaxing into the calm fan */
   function anchors() {
+    if (TRAIL) { trailAnchors(); return; }
     var c = calm();
     if (still) { L = P; return; }
     var b = smoothstep(sy / Math.max(1, H)), d = 0.3 * Math.min(sy, H);
@@ -136,6 +154,85 @@
       floor: P.floor === null || b > 0.98 ? null : lerp(at(P.floor), c.top - 40, b),
       box: { x: lerp(P.box.x, c.box.x, b), y: lerp(at(P.box.y), c.box.y, b), w: lerp(P.box.w, c.box.w, b), h: lerp(P.box.h, c.box.h, b) }
     };
+  }
+
+  /* ---------- home: the trail, from behind the ID card down the page to the email button in Contact ---------- */
+  function trailMeasure() {
+    var card = rectOf(".ly-view", hx) || rectOf(".hx-fig", hx) || rectOf("#hx") || { x: W * 0.55, y: 0, w: W * 0.35, h: H * 0.7 };
+    T.card = card;
+    T.x0 = card.x + card.w / 2;
+    T.y0 = card.y + card.h * 0.5;           /* it starts out of sight, behind the middle of the card */
+    T.fade = Math.max(40, card.h * 0.3);
+    T.endEl = doc.querySelector("#contact .mail") || doc.querySelector("#contact .ct-btns");
+    if (!trailEnd()) { /* Contact is not built yet: the trail runs to the bottom of the page for now */
+      T.x1 = W * 0.5;
+      T.y1 = Math.max(T.y0 + H, Math.max(root.scrollHeight, body.scrollHeight) - H * 0.4);
+    }
+    T.sp = wide ? Math.min(260, W * 0.2) : W * 0.34;
+    T.amp = wide ? 0.3 : 0.24;
+    T.ph = Math.asin(clamp((T.x0 / W - 0.5) / T.amp, -1, 1)); /* the swing starts where the card is */
+    T.cuts = [];
+    [].forEach.call(doc.querySelectorAll("#main > section, #main > div"), function (e, i) {
+      var r = e.getBoundingClientRect();
+      if (i && r.height) { T.cuts.push(r.top + sy); }
+    });
+  }
+  /* the end: just inside the left end of the email button, read live as it comes near (the contact card rises in as it is revealed) */
+  function trailEnd() {
+    var e = T.endEl;
+    if (!e || !e.isConnected) { return false; }
+    var r = e.getBoundingClientRect();
+    if (!r.width) { return false; }
+    T.x1 = r.left + Math.min(26, r.width * 0.12);
+    T.y1 = r.top + sy + r.height / 2;
+    return true;
+  }
+  /* the middle of the bundle at page height py: a slow swing across the page, starting at the card and ending at the button */
+  function trailX(py) {
+    var base = W * (0.5 + T.amp * Math.sin(TAU * (py - T.y0) / (2.4 * H) + T.ph));
+    var x = lerp(T.x0, base, smoothstep((py - T.y0) / (0.8 * H)));
+    return lerp(x, T.x1, smoothstep((py - (T.y1 - 0.9 * H)) / (0.9 * H)));
+  }
+  /* how wide the bundle is: it opens out of the card and gathers again into the button */
+  function trailSpread(py) {
+    return T.sp * smoothstep((py - T.y0) / (0.55 * H)) * (1 - smoothstep((py - (T.y1 - 0.8 * H)) / (0.75 * H)));
+  }
+  /* full at the top and with the button in the middle of the screen; between, faint while a section fills the screen and a little
+     brighter where one section gives way to the next */
+  function trailStrength(y) {
+    var c = y + H * 0.5, b = 0, i, d;
+    for (i = 0; i < T.cuts.length; i++) { d = Math.abs(c - T.cuts[i]) / (0.4 * H); if (d < 1) { b = Math.max(b, 1 - smoothstep(d)); } }
+    var mid = TFLOOR * (0.75 + 0.55 * b);
+    var ends = Math.max(1 - smoothstep(y / (0.9 * H)), 1 - smoothstep(Math.abs(c - T.y1) / (0.9 * H)));
+    return mid + (1 - mid) * ends;
+  }
+  function trailAnchors() {
+    if (T.endEl && Math.abs(T.y1 - sy - H / 2) < 2 * H) { trailEnd(); }
+    Y0 = Math.max(-0.1 * H, T.y0 - sy);
+    Y1 = Math.min(1.1 * H, T.y1 - sy);
+    /* the knot wanders round the card at the top, then round the bundle in the middle of the screen */
+    var mid = sy + H * 0.5, cx = trailX(mid), sp = Math.max(trailSpread(mid), T.sp * 0.4), b = smoothstep(sy / (0.8 * H)), c = T.card;
+    var bx = { x: cx - sp, y: H * 0.28, w: sp * 2, h: H * 0.44 };
+    L = { floor: null, box: { x: lerp(c.x, bx.x, b), y: lerp(c.y - sy, bx.y, b), w: lerp(c.w, bx.w, b), h: lerp(c.h, bx.h, b) } };
+    link(!light && T.y1 - sy > -80 && T.y1 - sy < H + 80);
+  }
+  /* the contact card lights up its email button while the trail's end is on screen */
+  function link(on) {
+    if (!TRAIL || on === T.linked) { return; }
+    T.linked = on;
+    var ct = doc.querySelector("#contact .contact");
+    if (ct) { ct.classList.toggle("is-linked", on); }
+  }
+  function trailShape(s, t) {
+    var span = Y1 - Y0, j, vy, py, sp, wave;
+    for (j = 0; j < M; j++) {
+      vy = Y0 + span * j / (M - 1);
+      py = vy + sy;
+      sp = trailSpread(py);
+      wave = s.a1 * Math.sin(TAU * s.f1 * py / H + s.p1 - t * s.v1) + s.a2 * Math.sin(TAU * s.f2 * py / H + s.p2 - t * s.v2);
+      s.rx[j] = trailX(py) + sp * (s.lane + 3.2 * wave); /* the waves grow and shrink with the bundle */
+      s.ry[j] = vy;
+    }
   }
 
   function makeStrands() {
@@ -175,6 +272,7 @@
   /* ---------- physics ---------- */
   /* the rest shape: one shared source on the left, spreading to the strand's own end; the waves grow as it spreads */
   function shape(s, t) {
+    if (TRAIL) { trailShape(s, t); return; }
     var to = L.top + s.end * (L.bot - L.top), j, u, f, from, wave, amp = L.amp * (1 - 0.4 * v);
     var src = L.src + L.amp * (0.007 * Math.sin(t * 0.37) + 0.004 * Math.sin(t * 0.83));
     var spread = Math.min(18, L.amp * 0.02);
@@ -242,11 +340,18 @@
     A.invR2 = 1 / (R * R);
   }
   /* each strand carries one packet. It is labeled by the knot or a pulse, and stays labeled to the end of its strand */
+  /* on the trail the packet runs the whole length of the page, down from the card to the button, and can be labeled only on screen */
+  function packetAt(s) {
+    if (!TRAIL) { return s.pk * (M - 1); }
+    var vy = T.y0 + s.pk * (T.y1 - T.y0) - sy, span = Y1 - Y0;
+    return span > 2 && vy >= Y0 && vy <= Y1 ? (vy - Y0) / span * (M - 1) : -1;
+  }
   function travel(s, dt) {
-    s.pk += s.pv * dt;
-    if (s.pk > 1.04) { s.pk = -0.04 - Math.random() * 0.3; s.lab = false; s.la = 0; }
-    if (!s.lab && s.pk > 0 && s.pk < 1) {
-      var f = s.pk * (M - 1), j = Math.min(M - 2, Math.floor(f)), t = f - j;
+    s.pk += s.pv * dt * (TRAIL ? 1.25 * H / Math.max(H, T.y1 - T.y0) : 1);
+    if (s.pk > 1.04) { s.pk = TRAIL ? -Math.random() * 0.12 : -0.04 - Math.random() * 0.3; s.lab = false; s.la = 0; }
+    var f = !s.lab && s.pk > 0 && s.pk < 1 ? packetAt(s) : -1;
+    if (f >= 0) {
+      var j = Math.min(M - 2, Math.floor(f)), t = f - j;
       var x = s.x[j] + (s.x[j + 1] - s.x[j]) * t, y = s.y[j] + (s.y[j + 1] - s.y[j]) * t;
       var dx = x - A.x, dy = y - A.y, knot = 0.08 * Math.min(W, H) * clamp(A.s * 1.8, 0, 1);
       if (dx * dx + dy * dy < knot * knot || pulses.some(function (q) { return Math.abs(Math.sqrt((x - q.x) * (x - q.x) + (y - q.y) * (y - q.y)) - q.r) < q.band; })) { s.lab = true; }
@@ -279,20 +384,33 @@
   function build(live) {
     var out = verts, n = 0, knot = 0.07 * Math.min(W, H), invK = 1 / (knot * knot), i, j, m;
     var pk = k * smoothstep(k / 0.3); /* packets dim with the strength */
+    /* a packet's glow: a short tail behind, a shorter head; in strand lengths, or on the trail in screen heights */
+    var dLo = TRAIL ? -0.3 : -0.16, dHi = TRAIL ? 0.09 : 0.05, wTail = TRAIL ? 0.1 : 0.052, wHead = TRAIL ? 0.028 : 0.015;
+    if (TRAIL && Y1 - Y0 < 2) { return 0; } /* none of the trail is on screen */
     for (i = 0; i < strands.length; i++) {
       var s = strands[i], alpha = shown01(s), pf = pk * smoothstep((s.pr - (0.6 * v - 0.05)) / 0.1); /* fewer packets as it grows vague */
+      var pkY = T.y0 + s.pk * (T.y1 - T.y0);
       if (alpha < 0.01) { continue; }
       for (j = 0; j < M; j++) {
         var u = j / (M - 1), x = s.x[j], y = s.y[j], a = j ? j - 1 : 0, z = j < M - 1 ? j + 1 : j;
         var tx = s.x[z] - s.x[a], ty = s.y[z] - s.y[a], len = Math.sqrt(tx * tx + ty * ty) || 1, nx = -ty / len, ny = tx / len;
-        var spreadOut = wide ? smoothstep((u - L.u0) / (L.ul * 0.7)) : smoothstep(u / 0.5);
+        var spreadOut, ends, d;
+        if (TRAIL) { /* out of the card, into the button */
+          var py = s.ry[j] + sy;
+          spreadOut = smoothstep(trailSpread(py) / (T.sp * 0.5));
+          ends = smoothstep((py - T.y0) / T.fade) * smoothstep((T.y1 - py) / 18 + 0.15);
+          d = (py - pkY) / H;
+        } else {
+          spreadOut = wide ? smoothstep((u - L.u0) / (L.ul * 0.7)) : smoothstep(u / 0.5);
+          ends = smoothstep(u / 0.08) * smoothstep((1 - u) / 0.12);
+          d = u - s.pk;
+        }
         var bright = s.b * (0.55 + 0.45 * spreadOut), lab = 0; /* a little dimmer where all of them lie together, so the bundle keeps its colour */
         if (live) {
           var dx = x - A.x, dy = y - A.y;
           bright += 1.5 * A.s * Math.exp(-(dx * dx + dy * dy) * invK);
-          var d = u - s.pk;
-          if (pf > 0.01 && d > -0.16 && d < 0.05) {
-            var w = d < 0 ? 0.052 : 0.015, g = Math.exp(-(d * d) / (w * w)) * pf; /* a short tail behind */
+          if (pf > 0.01 && d > dLo && d < dHi) {
+            var w = d < 0 ? wTail : wHead, g = Math.exp(-(d * d) / (w * w)) * pf;
             bright += g * (0.55 + 0.75 * s.la);
             lab = g * (2 * s.la - 1); /* below zero: not yet labeled; above: labeled (mint at every strength) */
           }
@@ -301,7 +419,7 @@
             if (r * r < 6) { bright += 1.1 * q.power * Math.exp(-r * r); }
           }
         }
-        bright *= alpha * smoothstep(u / 0.08) * smoothstep((1 - u) / 0.12);
+        bright *= alpha * ends;
         for (m = -1; m <= 1; m += 2) {
           var again = (j === 0 && m === -1) || (j === M - 1 && m === 1) ? 2 : 1; /* the first and last vertex twice */
           while (again--) {
@@ -471,20 +589,25 @@
     if (!c) { return; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
-    if (k <= 0.001) { return; }
+    if (k <= 0.001 || (TRAIL && Y1 - Y0 < 2)) { return; }
     c.globalCompositeOperation = "lighter";
     strands.forEach(function (s) {
       var al = shown01(s);
       if (al < 0.01) { return; }
       var col = s.pal < 0.5 ? mix(PAL[0], PAL[1], s.pal * 2) : mix(PAL[1], PAL[2], s.pal * 2 - 1), j;
       function rgba(a) { return "rgba(" + Math.round(col[0] * 255) + "," + Math.round(col[1] * 255) + "," + Math.round(col[2] * 255) + "," + a.toFixed(3) + ")"; }
-      var a = (0.18 + s.b * 0.45) * al * (0.35 * k + 0.65 * k * k), g = c.createLinearGradient(s.x[0], 0, s.x[M - 1], 0);
-      g.addColorStop(0, rgba(0));
-      g.addColorStop(0.09, rgba(a * 0.65));
-      g.addColorStop(0.6, rgba(a));
-      g.addColorStop(0.86, rgba(a));
-      g.addColorStop(1, rgba(0));
-      c.strokeStyle = g;
+      var a = (0.18 + s.b * 0.45) * al * (0.35 * k + 0.65 * k * k), g;
+      if (TRAIL) { /* the trail's ends are behind the card and the button */
+        c.strokeStyle = rgba(a * 0.85);
+      } else {
+        g = c.createLinearGradient(s.x[0], 0, s.x[M - 1], 0);
+        g.addColorStop(0, rgba(0));
+        g.addColorStop(0.09, rgba(a * 0.65));
+        g.addColorStop(0.6, rgba(a));
+        g.addColorStop(0.86, rgba(a));
+        g.addColorStop(1, rgba(0));
+        c.strokeStyle = g;
+      }
       c.lineWidth = s.w * (1 + 0.8 * v);
       c.shadowColor = rgba(Math.min(1, a * 1.4));
       c.shadowBlur = 6 * (1 + 1.5 * v) * dpr;
@@ -511,7 +634,7 @@
   var woke = false;
   function moving() { return woke && !still && !!gl; }
   /* the strands freeze while another 3D scene is on screen and they are at the floor; on the story page they stop once faded out */
-  function frozen() { return (others > 0 && k <= FLOOR + 0.005) || (STORY && k <= 0.001); }
+  function frozen() { return (others > 0 && low()) || (STORY && k <= 0.001); }
   function active() { return moving() && built && !light && !doc.hidden && !frozen(); }
   function frame(now) {
     raf = 0;
@@ -519,8 +642,10 @@
     var ms = last ? now - last : 0, dt = Math.min(ms || 16.7, 50) / 1000;
     last = now;
     raf = requestAnimationFrame(frame);
-    /* at the floor with the pointer at rest, the physics runs at 30 fps */
-    if (k <= FLOOR + 0.005 && now - ptr.at > 1500) {
+    /* the trail eases to the strength of where the visitor is (about a third of a second) */
+    if (TRAIL && Math.abs(kT - k) > 0.001) { setK(k + (kT - k) * (1 - Math.exp(-dt / 0.3))); }
+    /* at the floor with the pointer at rest, the physics runs at 30 fps; never while the trail scrolls with the page */
+    if (low() && now - ptr.at > 1500 && !(TRAIL && now - scrollAt < 400)) {
       acc += dt;
       if (acc < 1 / 30 - 0.004) { return; }
       dt = Math.min(acc, 0.05);
@@ -558,6 +683,7 @@
     setScroll();
     measure();
     if (!W || !H) { return; }
+    if (TRAIL) { setScroll(); } /* its strength depends on where the sections are */
     if (!strands.length || was !== wide) { makeStrands(); }
     dpr = Math.min(window.devicePixelRatio || 1, wide ? 1.5 : 1.25);
     var w = Math.round(W * dpr), h = Math.round(H * dpr);
@@ -575,11 +701,15 @@
     canvas.parentNode.replaceChild(c, canvas);
     canvas = c;
   }
+  var stillPend = 0;
   function onScroll() {
     var wasFrozen = frozen();
+    scrollAt = performance.now();
     setScroll();
     if (!built || light) { return; }
     if (!moving()) {
+      /* the trail scrolls with the page, so a still trail is drawn again at every scroll (once a frame) */
+      if (TRAIL) { if (!stillPend) { stillPend = requestAnimationFrame(function () { stillPend = 0; drawStill(); }); } return; }
       if (Math.abs(k - kDrawn) > 0.05 || (kDrawn > 0 && k <= 0.001) || (k > 0.001 && kDrawn <= 0.001)) { drawStill(); }
       return;
     }
@@ -647,7 +777,7 @@
       light = root.getAttribute("data-theme") === "light";
       canvas.style.display = light ? "none" : "";
       if (hx) { hx.classList.toggle("has-strands", shown && !light); }
-      if (light) { halt(); } else { kick(); }
+      if (light) { halt(); link(false); } else { layout(); kick(); }
     }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
     /* the anchors move when the page reflows (fonts, the work page's views, the ID card dropping in) */

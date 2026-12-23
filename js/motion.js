@@ -177,9 +177,10 @@
 
   /* ---------- 06 · How I keep quality high: one labeled item taken apart ----------
      p runs from 0 to 1 while the stage is pinned. 0–0.15: the layers lie together and lift a little. 0.15–0.75: they separate one at a
-     time from the bottom up, along the stack's own z axis, up to 70 px apart; each step's callout line draws out, its text rises in and
-     its layer gets a mint edge. 0.75–1: the stack turns a few degrees toward the viewer. Below 900 px a caption card shows the current
-     step instead of callout lines. Reduced motion or no 3D: the stack is shown taken apart, still, with the list beside it. */
+     time from the top down (step I lies on top, the data at the bottom: see processH in js/main.js), along the stack's own z axis, up
+     to 70 px apart; each step's callout line draws out, its text rises in and its layer gets a mint edge. 0.75–1: the stack turns a few
+     degrees toward the viewer. Below 900 px a caption card shows the current step instead of callout lines. Reduced motion or no 3D:
+     the stack is shown taken apart, still, with the list beside it. */
   function process() {
     var sec = $("#process.ax");
     if (!sec || !$(".ax-stack", sec)) { return null; }
@@ -190,19 +191,19 @@
       return { el: c, l: l, side: c.getAttribute("data-side"), step: c.classList.contains("ax-co--data") ? -1 : $$(".ax-steps .ax-co", sec).indexOf(c), ln: $('.ax-ln[data-l="' + l + '"]', sec), pin: $(".ax-pin", layers[l]), h: 0, y: 0, on: false };
     });
     var mode = "", s = 1, CO_W = 250, shown = -2, cur = -2, still = reduce || !(window.CSS && CSS.supports && CSS.supports("transform-style", "preserve-3d"));
-    function gaps(p) { /* how far each of the five gaps (above layers 0 to 4) is open, 0 to 1 */
+    function gaps(p) { /* how far each step's gap is open, 0 to 1, in step order: step n's gap lies under its layer (5 - n) */
       var seg = clamp((p - 0.15) / 0.6, 0, 1) * 5, g = [], j;
       for (j = 0; j < 5; j++) { g.push(sm(seg - j)); }
       return g;
     }
     function pose(p) {
-      var g = gaps(p), lift = sm(p / 0.15) * 14, q = sm((p - 0.75) / 0.25), z = [0], i;
-      for (i = 1; i < layers.length; i++) { z.push(z[i - 1] + 70 * (g[i - 1] || 0)); }
-      var top = z[z.length - 1];
+      var g = gaps(p), lift = sm(p / 0.15) * 14, q = sm((p - 0.75) / 0.25), z = [0], i, last = layers.length - 1;
+      for (i = 1; i < layers.length; i++) { z.push(z[i - 1] + 70 * (g[last - i] || 0)); } /* the gap under layer i is step (last - i)'s */
+      var top = z[last];
       layers.forEach(function (el, k) {
-        var extra = k === layers.length - 1 ? 10 * q : 0; /* the report settles on top */
+        var extra = k === last ? 10 * q : 0; /* the top layer settles a little higher */
         el.style.transform = "translate3d(0,0," + (lift + z[k] - top / 2 + extra).toFixed(2) + "px)";
-        el.classList.toggle("is-on", (k <= 1 ? g[0] : g[k - 1]) > 0.5);
+        el.classList.toggle("is-on", (k ? g[last - k] : g[0]) > 0.5); /* the data lights up with step I */
       });
       stack.style.transform = "scale(var(--s)) rotateX(" + (58 - 6 * q).toFixed(2) + "deg) rotateZ(" + (-38 + 5 * q).toFixed(2) + "deg)";
       return g;
