@@ -366,9 +366,10 @@ window.PORTFOLIO = {
     home: { eyebrow: "Education", heading: "Degrees and schooling", more: "Full details", projects: "Academic projects", activities: "Activities" },
     degrees: [
       { name: "BSS in Sociology", short: "BUP", logo: "assets/logos/bup.png", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
-      { name: "Higher Secondary Certificate (Science)", short: "CPSC", logo: "assets/logos/cpsc.png", org: "Cantonment Public School & College, Mymensingh" },
-      /* hidden: true keeps a degree out of the home cards and the education page (here: no crest yet). Delete the flag to show it again. */
-      { name: "Secondary School Certificate (Science)", short: "IASC", hidden: true, org: "Islami Academy School & College, Trishal, Mymensingh" }
+      { name: "Higher Secondary Certificate (Science)", short: "CPSC", logo: "assets/logos/cpsc.png", org: "Cantonment Public School & College, Mymensingh", period: "2020", grade: "GPA 5.00 / 5.00" },
+      /* detailsOnly: true keeps a degree off the home page's Education cards (here: no crest yet) but still lists it on the
+         education page's timeline. Delete the flag to show it on the home page too. */
+      { name: "Secondary School Certificate (Science)", short: "IASC", detailsOnly: true, org: "Islami Academy School & College, Trishal, Mymensingh", period: "2018", grade: "GPA 5.00 / 5.00" }
     ],
     projectsHeading: "Academic projects",
     projects: [

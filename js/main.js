@@ -1020,7 +1020,7 @@
   }
   function educationH() {
     var Ed = C.education, Hm = Ed.home || {};
-    var cards = '<ul class="edg">' + Ed.degrees.filter(function (d) { return !d.hidden; }).map(function (d) {
+    var cards = '<ul class="edg">' + Ed.degrees.filter(function (d) { return !d.detailsOnly; }).map(function (d) {
       return '<li class="reveal"><article class="ed">' + crestH(d) + (d.period ? '<p class="k">' + esc(d.period) + "</p>" : "") + "<h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p>" +
         (d.note ? '<p class="ed-n">' + esc(d.note) + "</p>" : "") + "</article></li>";
     }).join("") + "</ul>";
@@ -2363,7 +2363,7 @@
 
   if (page === "education") {
     var Ed = C.education;
-    put("pg", '<div class="wrap page">' + pHead("Education", Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.filter(function (d) { return !d.hidden; }).map(function (d) {
+    put("pg", '<div class="wrap page">' + pHead("Education", Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
       return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h">' + crestH(d, true) + "<div><h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
     }).join("") + '</ol><h2 class="sech">' + accent(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
