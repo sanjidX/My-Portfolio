@@ -610,7 +610,10 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .ed>.mk,.cr>.mks{margin-bottom:22px}
 .ed>.mk{width:56px;height:56px;border-radius:14px} /* one size for crests and letters, so every degree title starts on the same line */
 .ed>.mk--lt3{font-size:.72rem}
-.mk--crest,.lg--crest{padding:4px} /* crests carry fine detail: give them most of the tile */
+/* a school crest: no tile, it stands on the card with a soft shadow under it */
+.mk--crest img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.38))}
+:root[data-theme=light] .mk--crest img{filter:drop-shadow(0 5px 9px rgba(24,32,28,.16))}
+.tl-h>.mk--crest{width:56px;height:56px}
 .ed>.k{color:var(--ac)}
 .ed h3,.cr h3{margin-top:8px;font:400 clamp(1.35rem,2vw,1.6rem)/1.15 var(--serif);letter-spacing:-.01em}
 .ed .meta{margin-top:8px}

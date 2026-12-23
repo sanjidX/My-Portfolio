@@ -1008,11 +1008,12 @@
         (i.current ? '<span class="now">Current</span>' : "") + "</p><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + '</p></div><span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
     }).join("") + "</ol>";
   }
-  /* a degree's tile: its school's crest (education.degrees[].logo) on a white tile, else its short letters. The school's name is
-     written next to it, so the tile is decorative. chip: the education page's timeline chip in place of the card's tile. */
+  /* a degree's mark: its school's crest (education.degrees[].logo, a transparent PNG) standing on the card itself, else a tile with
+     its short letters. The school's name is written next to it, so the mark is decorative. chip: the education page's timeline,
+     where the letters take the timeline's chip style. */
   function crestH(d, chip) {
     if (d.logo) {
-      return '<span class="' + (chip ? "lg lg--lg lg--crest" : "mk mk--logo mk--crest") + '" aria-hidden="true"><img src="' + esc(d.logo) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
+      return '<span class="mk mk--crest" aria-hidden="true"><img src="' + esc(d.logo) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
     }
     if (chip) { return d.short ? '<span class="lg lg--lg lg--mono" aria-hidden="true">' + esc(d.short) + "</span>" : ""; }
     return markH(d.short ? "lt:" + d.short : "ic:book");

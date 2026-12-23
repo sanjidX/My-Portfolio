@@ -357,9 +357,9 @@ window.PORTFOLIO = {
     describe: "A turning ring of close-ups from my project drawings, showing the video, audio, text and images I annotate. Each close-up opens its project's details.",
     note: "Illustrative visuals. No client data is shown."
   },
-  /* home: the Education section (degree cards and a summary of the rest). logo: the school's crest (an image in assets/logos/),
-     shown on a white tile on the degree's card and in the timeline on the education page; a degree with no logo shows its short
-     letters instead. The first degree's short also goes into the line under the name in the hero. */
+  /* home: the Education section (degree cards and a summary of the rest). logo: the school's crest (a PNG with a transparent
+     background, in assets/logos/), standing on the degree's card and in the timeline on the education page; a degree with no logo
+     shows a tile with its short letters instead. The first degree's short also goes into the line under the name in the hero. */
   education: {
     heading: "Education",
     tagline: "My degree and schooling, plus the academic research that shaped how I work with data.",
