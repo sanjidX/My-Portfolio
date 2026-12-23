@@ -357,15 +357,16 @@ window.PORTFOLIO = {
     describe: "A turning ring of close-ups from my project drawings, showing the video, audio, text and images I annotate. Each close-up opens its project's details.",
     note: "Illustrative visuals. No client data is shown."
   },
-  /* home: the Education section (degree cards and a summary of the rest). short: the letters on a degree's tile; the first
-     degree's short also goes into the line under the name in the hero. */
+  /* home: the Education section (degree cards and a summary of the rest). logo: the school's crest (an image in assets/logos/),
+     shown on a white tile on the degree's card and in the timeline on the education page; a degree with no logo shows its short
+     letters instead. The first degree's short also goes into the line under the name in the hero. */
   education: {
     heading: "Education",
     tagline: "My degree and schooling, plus the academic research that shaped how I work with data.",
     home: { eyebrow: "Education", heading: "Degrees and schooling", more: "Full details", projects: "Academic projects", activities: "Activities" },
     degrees: [
-      { name: "BSS in Sociology", short: "BUP", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
-      { name: "Higher Secondary Certificate (Science)", short: "CPSC", org: "Cantonment Public School & College, Mymensingh" },
+      { name: "BSS in Sociology", short: "BUP", logo: "assets/logos/bup.png", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
+      { name: "Higher Secondary Certificate (Science)", short: "CPSC", logo: "assets/logos/cpsc.png", org: "Cantonment Public School & College, Mymensingh" },
       { name: "Secondary School Certificate (Science)", short: "IASC", org: "Islami Academy School & College, Trishal, Mymensingh" }
     ],
     projectsHeading: "Academic projects",

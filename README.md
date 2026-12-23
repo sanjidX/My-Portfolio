@@ -5,6 +5,7 @@ Plain HTML, CSS and JavaScript. No build step.
 - Open `index.html` to view it locally.
 - All text lives in `js/content.js`. Edit only that file to add projects, skills or jobs.
 - Company logos live in `assets/logos/`. To add one, put the image there and add an entry to `orgs` in `js/content.js`, keyed by the exact company name used in projects and roles.
+- School crests live there too (`bup.png`, `cpsc.png`). A degree in `education.degrees` shows its crest when it has a `logo` (on its home card and in the education page's timeline), and its `short` letters when it has none.
 - Your portrait is `assets/profile-480/800/1024` (.jpg and .webp). To change it, replace those six files with new ones of the same names; set `photo: null` in `js/content.js` to hide it.
 - Add your GitHub link in `js/content.js` under `contact.github`.
 - Colours, fonts, spacing and corner radii are variables at the top of `css/style.css` (the font files themselves are in `assets/fonts/`): the dark theme first, the light theme below it. Change them there and every page follows.

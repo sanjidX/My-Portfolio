@@ -608,6 +608,9 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .ed,.cr{position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;padding:24px;overflow:hidden;border:1px solid var(--ln);border-radius:var(--r-lg);background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);transition:border-color .25s,box-shadow .35s var(--ease),transform .12s ease-out}
 .ed:hover,.cr:hover{border-color:var(--ln2);box-shadow:inset 0 1px 0 var(--edge),var(--shadow)}
 .ed>.mk,.cr>.mks{margin-bottom:22px}
+.ed>.mk{width:56px;height:56px;border-radius:14px} /* one size for crests and letters, so every degree title starts on the same line */
+.ed>.mk--lt3{font-size:.72rem}
+.mk--crest,.lg--crest{padding:4px} /* crests carry fine detail: give them most of the tile */
 .ed>.k{color:var(--ac)}
 .ed h3,.cr h3{margin-top:8px;font:400 clamp(1.35rem,2vw,1.6rem)/1.15 var(--serif);letter-spacing:-.01em}
 .ed .meta{margin-top:8px}

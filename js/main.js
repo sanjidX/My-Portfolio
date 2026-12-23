@@ -1008,10 +1008,19 @@
         (i.current ? '<span class="now">Current</span>' : "") + "</p><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + '</p></div><span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
     }).join("") + "</ol>";
   }
+  /* a degree's tile: its school's crest (education.degrees[].logo) on a white tile, else its short letters. The school's name is
+     written next to it, so the tile is decorative. chip: the education page's timeline chip in place of the card's tile. */
+  function crestH(d, chip) {
+    if (d.logo) {
+      return '<span class="' + (chip ? "lg lg--lg lg--crest" : "mk mk--logo mk--crest") + '" aria-hidden="true"><img src="' + esc(d.logo) + '" alt="" width="56" height="56" loading="lazy" decoding="async"></span>';
+    }
+    if (chip) { return d.short ? '<span class="lg lg--lg lg--mono" aria-hidden="true">' + esc(d.short) + "</span>" : ""; }
+    return markH(d.short ? "lt:" + d.short : "ic:book");
+  }
   function educationH() {
     var Ed = C.education, Hm = Ed.home || {};
     var cards = '<ul class="edg">' + Ed.degrees.map(function (d) {
-      return '<li class="reveal"><article class="ed">' + markH(d.short ? "lt:" + d.short : "ic:book") + (d.period ? '<p class="k">' + esc(d.period) + "</p>" : "") + "<h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p>" +
+      return '<li class="reveal"><article class="ed">' + crestH(d) + (d.period ? '<p class="k">' + esc(d.period) + "</p>" : "") + "<h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p>" +
         (d.note ? '<p class="ed-n">' + esc(d.note) + "</p>" : "") + "</article></li>";
     }).join("") + "</ul>";
     var rows = [];
@@ -2354,7 +2363,7 @@
   if (page === "education") {
     var Ed = C.education;
     put("pg", '<div class="wrap page">' + pHead("Education", Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
-      return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h"><div><h3>' + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
+      return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h">' + crestH(d, true) + "<div><h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
     }).join("") + '</ol><h2 class="sech">' + accent(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
       return '<article class="card reveal"><p class="k">' + esc(x.period) + " · " + esc(x.org) + "</p><h3>" + esc(x.title) + "</h3><p>" + esc(x.summary) + "</p>" + ptsH(x.highlights) + tagsH(x.tags) + "</article>";
