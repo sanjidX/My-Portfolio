@@ -1062,7 +1062,7 @@
     });
   }
 
-  /* ---------- home: the moving sections (Results, About, What I annotate, Process, Explore, Contact) ----------
+  /* ---------- home: the moving sections (Results, About, Process, Explore, Contact) ----------
      The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
   var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
   /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes: the data (the first project's drawing) and five
@@ -1145,68 +1145,6 @@
       '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
       (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
   }
-  function ringShots(list) {
-    /* the kinds of data take turns around the ring: round by round, one close-up of each kind, from that kind's projects in turn */
-    var R = C.ring || {}, info = list.map(scInfo), by = {}, order = [], next = {}, out = [], more = true;
-    list.forEach(function (e, j) { var d = (e.x.data || [])[0] || "other"; if (!by[d]) { by[d] = []; next[d] = 0; order.push(d); } by[d].push(j); });
-    var n = Math.min(Math.max(R.count || 0, order.length), 12, list.length * 3);
-    while (out.length < n && more) {
-      more = false;
-      order.forEach(function (d) {
-        var c = next[d], ps = by[d];
-        if (out.length >= n || c >= ps.length * 3) { return; }
-        var j = ps[c % ps.length];
-        out.push({ e: list[j], s: info[j].shots[Math.floor(c / ps.length)], type: d });
-        next[d] = c + 1;
-        more = true;
-      });
-    }
-    return out;
-  }
-  /* the close-up area, trimmed to the drawing, shown whole in a window of the given shape (width / height): the view is widened to
-     the window's shape around the area, taking in more of the drawing where there is more, so nothing of the area is ever cut off */
-  function ringCrop(e, c, shape) {
-    var l = Math.max(0, c[0]), t = Math.max(0, c[1]), w = Math.min(320, c[0] + c[2]) - l, h = Math.min(180, c[1] + c[3]) - t;
-    var a = shape > 0.2 ? shape : 1.4, pad = 1.08, vw = Math.max(w, h * a) * pad, vh = vw / a;
-    var x = l + w / 2 - vw / 2, y = t + h / 2 - vh / 2;
-    if (vw <= 320) { x = Math.min(Math.max(x, 0), 320 - vw); } else { x = 160 - vw / 2; } /* inside the drawing where it fits, else centred */
-    if (vh <= 180) { y = Math.min(Math.max(y, 0), 180 - vh); } else { y = 90 - vh / 2; }
-    return cropSvg(e.x, [n1(x), n1(y), n1(vw), n1(vh)], null).replace("<svg ", '<svg preserveAspectRatio="xMidYMid meet" ');
-  }
-  function ringH(list) {
-    var R = C.ring, shots = ringShots(list);
-    var kind = function (d) { var it = ((C.focus && C.focus.items) || []).filter(function (f) { return f.icon === d; })[0]; return it ? it.title : ""; };
-    /* each frame is a card with two faces: in front the kind of data, the close-up in a window of its own (so the badge and the caption
-       never sit on it) and its caption; on the back the kind of data (seen as it passes behind) */
-    return '<div class="wrap rg-in"><header class="rg-head">' + kicker(R.eyebrow, R.heading) + '<h2 class="rg-title h3d">' + accent(R.heading) + "</h2></header>" +
-      (R.describe ? '<p class="sr">' + esc(R.describe) + "</p>" : "") + '<div class="rg-stage"><div class="rg-ring"><ul class="rg-list">' + shots.map(function (h, i) {
-        var x = h.e.x, k = kind(h.type), ic = icon(IC[h.type] || IC.qa), c = FL_TYPES.indexOf(h.type) >= 0 ? flColour(h.type) : "var(--ac)";
-        return '<li class="rg-li" style="--rg-c:' + c + '"><div class="rg-card"><a class="rg-f" href="work.html#' + esc(h.e.f.id) + "/" + esc(x.id) + '" draggable="false" aria-label="' +
-          esc((k ? k + ". " : "") + h.s.name + ", " + x.title + ". " + (R.open || "")) + '">' +
-          (k ? '<span class="rg-type" aria-hidden="true">' + ic + esc(k) + "</span>" : "") +
-          '<span class="rg-win"><span class="rg-pic" data-i="' + i + '"></span><i class="bb"></i>' + (R.open ? '<span class="rg-go" aria-hidden="true">' + esc(R.open) + ARROW + "</span>" : "") + "</span>" +
-          '<span class="rg-cap" aria-hidden="true"><b>' + esc(h.s.name) + "</b><span>" + esc(x.label || x.title) + "</span></span></a>" +
-          '<span class="rg-bk" aria-hidden="true">' + ic + "<b>" + esc(k) + "</b></span></div></li>";
-      }).join("") + "</ul></div></div>" +
-      '<div class="rg-foot">' + (R.lead ? '<p class="sub rg-lead">' + esc(R.lead) + "</p>" : "") + '<div class="rg-ctl">' +
-      (R.hint ? '<span class="k rg-hint" aria-hidden="true">' + esc(R.hint) + "</span>" : "") +
-      (R.pause ? '<button class="btn rg-play" type="button" data-pause="' + esc(R.pause) + '" data-play="' + esc(R.play || R.pause) + '">' + esc(R.pause) + "</button>" : "") + "</div>" +
-      (R.note ? '<p class="note">' + esc(R.note) + "</p>" : "") + "</div></div>";
-  }
-  /* the drawings in the ring are put in only as the section comes near, so the first screen never waits for them */
-  function ringPics(list) {
-    var sec = $("#ring"), shots = ringShots(list), done = false;
-    if (!sec) { return; }
-    function fillAll() {
-      if (done) { return; }
-      done = true;
-      $$(".rg-pic", sec).forEach(function (p) { var h = shots[+p.getAttribute("data-i")]; if (h) { p.innerHTML = ringCrop(h.e, h.s.crop, p.clientWidth / Math.max(1, p.clientHeight)); } });
-    }
-    if (!("IntersectionObserver" in window)) { fillAll(); return; }
-    var io = new IntersectionObserver(function (en) { if (en[en.length - 1].isIntersecting) { io.disconnect(); fillAll(); } }, { rootMargin: "900px 0px" });
-    io.observe(sec);
-  }
-
   /* scripts loaded on demand (each once), the site's fonts and waiting for them */
   var needs = {};
   function need(src) {
@@ -1310,306 +1248,14 @@
     firstInput(function () { woke = true; maybe(); });
   }
 
-  /* ---------- data flow (home, right under the hero) ----------
-     Data types on the left, my annotation and QA step in the middle, projects on the right, joined by fine curved wires. Items travel the
-     wires as small comets of light: the hub flares in their colour, then they fan out to every project that handles that kind of data.
-     It has no list of its own: the types are the focus items with these four icons, the projects are those in work with a "data" field,
-     the pips on the hub are process.steps. The words are in content.js (flow). The wires are measured from the boxes on screen, so the
-     layout can reflow freely, and the comets are plain elements moved along CSS motion paths. With reduced motion (or no offset-path)
-     nothing moves, but pointing and clicking still light the routes. */
-  var FL_TYPES = ["video", "audio", "text", "image"];
+  /* the colour of a kind of data (video, audio, text, image): the --fl- variables at the top of css/style.css */
   function flColour(id) { return "var(--fl-" + id + ")"; }
-  function flowData() {
-    var items = (C.focus && C.focus.items) || [], types = [], projects = [];
-    FL_TYPES.forEach(function (id) {
-      var it = items.filter(function (i) { return i.icon === id; })[0];
-      if (it) { types.push({ id: id, name: it.title, to: [] }); } /* to: the projects it goes to */
-    });
-    cats.forEach(function (f) {
-      (f.items || []).forEach(function (x) {
-        var on = types.filter(function (t) { return (x.data || []).indexOf(t.id) >= 0; });
-        if (!on.length) { return; }
-        on.forEach(function (t) { t.to.push(projects.length); });
-        projects.push({ f: f, x: x, type: on[0].id });
-      });
-    });
-    return { types: types, projects: projects };
-  }
-  /* the status line: where data type i goes, or the summary when nothing is pointed at (i < 0) */
-  function flowWords(D, i) {
-    var S = C.flow.status;
-    if (i < 0) { return fill(S.rest, { types: D.types.length, projects: D.projects.length }); }
-    var t = D.types[i], names = t.to.map(function (j) { return D.projects[j].x.title; });
-    if (!names.length) { return fill(S.none, { name: t.name }); }
-    var end = names.pop();
-    return fill(S.active, { name: t.name, list: names.length ? names.join(", ") + " " + S.and + " " + end : end });
-  }
-  function flowH(D) {
-    var X = C.flow, S = X.source, steps = (C.process && C.process.steps) || [];
-    /* the heading is read once, as plain text; on screen each word rises from its own clipping box */
-    var words = accent(X.heading).split(/\s+(?![^<]*>)/).map(function (w, i) { return '<span class="fl-wd"><span style="--i:' + i + '">' + w + "</span></span>"; }).join(" ");
-    var head = '<header class="shead fl-head"><div class="fl-title">' + kicker(X.eyebrow, X.heading) + '<h2><span class="sr">' + esc(X.heading) + '</span><span aria-hidden="true">' + words + "</span></h2></div>" +
-      '<div class="fl-lede"><p class="sub">' + esc(X.intro) + "</p>" + (X.cta ? '<a class="btn" href="' + esc(X.cta.href) + '">' + esc(X.cta.label) + ARROW + "</a>" : "") + "</div></header>";
-    var sources = '<ul class="fl-sources">' + D.types.map(function (t) {
-      var count = t.to.length === 1 ? S.project : fill(S.projects, { n: t.to.length });
-      return '<li><button class="fl-node fl-src" type="button" style="--c:' + flColour(t.id) + '" aria-label="' + esc(fill(S.button, { name: t.name, projects: count })) + '" aria-describedby="fl-s-' + t.id + '">' +
-        '<span class="fl-ic" aria-hidden="true">' + icon(IC[t.id]) + '</span><span class="fl-txt"><b>' + esc(t.name) + '</b><span class="fl-fig" id="fl-s-' + t.id + '"><span>' + esc(count) + "</span>" +
-        '<span class="fl-sent"><i aria-hidden="true"> · </i><span class="fl-n">' + esc(fill(S.sent, { n: 0 })) + "</span></span></span></span></button></li>";
-    }).join("") + "</ul>";
-    var hub = '<div class="fl-mid"><div class="fl-hub" aria-hidden="true"><i class="fl-ring"></i><div class="fl-core"><i class="fl-flare"></i><span class="fl-glyph">' + BB + icon(IC.check) + "</span></div></div>" +
-      '<p class="fl-hubt">' + esc(X.hub.title) + '</p><ol class="fl-pips">' + steps.map(function (s) { return '<li><span class="sr">' + esc(s.title) + "</span></li>"; }).join("") + "</ol>" +
-      '<p class="fl-checked">' + esc(fill(X.hub.checked, { n: 0 })) + "</p></div>";
-    var projects = '<ul class="fl-projects">' + D.projects.map(function (q, j) {
-      var x = q.x, m = (x.metrics || [])[0];
-      return '<li><a class="fl-node fl-prj" style="--c:' + flColour(q.type) + '" href="work.html#' + esc(q.f.id) + "/" + esc(x.id) + '" aria-label="' + esc(fill(X.open, { title: x.title })) + '" aria-describedby="fl-p-' + j + '">' +
-        logoTile(x.org, "sm") + '<span class="fl-txt"><b>' + esc(x.title) + '</b><span class="fl-fig" id="fl-p-' + j + '">' + (m ? esc(m.v + " " + m.l) : "") + "</span></span>" +
-        '<i class="fl-flash" aria-hidden="true"></i></a></li>';
-    }).join("") + "</ul>";
-    return head + '<div class="fl-panel"><i class="fl-disc fl-disc--a" aria-hidden="true"></i><i class="fl-disc fl-disc--b" aria-hidden="true"></i>' +
-      '<div class="fl-map" role="group" aria-label="' + esc(X.describe) + '"><svg class="fl-wires" aria-hidden="true" focusable="false"></svg><div class="fl-packets" aria-hidden="true"></div>' +
-      sources + hub + projects + "</div>" + '<p class="fl-status" role="status">' + esc(flowWords(D, -1)) + "</p></div>" +
-      '<p class="fl-note k">' + esc(X.note) + "</p>";
-  }
-  function flow() {
-    var el = $("#flow"), D = flowData();
-    if (!el || !D.types.length || !D.projects.length) { return; }
-    put("flow", wrap(flowH(D)), "sec");
-    var X = C.flow, map = $(".fl-map", el), svg = $(".fl-wires", el), layer = $(".fl-packets", el), mid = $(".fl-mid", el), core = $(".fl-core", el);
-    var ring = $(".fl-ring", el), flare = $(".fl-flare", el), pips = $$(".fl-pips li", el), checkedEl = $(".fl-checked", el), status = $(".fl-status", el);
-    var src = $$(".fl-src", el), prj = $$(".fl-prj", el), stacked = window.matchMedia("(max-width: 759px)");
-    var motion = !reduce && !!(window.CSS && CSS.supports && CSS.supports("offset-path", 'path("M0 0")')) && !!el.animate;
-    el.classList.toggle("fl-still", !motion);
-
-    /* ---- wires: one curve into the hub for each data type, one out of it for each project ---- */
-    function newWire(cls, id) {
-      var w = doc.createElementNS("http://www.w3.org/2000/svg", "path");
-      w.setAttribute("class", cls);
-      w.style.setProperty("--c", flColour(id));
-      svg.appendChild(w);
-      return w;
-    }
-    var wIn = D.types.map(function (t) { return newWire("fl-wire", t.id); });
-    var wOut = D.projects.map(function (q) { return newWire("fl-wire fl-wire--out", q.type); });
-    var dIn = [], dOut = [];
-    function pt(x, y) { return n1(x) + " " + n1(y); }
-    function measure() {
-      var m = map.getBoundingClientRect(), down = stacked.matches;
-      if (!m.width) { return; }
-      function box(e) {
-        var r = e.getBoundingClientRect(), l = r.left - m.left, t = r.top - m.top;
-        return { l: l, t: t, r: l + r.width, b: t + r.height, x: l + r.width / 2, y: t + r.height / 2 };
-      }
-      var h = box(core);
-      /* each curve leaves and arrives level (upright when stacked), starting 8px inside the card edge; on the hub they sit 9px apart */
-      function paths(nodes, into) {
-        var boxes = nodes.map(box), d = [];
-        boxes.map(function (b, i) { return i; }).sort(function (i, k) {
-          var a = boxes[i], b = boxes[k];
-          return down ? Math.round(a.x - b.x) || a.y - b.y : Math.round(a.y - b.y) || a.x - b.x;
-        }).forEach(function (i, n) {
-          var b = boxes[i], off = (n - (boxes.length - 1) / 2) * 9, from, to, c;
-          if (down) {
-            from = into ? [b.x, b.b - 8] : [h.x + off, h.b - 8];
-            to = into ? [h.x + off, h.t + 8] : [b.x, b.t + 8];
-            c = (from[1] + to[1]) / 2;
-            d[i] = "M" + pt(from[0], from[1]) + "C" + pt(from[0], c) + " " + pt(to[0], c) + " " + pt(to[0], to[1]);
-          } else {
-            from = into ? [b.r - 8, b.y] : [h.r - 8, h.y + off];
-            to = into ? [h.l + 8, h.y + off] : [b.l + 8, b.y];
-            c = (from[0] + to[0]) / 2;
-            d[i] = "M" + pt(from[0], from[1]) + "C" + pt(c, from[1]) + " " + pt(c, to[1]) + " " + pt(to[0], to[1]);
-          }
-        });
-        return d;
-      }
-      svg.setAttribute("viewBox", "0 0 " + m.width + " " + m.height);
-      dIn = paths(src, true);
-      dOut = paths(prj, false);
-      dIn.forEach(function (d, i) { wIn[i].setAttribute("d", d); });
-      dOut.forEach(function (d, j) { wOut[j].setAttribute("d", d); });
-    }
-    var queued = 0;
-    function remeasure() { if (!queued) { queued = requestAnimationFrame(function () { queued = 0; measure(); }); } }
-    if ("ResizeObserver" in window) { new ResizeObserver(remeasure).observe(map); } else { window.addEventListener("resize", remeasure); }
-    if (doc.fonts && doc.fonts.ready) { doc.fonts.ready.then(remeasure); }
-    measure();
-
-    /* ---- pointing, focus and clicks: one data type at a time lights its routes ---- */
-    var hover = -1, focused = -1, pinned = -1, tapped = -1, active = -1, touch = false;
-    function light() {
-      var a = hover >= 0 ? hover : focused >= 0 ? focused : pinned >= 0 ? pinned : tapped;
-      if (a === active) { return; }
-      active = a;
-      var goes = a >= 0 ? D.types[a].to : [];
-      map.classList.toggle("has-active", a >= 0);
-      src.forEach(function (e, i) { e.classList.toggle("is-on", i === a); });
-      wIn.forEach(function (w, i) { w.classList.toggle("is-on", i === a); });
-      prj.forEach(function (e, j) {
-        var on = goes.indexOf(j) >= 0;
-        e.classList.toggle("is-on", on);
-        wOut[j].classList.toggle("is-on", on);
-        wOut[j].style.setProperty("--c", flColour(on ? D.types[a].id : D.projects[j].type));
-      });
-      status.textContent = flowWords(D, a);
-    }
-    /* without motion a click holds the selection, so the button still does something */
-    function pin(i) {
-      pinned = i;
-      src.forEach(function (e, k) { e.setAttribute("aria-pressed", k === i ? "true" : "false"); });
-      light();
-    }
-    if (!motion) { pin(-1); }
-    src.forEach(function (b, i) {
-      b.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { hover = i; light(); } });
-      b.addEventListener("pointerleave", function () { if (hover === i) { hover = -1; light(); } });
-      b.addEventListener("pointerdown", function (e) { touch = e.pointerType === "touch"; });
-      b.addEventListener("focus", function () {
-        var keys = true;
-        try { keys = b.matches(":focus-visible"); } catch (e) {}
-        if (keys) { focused = i; light(); }
-      });
-      b.addEventListener("blur", function () { if (focused === i) { focused = -1; light(); } });
-      b.addEventListener("click", function () {
-        var tap = touch;
-        touch = false;
-        if (!motion) { pin(pinned === i ? -1 : i); return; }
-        if (tap) { tapped = i; light(); } /* a tap lights the routes and sends the batch */
-        burst(i);
-      });
-    });
-    doc.addEventListener("pointerdown", function (e) { if (tapped >= 0 && !(e.target.closest && e.target.closest(".fl-src"))) { tapped = -1; light(); } }, { passive: true });
-    doc.addEventListener("keydown", function (e) {
-      if (e.key !== "Escape") { return; }
-      tapped = -1;
-      if (pinned >= 0) { pin(-1); } else { light(); }
-    });
-
-    /* ---- traffic ---- */
-    var MAX = 40, load = 0, flying = [], waiting = [], sent = D.types.map(function () { return 0; });
-    var checked = 0, pip = -1, ready = false, seen = false, running = false, steady = 0, batching = 0;
-    function comet(d, id, delay, done) {
-      var c = doc.createElement("i");
-      c.className = "fl-pk";
-      c.style.setProperty("--c", flColour(id));
-      c.style.offsetPath = 'path("' + d + '")'; /* its own copy of the wire, so a resize never moves an item already on its way */
-      layer.appendChild(c);
-      var a = c.animate([{ offsetDistance: "0%", opacity: 0 }, { opacity: 1, offset: 0.1 }, { offsetDistance: "100%", opacity: 1 }],
-        { duration: 620 + Math.random() * 260, delay: delay, easing: "cubic-bezier(.5,0,.8,.6)", fill: "both" });
-      flying.push(a);
-      if (!running) { a.pause(); }
-      a.onfinish = function () {
-        flying.splice(flying.indexOf(a), 1);
-        layer.removeChild(c);
-        done();
-      };
-    }
-    /* one item from a data type. It leaves only when there is room for it and for the copies it fans into: 40 in flight at most */
-    function send(i) {
-      var t = D.types[i], n = t.to.length;
-      if (!n || !dIn[i] || load + n > MAX) { return false; }
-      load += n;
-      $(".fl-n", src[i]).textContent = fill(X.source.sent, { n: ++sent[i] });
-      comet(dIn[i], t.id, 0, function () { atHub(t); });
-      return true;
-    }
-    function atHub(t) {
-      mid.style.setProperty("--hub", flColour(t.id));
-      ring.animate([{ transform: "scale(.92)", opacity: 0.9 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "ease-out" });
-      flare.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-out" });
-      if (pips.length) {
-        pip = (pip + 1) % pips.length;
-        pips.forEach(function (e, k) { e.classList.toggle("is-on", k === pip); });
-      }
-      checkedEl.textContent = fill(X.hub.checked, { n: ++checked });
-      t.to.forEach(function (j, k) { comet(dOut[j], t.id, k * 70, function () { load--; atProject(j, t.id); }); });
-    }
-    function atProject(j, id) {
-      prj[j].style.setProperty("--flash", flColour(id));
-      $(".fl-flash", prj[j]).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, easing: "ease-out" });
-    }
-    /* every 230ms one item, from a data type picked by how many projects it has; while one is pointed at, only from that one */
-    function tick() {
-      if (waiting.length) { return; }
-      if (active >= 0) { send(active); return; }
-      var r = Math.random() * D.types.reduce(function (sum, t) { return sum + t.to.length; }, 0), i;
-      for (i = 0; i < D.types.length; i++) {
-        r -= D.types[i].to.length;
-        if (r < 0) { send(i); return; }
-      }
-    }
-    function drain() {
-      if (waiting.length && send(waiting[0])) { waiting.shift(); }
-      if (!waiting.length) { clearInterval(batching); batching = 0; }
-    }
-    /* a click: ten items, 55ms apart */
-    function burst(i) {
-      if (!D.types[i].to.length || waiting.length > 20) { return; }
-      for (var k = 0; k < 10; k++) { waiting.push(i); }
-      if (running && !batching) { batching = setInterval(drain, 55); drain(); }
-    }
-    /* nothing is sent in a hidden tab or off screen, and nothing piles up meanwhile */
-    function run() {
-      var on = motion && ready && seen && !doc.hidden;
-      if (on === running) { return; }
-      running = on;
-      if (on) {
-        flying.forEach(function (a) { if (a.playState === "paused") { a.play(); } });
-        steady = setInterval(tick, 230);
-        if (waiting.length) { batching = setInterval(drain, 55); }
-      } else {
-        clearInterval(steady);
-        clearInterval(batching);
-        batching = 0;
-        flying.forEach(function (a) { if (a.playState === "running") { a.pause(); } });
-      }
-    }
-    doc.addEventListener("visibilitychange", run);
-
-    /* ---- entrance, once: the words rise, the rest sharpens and settles on a spring, then the traffic starts ---- */
-    var entered = false;
-    if (motion && "IntersectionObserver" in window) {
-      el.classList.add("fl-anim");
-      new IntersectionObserver(function (en) {
-        var e = en[en.length - 1];
-        if (!entered && e.isIntersecting && e.intersectionRatio >= 0.12) {
-          entered = true;
-          el.classList.add("is-in");
-          setTimeout(function () { el.classList.add("is-settled"); measure(); ready = true; run(); }, 1400);
-        }
-      }, { threshold: [0.12] }).observe(el);
-      /* traffic runs only while the diagram itself is on screen; merely touching the edge of the window doesn't count */
-      new IntersectionObserver(function (en) {
-        seen = en[en.length - 1].isIntersecting;
-        el.classList.toggle("is-off", !seen);
-        run();
-      }, { rootMargin: "-1px 0px" }).observe(map);
-    } else if (motion) {
-      ready = seen = true;
-      run();
-    }
-
-    /* a pointer light: a pool under the pointer and a lit stretch of border on the cards nearby */
-    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      var cards = src.concat(prj), px = 0, py = 0, raf = 0;
-      var paint = function () {
-        raf = 0;
-        cards.forEach(function (c) {
-          var r = c.getBoundingClientRect(), dx = Math.max(r.left - px, 0, px - r.right), dy = Math.max(r.top - py, 0, py - r.bottom);
-          c.style.setProperty("--mx", (px - r.left).toFixed(1) + "px");
-          c.style.setProperty("--my", (py - r.top).toFixed(1) + "px");
-          c.style.setProperty("--o", Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) / 200).toFixed(3));
-        });
-      };
-      el.addEventListener("pointermove", function (e) { px = e.clientX; py = e.clientY; if (!raf) { raf = requestAnimationFrame(paint); } }, { passive: true });
-      el.addEventListener("pointerleave", function () { cancelAnimationFrame(raf); raf = 0; cards.forEach(function (c) { c.style.setProperty("--o", "0"); }); });
-    }
-  }
 
   /* ---------- home: the sections in order (the ids are in index.html) ----------
-     hero · worked with · projects · data & quality · results · what I annotate (the ring) · how I keep quality high (the stack)
+     hero · worked with · projects · results · how I keep quality high (the stack)
      · technical stack · experience · education · certifications · contact. Each section header has its eyebrow; the previews link
      on to their full pages. The hero and the logo strip are built at once; every section below them is built in its own task after
-     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the results, the ring, the stack and
+     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the results, the stack and
      the contact heading. */
   var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
@@ -1627,9 +1273,7 @@
           projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
         projectCarousel(allP);
       }
-      /* the data flow, then the results: one column per impact item, standing on rising rungs until js/motion.js lets them land on
-         one baseline */
-      if (C.flow) { flow(); }
+      /* the results: one column per impact item, standing on rising rungs until js/motion.js lets them land on one baseline */
       var IM = C.impact.items;
       put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
         return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
@@ -1638,8 +1282,6 @@
     });
     var P = C.process, K = C.contact;
     later.push(function () {
-      /* What I annotate: close-ups of every kind of data on a 3D ring that keeps turning (js/motion.js) */
-      if (C.ring && allP.length) { put("ring", ringH(allP), "rg"); ringPics(allP); }
       /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
       put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
     });

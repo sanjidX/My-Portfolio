@@ -1,11 +1,11 @@
-/* The moving sections of the home page: Results, About, What I annotate (the close-ups ring), How I keep quality high, Contact.
+/* The moving sections of the home page: Results, About, How I keep quality high, Contact.
    js/main.js builds every section from js/content.js; this file only moves what is there. Loaded on the home page only, after
    js/main.js. Its one global is window.SanjidMotion (main.js leaves the count-up on it as SanjidMotion.kit).
 
    How it works: one scroll loop (one passive scroll and resize listener, at most one requestAnimationFrame at a time). Each section is
    a scene { el, init(), measure(), progress(rect), update(p, rect, now) }. A scene is set up the first time it comes within 300 px
    of the screen, and only scenes near the screen compute anything. Every scroll-driven state is a function of the scroll position, so
-   scrolling back gives back every earlier state exactly (the ring also turns by itself). A tiny tween helper runs the few one-shot effects. Reduced motion: every
+   scrolling back gives back every earlier state exactly. A tiny tween helper runs the few one-shot effects. Reduced motion: every
    scene is drawn in its finished, still state. Off screen and in hidden tabs, nothing runs. */
 (function () {
   "use strict";
@@ -277,144 +277,6 @@
     };
   }
 
-  /* ---------- 05 · What I annotate: close-ups on a 3D ring that keeps turning ----------
-     The frames stand on a cylinder of radius r, facing out (rotateY(θ) translateZ(r)), far enough apart that neighbours never touch.
-     The ring sits r behind the screen plane, so the front frame is at its own size and the far ones shrink with the perspective; the
-     far half shows the frames' backs. It is seen from above just enough that the far row stands wholly above the near one: a frame
-     stands r·TILT·cos θ lower on screen. The stage is made as tall as that needs. The title stands above the ring, outside it.
-     The ring turns by itself (one turn in 48 s), half a turn over the section's way through the screen, by dragging (with inertia),
-     and a frame that gets keyboard focus turns to the front. It does not turn by itself while the pointer is over a frame, while it
-     holds keyboard focus, when paused with its button, off screen, or with reduced motion (then the scroll does not turn it either;
-     dragging and focus still do). */
-  function ring() {
-    var sec = $("#ring.rg"), stage = sec && $(".rg-stage", sec);
-    if (!stage) { return null; }
-    var box = $(".rg-ring", stage), btn = $(".rg-play", sec);
-    var lis = $$(".rg-li", stage), links = lis.map(function (li) { return $("a", li); }), N = lis.length;
-    var TILT = 0.3, PERSP = 1800, SPIN = 2 * Math.PI / 48; /* the view from above (set in measure); the stage's perspective in css/style.css; a second's turn */
-    var r = 300, cy = 0, auto = 0, drag = 0, vel = 0, scrollA = 0, lastT = 0, spin = null, lock = null, hover = false, paused = false;
-    var held = null, moved = 0, block = false, cache = [];
-    if (!N) { return null; }
-    function measure() {
-      var W = stage.clientWidth, cw = lis[0].offsetWidth || 200, ch = lis[0].offsetHeight || 240, pad = 28;
-      /* a gap of 40% of a frame between neighbours on the front; on a phone the sides run past the edges (the section clips them) */
-      r = clamp(N * cw * 1.4 / (2 * Math.PI), 120, 620);
-      var sb = PERSP / (PERSP + 2 * r); /* the far row's size */
-      /* the far row stays 14 px above the near one, also for the frames a fifth of a turn round (cos 0.8) */
-      TILT = clamp((ch / 2 * (1 + sb) + 14) / (0.8 * r * (1 + sb)), 0.12, 0.55);
-      var up = r * TILT * sb + ch * sb / 2 + pad, down = r * TILT + ch / 2 + pad;
-      cy = Math.round(up);
-      stage.style.height = Math.round(up + down) + "px";
-      stage.style.perspectiveOrigin = "50% " + cy + "px";
-      box.style.top = cy + "px";
-      box.style.transform = "translateZ(" + (-r).toFixed(1) + "px)";
-      cache = [];
-    }
-    function progress(rc) { return clamp((vh - rc.top) / (vh + rc.height), 0, 1); }
-    function scrollAngle() { return reduce ? 0 : -progress(sec.getBoundingClientRect()) * Math.PI; }
-    function draw() {
-      var a = (lock === null ? scrollA : lock) + auto + drag, i, th, c, t;
-      for (i = 0; i < N; i++) {
-        th = a + i * 2 * Math.PI / N;
-        c = Math.cos(th);
-        t = "translate3d(0," + (r * TILT * c).toFixed(1) + "px,0) rotateY(" + th.toFixed(4) + "rad) translateZ(" + r.toFixed(1) + "px)";
-        if (cache[i] !== t) { cache[i] = t; lis[i].style.transform = t; lis[i].style.setProperty("--d", ((c + 1) / 2).toFixed(3)); }
-      }
-    }
-    /* dragging: the front frame follows the pointer; a vertical swipe still scrolls the page (touch-action: pan-y); more than 6 px
-       cancels the click */
-    stage.addEventListener("pointerdown", function (e) {
-      if (e.button > 0) { return; }
-      held = { id: e.pointerId, last: e.clientX, t: performance.now() };
-      moved = 0;
-      vel = 0;
-      if (spin) { spin.stop(); spin = null; }
-    });
-    stage.addEventListener("pointermove", function (e) {
-      if (!held || e.pointerId !== held.id) { return; }
-      var dx = e.clientX - held.last, now = performance.now(), dt = Math.max(1, now - held.t) / 1000;
-      moved += Math.abs(dx);
-      if (moved > 6 && !block) { block = true; try { stage.setPointerCapture(e.pointerId); } catch (er) {} stage.classList.add("is-drag"); }
-      drag += dx / r;
-      vel = vel * 0.6 + (dx / r / dt) * 0.4;
-      held.last = e.clientX;
-      held.t = now;
-      wake();
-    });
-    function release(e) {
-      if (!held || (e && e.pointerId !== held.id)) { return; }
-      held = null;
-      stage.classList.remove("is-drag");
-      if (reduce) { vel = 0; }
-      lastT = 0;
-      wake();
-      setTimeout(function () { block = false; }, 0); /* the click that follows a drag is cancelled first */
-    }
-    stage.addEventListener("pointerup", release);
-    stage.addEventListener("pointercancel", function (e) { if (held && e.pointerId === held.id) { held = null; vel = 0; block = false; stage.classList.remove("is-drag"); wake(); } });
-    stage.addEventListener("click", function (e) { if (block || moved > 6) { e.preventDefault(); e.stopPropagation(); moved = 0; block = false; } }, true);
-    stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
-    stage.addEventListener("pointerover", function (e) { var on = e.pointerType === "mouse" && !!(e.target.closest && e.target.closest(".rg-f")); if (hover && !on) { lastT = 0; wake(); } hover = on; });
-    stage.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") { hover = false; lastT = 0; wake(); } });
-    if (btn) {
-      btn.addEventListener("click", function () {
-        paused = !paused;
-        btn.textContent = btn.getAttribute(paused ? "data-play" : "data-pause");
-        lastT = 0;
-        wake();
-      });
-    }
-    /* focus leaves the ring: it turns with the scroll again, from where it stands (the held angle goes into the drag, so nothing jumps) */
-    stage.addEventListener("focusout", function (e) {
-      if (lock === null || (e.relatedTarget && stage.contains(e.relatedTarget))) { return; }
-      drag += lock - scrollAngle();
-      lock = null;
-      lastT = 0;
-      wake();
-    });
-    /* keyboard: the focused frame turns to the front (600 ms, the site's ease) and is brought wholly on screen */
-    links.forEach(function (a, i) {
-      a.addEventListener("focus", function () {
-        var vis = true;
-        try { vis = a.matches(":focus-visible"); } catch (er) {}
-        if (!vis) { return; }
-        /* while keyboard focus is in the ring it holds still otherwise (focusing scrolls the page, and the turn must hold) */
-        if (lock === null) { lock = scrollAngle(); }
-        var from = drag, th = lock + auto + from + i * 2 * Math.PI / N, delta = -Math.atan2(Math.sin(th), Math.cos(th));
-        function show() {
-          draw();
-          /* where the front frame stands, worked out from the stage (the frame itself may still be moving) */
-          var st = stage.getBoundingClientRect(), half = lis[i].offsetHeight / 2, fy = st.top + cy + r * TILT;
-          var top = navH() + 12, by = fy + half > vh - 12 ? fy + half - vh + 12 : fy - half < top ? fy - half - top : 0;
-          if (by) { window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" }); }
-        }
-        vel = 0;
-        if (spin) { spin.stop(); }
-        if (reduce) { drag = from + delta; show(); return; }
-        spin = tween({ dur: 600, update: function (e) { drag = from + delta * e; }, done: function () { spin = null; show(); } });
-      });
-    });
-    return {
-      el: sec,
-      init: function () { if ("ResizeObserver" in window) { new ResizeObserver(function () { measure(); wake(); }).observe(stage); } },
-      measure: measure,
-      progress: progress,
-      update: function (p, rc, now) {
-        scrollA = reduce ? 0 : -p * Math.PI;
-        var dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 1 / 60, more = false;
-        if (!held && Math.abs(vel) > 0.002) { /* inertia: friction 0.94 per 60 fps frame, at any frame rate */
-          drag += vel * dt;
-          vel *= Math.pow(0.94, dt * 60);
-          more = true;
-        } else if (!held) { vel = 0; }
-        if (!reduce && !paused && !hover && !held && lock === null) { auto += SPIN * dt; more = true; }
-        lastT = more ? now : 0;
-        draw();
-        return more;
-      }
-    };
-  }
-
   /* ---------- 09 · Contact: the heading arrives oversized and settles ----------
      scale 1.4 when the card's top is at the bottom of the screen, 1 when it reaches 30% of the screen; the card clips sideways */
   function contact() {
@@ -435,7 +297,7 @@
   function start() {
     if (started) { return; }
     started = true;
-    [results(), about(), ring(), process(), contact()].forEach(add);
+    [results(), about(), process(), contact()].forEach(add);
     wake();
   }
   M.start = start;

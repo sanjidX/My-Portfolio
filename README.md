@@ -42,20 +42,13 @@ They start still: after the page has loaded, one still frame is drawn, and they 
 
 Only one 3D scene runs at full rate: when the ID card or the story is on screen and the strands are at the floor, the strands stand still and the other scene gets the frames. With reduced motion or data saver they are drawn still and redrawn only when the fade changes; without WebGL the same shapes are drawn flat. On a slow device they halve their own number.
 
-## Data flow (home page)
+## Kinds of data
 
-The section "Four kinds of data. One standard of quality." comes after the projects: data types on the left, annotation and QA in the middle, projects on the right. It has no list of its own, so it follows `js/content.js`.
-
-- **Routes:** each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. A new project with that field joins the diagram and gets its wires by itself. A project without it is left out.
-- **Data types:** the entries in `focus.items` whose `icon` is `video`, `audio`, `text` or `image`. Add or remove one there and the left column follows. Its name is the entry's `title`; its colour is the matching `--fl-` variable at the top of `css/style.css`.
-- **Check pips on the hub:** one per step in `process.steps`.
-- **Words:** the `flow` block.
-
-The counts ("sent" and "items checked") are only what has moved on screen during this visit. The only real figure on a card is the project's first `metrics` entry. With reduced motion nothing moves; pointing at a data type still lights its routes, and a click keeps them lit.
+Each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. The first entry gives the project its colour (the matching `--fl-` variable at the top of `css/style.css`) on its card and in the quality stack. Their names come from `focus.items`.
 
 ## Home page order
 
-The home page follows one long column of labelled sections, each with a small eyebrow above its heading: the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Data & Quality** (the data flow), **Results in numbers**, **What I annotate** (the ring), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page follows one long column of labelled sections, each with a small eyebrow above its heading: the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Results in numbers**, **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
 - **Hero (`hero` block):** `badge` (the line with the green dot), the name, a line from the first degree (its `short` letters) and the location, four numbered `chips` that jump to sections (a chip with `tab` also opens that skills tab), the bio (`about.lead` and `about.paragraphs`), the buttons (`ctas`) and the social icons. Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
@@ -93,15 +86,6 @@ Home sections move with the scroll. The code is `js/motion.js`, loaded on the ho
 - **Results (`impact.items`):** one column per figure, standing on rising steps that land on one baseline as the row reaches the middle of the screen; each figure counts up once as it lands. With more than five figures, or below 760 px wide, they stand flat (in rows; two columns on phones). A figure's bar shows only if it has a `pct`.
 - **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
 - **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
-
-## What I annotate: the close-ups ring (home page)
-
-Close-ups from the project drawings on a 3D ring that keeps turning, under the title "What I annotate". Each frame has the kind of data at the top, the close-up in a window of its own (always shown whole: the view widens to the window's shape around the close-up area) and its caption below. The frames stand apart from each other; the far row stands above the near one, and as a frame passes behind it shows its back, with the kind of data. The ring turns by itself (one turn in 48 seconds) and a little with the scroll; it can be dragged sideways (it keeps turning a little after you let go) and paused with its button; it holds still while the pointer is over a frame, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The words are in the `ring` block of `js/content.js`.
-
-- **The kinds of data:** video, audio, text and images take turns around the ring. A project's kind is its first `data` entry; its name and icon come from the matching entry in `focus.items`, its colour from the matching `--fl-` variable. A new project joins the ring with its close-ups.
-- **How many frames:** `count`, up to 12, but never fewer than one per kind of data nor more than three per project (each has three close-ups).
-- **Words:** `eyebrow`, `heading` (the title above the ring), `lead`, `hint`, `open` (shown on a frame when it is pointed at, and its link name), `pause` and `play` (the button), `describe` (for screen readers) and `note`.
-- With reduced motion the ring does not turn by itself or with the scroll, and the button is hidden; dragging and focus still turn it.
 
 ## Feel
 

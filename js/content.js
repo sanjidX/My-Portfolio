@@ -115,7 +115,7 @@ window.PORTFOLIO = {
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
   clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
-  /* shown under the data flow, as one row of figures */
+  /* shown under the projects, as one row of figures */
   impact: {
     heading: "Results in numbers",
     eyebrow: "Impact",
@@ -125,27 +125,6 @@ window.PORTFOLIO = {
       { value: "4,000+", label: "Bengali audio segments transcribed" },
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
-  },
-  /* Data flow (home page, after the projects): a diagram of data types going through annotation and QA into projects.
-     It has no list of its own: the data types are the focus items with the icon video, audio, text or image; the projects are those
-     in work that have a "data" field; the check pips on the hub are the steps of process. Only the words are here.
-     {n}, {name}, {title}, {projects}, {types} and {list} are filled in by the page. */
-  flow: {
-    eyebrow: "Data & Quality",
-    heading: "Four kinds of data. One standard of quality.",
-    intro: "Video, audio, text and images arrive raw. I label each item to the guidelines and check it before it reaches the project it belongs to. Point at a data type to see where it goes. Click one to send a batch.",
-    cta: { label: "See my work", href: "work.html" },
-    hub: { title: "Annotation & QA", checked: "{n} items checked this visit" },
-    source: { projects: "{n} projects", project: "1 project", sent: "{n} sent", button: "{name}, {projects}. Send a batch" },
-    open: "{title}: view details",
-    status: {
-      rest: "{types} kinds of data, {projects} projects, one quality check in between.",
-      active: "{name} goes to {list}.",
-      none: "{name} has no projects yet.",
-      and: "and"
-    },
-    describe: "Diagram: video, audio, text and image data flow through annotation and QA into the projects that use them.",
-    note: "Illustrative animation. Counts show this visit only; real results are on each project."
   },
   /* the bio in the home hero */
   about: {
@@ -160,13 +139,13 @@ window.PORTFOLIO = {
     intro: "Swipe through my projects, or open one to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
-       It puts the project in the data flow on the home page; a project without it is left out of that diagram.
+       The first one gives the project its colour on its card and in the quality stack.
        The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
        summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
        reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
-       closeups (optional) names three close-ups of the visual, used by the work page, the "What I annotate" ring and the story, each
+       closeups (optional) names three close-ups of the visual, used by the work page, the quality stack and the story, each
        with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
-       label (optional) is the project's caption on the work page cards and in the ring. */
+       label (optional) is the project's caption on the work page cards. */
     carousel: {
       open: "View details",
       current: "Current",
@@ -312,7 +291,7 @@ window.PORTFOLIO = {
     ]
   },
   focus: {
-    /* the kinds of data I work with: the data flow (its left column) and the "What I annotate" ring (the ring block) name them from here */
+    /* the kinds of data I work with (named by their icon in each project's data field) */
     items: [
       { icon: "video", title: "Video", text: "Dashcam footage: safety-critical event tagging and driver behavior analysis." },
       { icon: "audio", title: "Audio", text: "Bengali transcription, speaker labels, noise and nonverbal tagging, voiceover quality checks." },
@@ -340,22 +319,6 @@ window.PORTFOLIO = {
       describe: "Illustration: one labeled item taken apart into its layers: the guidelines, the data, the annotation boxes, an edge-case flag, self-QA ticks and a report card.",
       note: "Illustrative visual"
     }
-  },
-  /* What I annotate (home page, after the results): close-ups from the project drawings on a 3D ring that keeps turning. It can be dragged and
-     paused, and a frame turns to the front when it gets keyboard focus. Each frame opens its project's details. The kinds of data take
-     turns around the ring (a project's kind is its first data entry, named as in focus.items), and each kind's projects and close-ups in
-     turn. count is how many frames: at least one per kind, at most 12 and at most three per project. */
-  ring: {
-    eyebrow: "Focus",
-    heading: "What I annotate",
-    lead: "Video, audio, text and images, each checked before it moves on.",
-    hint: "Drag to turn",
-    open: "View details",
-    pause: "Pause",
-    play: "Play",
-    count: 12,
-    describe: "A turning ring of close-ups from my project drawings, showing the video, audio, text and images I annotate. Each close-up opens its project's details.",
-    note: "Illustrative visuals. No client data is shown."
   },
   /* home: the Education section (degree cards and a summary of the rest). logo: the school's crest (a PNG with a transparent
      background, in assets/logos/), standing on the degree's card and in the timeline on the education page; a degree with no logo
@@ -555,8 +518,6 @@ window.PORTFOLIO = {
     pagesLabel: "Pages",
     explore: [
       { label: "Projects", href: "#projects" },
-      { label: "Data & Quality", href: "#flow" },
-      { label: "What I annotate", href: "#ring" },
       { label: "Quality process", href: "#process" },
       { label: "Technical stack", href: "#skills" },
       { label: "Experience", href: "#experience" },
