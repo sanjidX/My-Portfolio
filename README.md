@@ -22,13 +22,13 @@ The typeface is Mona Sans in one variable file (weight 200 to 900, width 75 to 1
 
 ## Kinds of data
 
-Each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. The first entry gives the project its colour (the matching `--fl-` variable at the top of `css/style.css`) in the quality stack. Their names come from `focus.items`.
+Each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. The first entry gives the project its colour (the matching `--fl-` variable at the top of `css/style.css`) on the story page. Their names come from `focus.items`.
 
 ## Home page order
 
-The home page opens with **the film**: the hero, the title **Selected projects**, then every project on two full screens. After it come the figures and the logos of who I have worked with, **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How I keep quality high** (the stack that comes apart), **Technical stack**, **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** with the 3D ID card, and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page is told in two films. **The first** opens with the hero, then **Selected projects**, every project on two full screens, **Results in numbers** and **Open to**. Between the films come the logos of who I have worked with and **Label one yourself** (three small labeling jobs). **The second** holds **How I keep quality high**, the **skills**, **experience**, **education** and **certifications**, each in its own room with its own 3D set. Then **Contact** with the 3D ID card, and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
-- **Hero (`hero` block):** the name, what I do (`about.lead`) and how (`about.paragraphs`), and the buttons (`ctas`). `nameTag` is the label on the box around the portrait. Under the film, `glance` counts projects, roles, certifications and languages from the content by itself, and `openTo.items` lists the kinds of work.
+- **Hero (`hero` block):** the name, what I do (`about.lead`) and the buttons (`ctas`; one marked `menuOnly` is left out). `nameTag` is the label on the box around the portrait. At the end of the first film, `openTo.items` lists the kinds of work, `about.paragraphs` says how I work, and `glance` counts projects, roles, certifications and languages from the content by itself.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
 - **Footer (`footer` block):** the brand, roles and a Get in touch button, an **Explore** column of home sections (`footer.explore`) and a **Pages** column made from `nav`, then the socials and Back to top.
 
@@ -39,7 +39,6 @@ Visitors do three small jobs and the page checks each answer: draw a box around 
 - **The score** is the overlap of the visitor's box with the reference (the shared area divided by the area both cover). The car's reference box is measured from the drawing itself, so if the car is redrawn the reference follows. From 90% the answer gets the `good` line; below that it names the edge that is farthest off. From 75% the job is ticked.
 - **The text job** uses `messages`: `word` is highlighted, `answer: true` marks the insult and `why` is shown after a choice. The messages are made-up examples, not client data.
 - It works with a mouse, touch and the keyboard (arrow keys move the box, Shift with arrows resizes it). Nothing is stored or sent.
-- **Results in numbers** under it is `impact.items`: a `value` and a `label` each.
 
 ## The project visuals in 3D
 
@@ -54,6 +53,19 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 | `voice` | A studio microphone, four faders (the criteria) and the guideline adherence dial |
 | `dataset` | Picture tiles forming a composite, faces masked, next to the finished stack |
 
+The other sections have sets of their own, built from the same content as the words beside them, so a new role, tool or certificate appears in 3D by itself (`setData()` in `js/main.js` gathers it):
+
+| Set | Scene | Made from |
+| --- | --- | --- |
+| `figures` | The results as solid numerals | `impact.items` (up to three different values) |
+| `layers` | One labeled clip under glass layers, one per step | `process.steps` |
+| `skills` | A wall of blocks with logos that turns over to another group | `skills.groups`, `skills.icons` |
+| `career` | A staircase of roles, the current one on top | `experience.items` |
+| `degrees` | Books, a graduation cap and the school crests | `education.degrees` |
+| `certs` | A turning ring of certificates | `certs.items` |
+
+Logos cannot be read into 3D when a page is opened from a file, so letters stand in for them then; on the live site the logos show.
+
 - **Where:** in the film on the home page, behind the names of the inner pages, and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
 - **Words on the objects:** `work.scenes` in `js/content.js`. The numbers there ("100%", "1,000+ a week") repeat facts from the projects, so change both.
 - **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`) and stand in the room colours of `css/style.css`. `HEAD` holds how each set is framed behind a page name.
@@ -62,9 +74,11 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 
 ## The film (home page)
 
-One full-screen 3D stage stays on screen while the words scroll over it. All six sets and the portrait stand in one studio, and the scroll position moves one camera through it, so scrolling back plays it backwards. The code is `js/film.js` (which moment it is) and `world()` in `js/scenes.js` (what it looks like).
+One full-screen 3D stage stays on screen while the words scroll over it. All the sets and the portrait stand in one studio, and the scroll position moves one camera through it, so scrolling back plays it backwards. The code is `js/film.js` (which moment it is) and `world()` in `js/scenes.js` (what it looks like).
 
 - **Per project, two screens:** the whole set with the title (a link to the case study), summary, company and period; then a close-up with one line about it and the first two `metrics`. Projects appear in the order written in `work.categories`; add, remove or reorder them there. A new `visual` also needs a set in `js/scenes.js` and a place in `PLACE`.
+- **The second film** (`#film2`) uses the same studio and the same canvas. Each screen in it is one `beatH(set, shot, side, room, words)` in `js/main.js`.
+- **The sets around the portrait** in the opening are listed in `CAST` in `js/scenes.js` and in `data-cast` in `index.html`. The toxicity set is left out there on purpose; it has its own project screens.
 - **The names along the bottom** jump to a project; on phones they are plain segments.
 - **Words:** `work.carousel` and `work.wall.home` ("See all my work").
 - **Before the 3D is ready** a still picture of the opening shows (`assets/hero-dark.webp`, `hero-light.webp` and the `-tall` ones for phones). If the opening shot changes, capture them again without the words: 1600 × 900 and 780 × 1688.
@@ -72,7 +86,7 @@ One full-screen 3D stage stays on screen while the words scroll over it. All six
 
 ## Technical stack and skill logos (home page and skills page)
 
-The skill groups in `skills.groups` show as tabs with their counts (the home page opens `skills.home.tab` first; arrow keys move between tabs). Each skill is a tile with a mark, set in `skills.icons` by the skill's name:
+On the home page the skill groups in `skills.groups` are a list of words (`skills.home.tab` is chosen first; arrow keys move between them); choosing one turns the 3D blocks over to it. On the skills page each skill is a tile. Its mark is set in `skills.icons` by the skill's name:
 
 - a logo slug, such as `"python"`: the file `assets/icons/python.svg` on a white tile, like the company logos. The logos come from Devicon (MIT) and Simple Icons (CC0); the Microsoft mark is drawn in the file.
 - `"lt:En"`: a lettermark tile, for skills with no logo (the languages).
@@ -84,14 +98,9 @@ A skill with no entry gets its group's `icon`. A name may leave out its level or
 
 ## Certifications (home page and certifications page)
 
-Every certificate is an entry in `certs.items`: `title`, `issuer`, `issued`, `length` (as the certificate gives it), `about`, `skills` (or other tasks, with `skillsLabel`) and `url`, the credential's own page (the LinkedIn Learning certificates link to `linkedin.com/learning/certificates/<certificate ID>`; "View credential" is hidden while it is empty). The certifications page shows them all, in order. The home page shows the first `certs.home.count` (4) and a **Show all certifications** button that opens the rest in place; each card opens its certificate on the certifications page. The story page's archive takes the same first four.
+Every certificate is an entry in `certs.items`: `title`, `issuer`, `issued`, `length` (as the certificate gives it), `about`, `skills` (or other tasks, with `skillsLabel`) and `url`, the credential's own page (the LinkedIn Learning certificates link to `linkedin.com/learning/certificates/<certificate ID>`; "View credential" is hidden while it is empty). The certifications page shows them all, in order. The home page shows the first `certs.home.count` (4) and a **Show all certifications** link; each title opens its certificate on the certifications page. The story page's archive takes the same first four.
 
 The marks beside each certificate are set per issuer in `certs.issuers`, the same way as skill logos; a file with its own extension (`"disasterready.png"`) is used as it is. UNICEF and BCG are from Wikimedia Commons, Forage's gem from its own logo and DisasterReady's mark from its site icon.
-## Scroll motion (home page)
-
-Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
-
-- **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
 
 ## Feel
 
@@ -102,7 +111,7 @@ The motion and materials follow Apple's fluid-interface rules (the `apple-design
 The first screen is drawn by the browser alone; the moving parts start later, so they never hold it up.
 
 - **Fonts** are in `assets/fonts/` (SIL Open Font License, `assets/fonts/OFL.txt`); nothing is fetched from other sites. Mona Sans (`OFL-MonaSans.txt`) is fetched ahead by a short script at the top of each page; it skips this when a page is opened from a file, where browsers refuse font preloads. The fonts still load then.
-- **Scripts** all load with `defer`. On the home page `js/main.js` builds the first screen first and the sections below it in three short steps right after the hero has been painted; `js/motion.js` starts once they are there.
+- **Scripts** all load with `defer`. On the home page `js/main.js` builds the first screen first and the sections below it in three short steps right after the hero has been painted.
 - **The film** starts by itself: the opening picture shows first, then the 3D takes over once its files are in.
 - **The ID card (home):** `js/lanyard.js` and `assets/lanyard-photo.js` load when Contact comes on screen, and the card drops in on its strap. With reduced motion, data saver or no WebGL the portrait is shown instead.
 

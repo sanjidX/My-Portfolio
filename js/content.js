@@ -53,12 +53,12 @@ window.PORTFOLIO = {
   /* the buttons in the hero: one primary, the others plain */
   ctas: [
     { label: "See my work", href: "#projects", primary: true },
-    { label: "Work Experience", href: "experience.html" },
+    { label: "Work Experience", href: "experience.html", menuOnly: true }, /* menuOnly: left out of the hero, to keep it open */
     { label: "Contact me", href: "#contact" }
   ],
   /* the theme button in the menu (light or dark; the site follows the device until a visitor chooses) */
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
-  /* Home hero: the name is profile.name, the words are about.lead and about.paragraphs. glance: the figures under the film, counted
+  /* Home hero: the name is profile.name, the words are about.lead and about.paragraphs. glance: the figures beside openTo, counted
      from the content by key (projects, roles, certs, languages); tab opens that tab of the skills section. openTo: the kinds of work.
      nameTag: the label on the box around the portrait in the 3D scene. facts are shown on the story page as its three big figures
      ("projects" is replaced by the number of projects in work). */
@@ -327,11 +327,7 @@ window.PORTFOLIO = {
     /* "How I keep quality high" on the home page: one labeled item taken apart into its layers as you scroll. Each step above is one
        layer with a numbered callout. The data layer is the drawing of the first project in work, with its three close-up areas. */
     layers: {
-      hint: "Scroll to take it apart",
-      data: "The data",
-      report: ["Volume", "Handling time", "Quality"],
-      describe: "Illustration: one labeled item taken apart into its layers: the guidelines, the data, the annotation boxes, an edge-case flag, self-QA ticks and a report card.",
-      note: "Illustrative visual"
+      hint: "Scroll to take it apart"
     }
   },
   /* home: the Education section (degree cards and a summary of the rest). logo: the school's crest (a PNG with a transparent
@@ -442,7 +438,7 @@ window.PORTFOLIO = {
   certs: {
     heading: "Certifications",
     tagline: "Credentials from Microsoft and LinkedIn Learning, UNICEF, BCG and DisasterReady.",
-    home: { heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer" },
+    home: { heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})" },
     issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "UNICEF": ["unicef"], "BCG via Forage": ["bcg", "forage"], "DisasterReady": ["disasterready.png"] },
     items: [
       { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 43 min",

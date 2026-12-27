@@ -12,7 +12,8 @@
    missing; the flat drawings of js/main.js then stay). There is ONE WebGL canvas for everything: it draws a scene and the picture is
    copied to the visible 2D canvas of each place that shows it. It draws only what is on screen, and slows down on weak devices.
    Everything is built in code here: no models, no image files. three.js is the copy inside js/lanyard.js.
-   All words come from work.scenes in js/content.js.
+   All words come from work.scenes in js/content.js. The sets of the second half of the home page (figures, layers, skills, career,
+   degrees, certs) are described where they are built.
    --------------------------------------------------------------------------------------------------------------------------- */
 (function () {
   "use strict";
@@ -23,8 +24,12 @@
     light: { env: 0.78, hemi: 0.8, key: 520, rim: 1.2, tint: 26 }
   };
   /* each set stands in a room of its own colour (--rm-… in css/style.css, one per theme) and labels things in its own signal colour */
-  var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff };
-  var SIG = { video: 0xffd23f, noise: 0x6ff0ab, transcript: 0xffe3b0, context: 0x9be8c4, voice: 0x74f2e2, dataset: 0xffd23f, portrait: 0xffd23f };
+  var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff,
+    figures: 0xffffff, layers: 0xff4d68, skills: 0x2fc9bd, career: 0x8f7dff, degrees: 0xffa53d, certs: 0x4f9dff };
+  var SIG = { video: 0xffd23f, noise: 0x6ff0ab, transcript: 0xffe3b0, context: 0x9be8c4, voice: 0x74f2e2, dataset: 0xffd23f, portrait: 0xffd23f,
+    figures: 0xffd23f, layers: 0xffd23f, skills: 0x74f2e2, career: 0xffd23f, degrees: 0xffe3b0, certs: 0xffd23f };
+  /* the sets that stand in a room named after another one */
+  var ROOM = { figures: "studio", layers: "context", skills: "voice", career: "video", degrees: "transcript", certs: "dataset" };
   var FLOOR = { dark: 0.62, light: 0.6 }; /* the floor under the lights, next to the colour of the room */
   function roomsNow() { /* the room colours of the current theme, from the stylesheet */
     var cs = window.getComputedStyle(doc.documentElement), r = {};
@@ -156,7 +161,7 @@
       e.receiveShadow = !!lit;
       return e;
     };
-    K.font = function (px, w, fam) { return (w || 600) + " " + px + "px " + (F[fam || "sans"] || "sans-serif"); };
+    K.font = function (px, w, fam) { if (fam === "wide") { return (w || 700) + " expanded " + px + "px " + F.sans; } return (w || 600) + " " + px + "px " + (F[fam || "sans"] || "sans-serif"); };
     /* a solid label with words on its face; k: its height */
     K.tag = function (text, mat, ink, k) {
       var px = 84, pad = 46, c = doc.createElement("canvas").getContext("2d"), g = new T.Group(), w, t;
@@ -196,7 +201,8 @@
   }
 
   /* a set as the picture behind a page's heading: [target x, y, z, distance, turn, tilt] */
-  var HEAD = { video: [0.4, 0.9, 0, 15.5, 0.06, 0.24], voice: [0.2, 1.55, 0, 15.5, 0.06, 0.2], context: [0, 1.75, 0.1, 15, -0.08, 0.14], dataset: [0.5, 0.6, 0.3, 15, 0.04, 0.42], noise: [0, 1.5, 0.3, 15, 0.1, 0.22], transcript: [0.2, 1.4, 0.6, 15.5, 0.1, 0.26] };
+  var HEAD = { video: [0.4, 0.9, 0, 15.5, 0.06, 0.24], voice: [0.2, 1.55, 0, 15.5, 0.06, 0.2], context: [0, 1.75, 0.1, 15, -0.08, 0.14], dataset: [0.5, 0.6, 0.3, 15, 0.04, 0.42], noise: [0, 1.5, 0.3, 15, 0.1, 0.22], transcript: [0.2, 1.4, 0.6, 15.5, 0.1, 0.26],
+    skills: [0, 2.3, 0, 16, 0, 0.1], career: [0, 1.9, 0, 15.5, 0, 0.2], degrees: [0, 1.6, 0.2, 15.5, 0, 0.24], certs: [-0.9, 0.9, 0, 18.5, 0, 0.27] };
 
   Object.keys(HEAD).forEach(function (k) { HEAD[k].hd = true; });
 
@@ -636,6 +642,227 @@
   };
 
   /* =========================================================================================================================
+     the sets of the second half of the home page (and of the inner pages): results, quality layers, tools, roles, degrees and
+     certificates. Their words, logos and counts come from js/content.js through K.words.sets (setData in js/main.js), so a new
+     role, skill, degree or certificate appears here by itself. A logo that cannot be read (a page opened by double-click) leaves
+     its letters.
+     ========================================================================================================================= */
+  /* words as solid objects: the outline of the text is traced from a canvas, then given depth. h: the height of a capital */
+  function solid(text, font, h, depth, mat, K) {
+    var px = 200, c = doc.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), st = 2, m, w, H = 300, base = 215, d, nx, ny, next = {}, pt = {}, loops = [], outer = [], holes = [], g = new T.Group(), k = h / (px * 0.73);
+    x.font = font.replace(/\d+px/, px + "px");
+    m = x.measureText(text); w = Math.ceil(m.width / 2) * 2 + 48; c.width = w; c.height = H;
+    x.font = font.replace(/\d+px/, px + "px"); x.fillStyle = "#fff"; x.fillText(text, 24, base);
+    d = x.getImageData(0, 0, w, H).data; nx = w / st; ny = H / st;
+    function v(i, j) { return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : d[(j * st * w + i * st) * 4 + 3] / 255; }
+    function edge(i, j, down) { var id = i + "," + j + (down ? "v" : "h"), a, b, t; if (!pt[id]) { a = v(i, j); b = down ? v(i, j + 1) : v(i + 1, j); t = (0.5 - a) / (b - a || 1); pt[id] = down ? [i * st, (j + t) * st] : [(i + t) * st, j * st]; } return id; }
+    var TABLE = { 1: ["LT"], 2: ["TR"], 3: ["LR"], 4: ["RB"], 5: ["LT", "RB"], 6: ["TB"], 7: ["LB"], 8: ["BL"], 9: ["BT"], 10: ["TR", "BL"], 11: ["BR"], 12: ["RL"], 13: ["RT"], 14: ["TL"] }, i, j;
+    for (j = 0; j < ny - 1; j++) {
+      for (i = 0; i < nx - 1; i++) {
+        var q = (v(i, j) > 0.5 ? 1 : 0) + (v(i + 1, j) > 0.5 ? 2 : 0) + (v(i + 1, j + 1) > 0.5 ? 4 : 0) + (v(i, j + 1) > 0.5 ? 8 : 0);
+        (TABLE[q] || []).forEach(function (s) { var e = [0, 1].map(function (n) { var z = s.charAt(n); return z === "T" ? edge(i, j, 0) : z === "B" ? edge(i, j + 1, 0) : z === "L" ? edge(i, j, 1) : edge(i + 1, j, 1); }); next[e[0]] = e[1]; });
+      }
+    }
+    /* fewer points where the line is straight */
+    function thin(p, eps) {
+      if (p.length < 3) { return p; }
+      var a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, best = 0, at = 0, n, e;
+      for (n = 1; n < p.length - 1; n++) { e = l < 0.01 ? Math.hypot(p[n][0] - a[0], p[n][1] - a[1]) : Math.abs(dy * (p[n][0] - a[0]) - dx * (p[n][1] - a[1])) / l; if (e > best) { best = e; at = n; } }
+      return best > eps ? thin(p.slice(0, at + 1), eps).slice(0, -1).concat(thin(p.slice(at), eps)) : [a, b];
+    }
+    Object.keys(next).forEach(function (s) {
+      if (!next[s]) { return; }
+      var p = [], e = s, n; while (next[e]) { p.push(pt[e]); n = next[e]; next[e] = null; e = n; }
+      if (p.length < 6) { return; }
+      n = p.length >> 1; p = thin(p.slice(0, n + 1), 0.22).slice(0, -1).concat(thin(p.slice(n).concat([p[0]]), 0.22).slice(0, -1));
+      loops.push(p.map(function (o) { return new T.Vector2((o[0] - w / 2) * k, (base - o[1]) * k); }));
+    });
+    loops.forEach(function (p) { (T.ShapeUtils.area(p) > 0 ? outer : holes).push(p); });
+    function inside(o, p) { var r = false, a, b; for (a = 0, b = p.length - 1; a < p.length; b = a++) { if ((p[a].y > o.y) !== (p[b].y > o.y) && o.x < (p[b].x - p[a].x) * (o.y - p[a].y) / (p[b].y - p[a].y) + p[a].x) { r = !r; } } return r; }
+    outer.forEach(function (p) {
+      var s = new T.Shape(p), b = h * 0.035;
+      holes.forEach(function (o) { if (inside(o[0], p)) { s.holes.push(new T.Path(o)); } });
+      var geo = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: b, bevelSegments: 3, curveSegments: 1 });
+      geo.translate(0, 0, -depth / 2);
+      g.add(K.mesh(soft(geo, 0.7), mat));
+    });
+    g.userData.w = w * k;
+    return g;
+  }
+  /* smooth shading across small angles, hard edges at large ones */
+  function soft(geo, crease) {
+    var p = geo.attributes.position, n = p.count, F = [], at = {}, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), out = new Float32Array(n * 3), lim = Math.cos(crease), i, id, s;
+    function key(q) { return Math.round(p.getX(q) * 2000) + "_" + Math.round(p.getY(q) * 2000) + "_" + Math.round(p.getZ(q) * 2000); }
+    for (i = 0; i < n; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a);
+      s = new T.Vector3().crossVectors(b, c); s.l = s.length(); if (s.l) { s.divideScalar(s.l); } F.push(s);
+      for (id = i; id < i + 3; id++) { (at[key(id)] = at[key(id)] || []).push(s); }
+    }
+    for (i = 0; i < n; i++) {
+      s = F[(i / 3) | 0]; a.set(0, 0, 0);
+      at[key(i)].forEach(function (q) { if (q.dot(s) > lim) { a.addScaledVector(q, q.l); } });
+      if (a.lengthSq() < 1e-14) { a.copy(s); }
+      a.normalize(); out[i * 3] = a.x; out[i * 3 + 1] = a.y; out[i * 3 + 2] = a.z;
+    }
+    geo.setAttribute("normal", new T.BufferAttribute(out, 3));
+    return geo;
+  }
+  function pic(K, src) { return src && K.words.sets.img[src] || null; }
+  /* draws a picture into a box without stretching it */
+  function fit(x, im, a, b, w, h) { var iw = im.naturalWidth || 100, ih = im.naturalHeight || 100, k = Math.min(w / iw, h / ih); x.drawImage(im, a + (w - iw * k) / 2, b + (h - ih * k) / 2, iw * k, ih * k); }
+  function lines(x, text, w, max) {
+    var out = [], l = "";
+    text.split(" ").forEach(function (t) { var n = l ? l + " " + t : t; if (l && x.measureText(n).width > w) { out.push(l); l = t; } else { l = n; } });
+    out.push(l);
+    if (out.length > max) { out = out.slice(0, max); out[max - 1] = out[max - 1].replace(/\W*$/, "") + "…"; }
+    return out;
+  }
+
+  /* the results as three tiers of solid numerals */
+  S.figures = function (K) {
+    var G = new T.Group(), V = K.words.sets.figures.slice(0, 3), mats = [K.phys(0xdfe4ea, 0.4, 0.75, { clearcoat: 0.6, clearcoatRoughness: 0.15 }), K.ivory, K.mint];
+    G.rotation.y = -0.3;
+    V.forEach(function (t, i) { /* the first stands on top, at the back */
+      var r = V.length - 1 - i, y = r * 1.5, o = solid(t, K.font(200, 800, "wide"), 1, 0.62, mats[i], K), k = Math.min(6.7 / o.userData.w, 1.62);
+      o.scale.set(k, k, 1); o.position.set(-3.45 + o.userData.w * k / 2, y + 0.02, 1.35 - r * 1.35); G.add(o);
+      if (r) { G.add(K.mesh(rbox(7.6, y, 1.35, 0.07, 3), K.graphite, 0, y / 2, 1.35 - r * 1.35)); }
+    });
+    return { add: G, still: 2, shots: [[0, 2.05, 0, 15.4, 0, 0.2], [-0.2, 1.9, 0.4, 9.6, 0.3, 0.13]], tick: function (t) { G.rotation.y = -0.3 + Math.sin(t * 0.35) * 0.05; } };
+  };
+
+  /* how I keep quality high: one labeled item, and the five steps lying over it as plates of glass. mode(1) takes it apart */
+  S.layers = function (K) {
+    var D = K.words.sets, G = new T.Group(), P = [], open = 0, cols = [0xffd23f, 0x7fe9b4, 0xffa06b, 0x9db8ff, 0xf6f3ea], w = 5.2, d = 3.5;
+    G.rotation.y = -0.5;
+    var road = tex(1040, 700, function (x, a, b) {
+      var g = x.createLinearGradient(0, 0, 0, b * 0.5), i; g.addColorStop(0, "#26306a"); g.addColorStop(0.7, "#d9785a"); g.addColorStop(1, "#ffc07a"); x.fillStyle = g; x.fillRect(0, 0, a, b * 0.5);
+      for (i = 0; i < 16; i++) { x.fillStyle = i % 2 ? "#2a2446" : "#352c55"; x.fillRect(i * 68 - 10, b * 0.5 - 60 - rnd(i) * 130, 62, 200); }
+      x.fillStyle = "#30343c"; x.beginPath(); x.moveTo(a * 0.42, b * 0.47); x.lineTo(a * 0.58, b * 0.47); x.lineTo(a * 1.25, b); x.lineTo(-a * 0.25, b); x.fill();
+      x.fillStyle = "#4b4a56"; x.fillRect(0, b * 0.5, 0, 0); x.fillStyle = "#efe9da"; for (i = 0; i < 5; i++) { x.fillRect(a / 2 - 3 - i * 3, b * 0.52 + i * i * 20, 6 + i * 6, 14 + i * 15); }
+      x.fillStyle = "#f3efe5"; rr(x, 560, 330, 260, 190, 34); x.fill(); x.fillStyle = "#1d2630"; rr(x, 592, 346, 196, 70, 18); x.fill(); x.fillStyle = "#ff3d4f"; rr(x, 574, 440, 52, 28, 8); x.fill(); rr(x, 754, 440, 52, 28, 8); x.fill(); x.fillStyle = "#14181d"; x.fillRect(582, 512, 44, 36); x.fillRect(754, 512, 44, 36);
+      x.fillStyle = "#23935d"; rr(x, 300, 320, 130, 120, 20); x.fill(); x.fillStyle = "#132019"; x.fillRect(316, 336, 98, 40);
+    });
+    var base = K.group(0, 0.17, 0, K.mesh(rbox(w, 0.3, d, 0.12, 4), K.black)), rd = K.decal(w - 0.16, d - 0.16, road, true); rd.rotation.x = -PI / 2; rd.position.y = 0.152; base.add(rd); G.add(base);
+    var art = [
+      function (x) { for (var i = 0; i < 5; i++) { x.lineWidth = 9; rr(x, 70, 70 + i * 116, 52, 52, 12); x.stroke(); x.beginPath(); x.moveTo(82, 96 + i * 116); x.lineTo(94, 110 + i * 116); x.lineTo(114, 82 + i * 116); x.stroke(); x.fillRect(160, 84 + i * 116, 460 + rnd(i) * 300, 22); } },
+      function (x) { x.lineWidth = 14; [[540, 306, 300, 260], [280, 296, 170, 164]].forEach(function (q) { x.strokeRect(q[0], q[1], q[2], q[3]); x.fillRect(q[0] - 7, q[1] - 48, q[2] * 0.62, 48); }); },
+      function (x) { x.lineWidth = 12; x.setLineDash([34, 22]); x.strokeRect(120, 130, 380, 440); x.setLineDash([]); x.beginPath(); x.moveTo(770, 200); x.lineTo(930, 480); x.lineTo(610, 480); x.closePath(); x.lineJoin = "round"; x.stroke(); x.fillRect(760, 292, 20, 96); x.fillRect(760, 412, 20, 22); },
+      function (x) { x.lineWidth = 26; x.lineCap = x.lineJoin = "round"; [[230, 350, 1], [520, 350, 1], [810, 350, 1]].forEach(function (q) { x.beginPath(); x.arc(q[0], q[1], 104, 0, 7); x.stroke(); x.beginPath(); x.moveTo(q[0] - 46, q[1] + 4); x.lineTo(q[0] - 10, q[1] + 40); x.lineTo(q[0] + 50, q[1] - 36); x.stroke(); }); },
+      function (x) { [180, 300, 250, 390, 350, 470].forEach(function (h, i) { rr(x, 130 + i * 136, 600 - h, 84, h, 14); x.fill(); }); }
+    ];
+    D.steps.slice(0, 5).forEach(function (s, i) {
+      var c = new T.Color(cols[i]), g = new T.Group(), m = K.phys(cols[i], 0.12, 0, { transparent: true, opacity: 0.3, clearcoat: 1, clearcoatRoughness: 0.05, side: T.FrontSide, depthWrite: false }), css = "#" + c.getHexString();
+      var pl = K.mesh(rbox(w, 0.13, d, 0.06, 3), m); pl.receiveShadow = false;
+      var a = K.decal(w - 0.3, d - 0.3, tex(1040, 700, function (x) { x.strokeStyle = x.fillStyle = css; art[i](x); })); a.rotation.x = -PI / 2; a.position.y = 0.07;
+      var l = K.tag(s, K.phys(cols[i], 0.32, 0, { clearcoat: 0.8, emissive: cols[i], emissiveIntensity: 0.12 }), INK, 0.42); l.position.set(-w / 2 + l.userData.w / 2 + 0.14, 0, d / 2 + 0.03);
+      g.add(pl, a, l); G.add(g); P.push(g);
+    });
+    return { add: G, still: 2, shots: [[0, 1.1, 0, 12.4, 0, 0.42], [0, 2.5, 0, 9.4, 0.1, 0.27]], mode: function (v) { open = v; }, tick: function (t) {
+      P.forEach(function (g, i) { var n = P.length - i, o = sm(open * 1.5 - i * 0.1); /* the first step lies on top */
+        g.position.set(0, 0.36 + n * lerp(0.27, 0.92, o) + Math.sin(t * 0.9 + i) * 0.02, 0); g.rotation.y = lerp(0, Math.sin(t * 0.5 + i * 1.3) * 0.03, o); });
+    } };
+  };
+
+  /* the tools and skills as a wall of blocks. pick(i) turns the blocks over to another group of skills */
+  S.skills = function (K) {
+    var D = K.words.sets, G = new T.Group(), N = 0, tiles = [], cur = D.groupAt || 0, flip = 1, last = 0, cache = {}, i, tg = rbox(1.32, 1.32, 0.62, 0.24, 4);
+    D.groups.forEach(function (g) { N = Math.max(N, g.length); });
+    function face(gi, k) {
+      var s = (D.groups[gi] || [])[k], id = gi + ":" + k;
+      if (!s) { return null; }
+      return cache[id] || (cache[id] = tex(256, 256, function (x) {
+        var im = pic(K, s.src);
+        if (im) { fit(x, im, 44, 44, 168, 168); } else { x.fillStyle = "#14181d"; x.font = K.font(s.text.length > 2 ? 74 : 124, 700); x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(s.text, 128, 136); }
+      }));
+    }
+    function place(n, k) { /* where block k of n stands: [x, y, scale] */
+      var c = n > 9 ? 5 : n > 4 ? 3 : 2, rows = Math.ceil(n / c), r = Math.floor(k / c), inRow = r === rows - 1 ? n - r * c : c, s = n > 9 ? 1 : n > 4 ? 1.14 : 1.62, gap = 1.56 * s;
+      return [((k % c) - (inRow - 1) / 2) * gap, 0.86 * s + (rows - 1 - r) * gap, s];
+    }
+    for (i = 0; i < N; i++) {
+      var g = new T.Group(), a = K.decal(0.96, 0.96, face(cur, 0) || face(0, 0), true), b = K.decal(0.96, 0.96, face(cur, 0) || face(0, 0), true);
+      a.position.z = 0.314; b.position.z = -0.314; b.rotation.x = PI; g.add(K.mesh(tg, K.ivory), a, b);
+      g.userData = { a: a, b: b, p: null }; G.add(g); tiles.push(g);
+    }
+    function show(gi, side) { tiles.forEach(function (q, k) { var t = face(gi, k), m = q.userData[side].material; if (t) { m.map = t; m.needsUpdate = true; } }); }
+    show(cur, "a");
+    var from = cur, turn = 0;
+    G.rotation.y = -0.34;
+    return { add: G, still: 2, shots: [[0, 2.35, 0, 15.6, 0, 0.1], [0, 2.4, 0, 9, 0.2, 0.1]],
+      pick: function (n) { if (n === cur) { return; } from = cur; cur = n; turn++; show(cur, turn % 2 ? "b" : "a"); flip = 0; },
+      tick: function (t) {
+        var dt = Math.min(0.06, Math.max(0, t - last)), A = D.groups[from].length, B = D.groups[cur].length; last = t;
+        if (flip < 1) { flip = Math.min(1, flip + dt / 1.15); }
+        tiles.forEach(function (q, k) {
+          var e = sm(seg(flip, k * 0.024, 0.6 + k * 0.024)), p = place(A, Math.min(k, A - 1)), r = place(B, Math.min(k, B - 1)), sa = k < A ? p[2] : 0, sb = k < B ? r[2] : 0, x = lerp(p[0], r[0], e), s = lerp(sa, sb, e);
+          q.visible = s > 0.01; q.scale.setScalar(Math.max(0.001, s));
+          q.position.set(x, lerp(p[1], r[1], e) + Math.sin(t * 0.8 + k * 0.7) * 0.035, -x * x * 0.035 + Math.sin(e * PI) * 1.1);
+          q.rotation.set((turn - 1 + e) * PI * (turn ? 1 : 0), 0, 0); q.rotation.order = "YXZ"; q.rotation.y = -x * 0.06;
+        });
+      } };
+  };
+
+  /* the roles as a staircase: the oldest at the bottom, the current one on top */
+  S.career = function (K) {
+    var G = new T.Group(), R = K.words.sets.roles, n = R.length, w = Math.min(1.6, 8.6 / n), tall = 3 / n, flags = [];
+    G.rotation.y = -0.36;
+    R.forEach(function (r, i) {
+      var h = 0.5 + i * tall, x = (i - (n - 1) / 2) * w, m = r.now ? K.mint : K.graphite, yr = K.decal(w * 0.8, w * 0.3, tex(320, 120, function (c) { c.font = K.font(82, 700, "wide"); c.fillStyle = r.now ? INK : "#f4f2ea"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.year, 160, 64); }));
+      G.add(K.mesh(rbox(w - 0.05, h, 2.5, 0.08, 3), m, x, h / 2, 0)); yr.position.set(x, h - 0.27, 1.252); G.add(yr);
+      var s = K.group(x, h, 0.35), im = pic(K, r.src), lg = K.decal(w * 0.78, w * 0.56, tex(420, 300, function (c) { if (im) { fit(c, im, 20, 20, 380, 260); } else { c.fillStyle = "#14181d"; c.font = K.font(110, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.text, 210, 156); } }), true);
+      s.add(K.mesh(rbox(w * 0.9, w * 0.68, 0.2, 0.08, 4), K.ivory, 0, w * 0.34, 0)); lg.position.set(0, w * 0.34, 0.103); s.add(lg); s.rotation.x = -0.05; G.add(s);
+      if (r.now) { var f = K.tag(r.now, K.mint, INK, 0.44); f.position.set(x, h + w * 0.68 + 0.5, 0.35); G.add(f); flags.push(f); }
+    });
+    return { add: G, still: 2, shots: [[0, 2.3, 0, 16, 0, 0.2], [1.6, 2.4, 0, 8, 0.2, 0.16]], tick: function (t) { flags.forEach(function (f) { f.rotation.y = Math.sin(t * 1.1) * 0.22; }); } };
+  };
+
+  /* the degrees as books under a graduation cap, with the crests as medals */
+  S.degrees = function (K) {
+    var G = new T.Group(), B = K.words.sets.books, y = 0, cols = [0x7a1f2e, 0x1f5a4a, 0x26407c, 0x8a5a1c], cap = new T.Group(), cloth = K.phys(0x15171c, 0.78, 0, { sheen: 0.6 }), gold = K.phys(0xffc23a, 0.35, 0.15, { clearcoat: 0.5 }), i;
+    G.rotation.y = -0.34;
+    B.slice().reverse().forEach(function (b, n) {
+      var h = 0.72, w = 5 - n * 0.3, d = 3.3 - n * 0.14, g = K.group((n % 2 ? 0.14 : -0.08), y + h / 2, 0), m = K.phys(cols[n % 4], 0.5, 0, { clearcoat: 0.25 });
+      g.rotation.y = [0.05, -0.07, 0.04][n % 3];
+      g.add(K.mesh(rbox(w, 0.08, d, 0.035, 2), m, 0, h / 2 - 0.04, 0), K.mesh(rbox(w, 0.08, d, 0.035, 2), m, 0, -h / 2 + 0.04, 0), K.mesh(rbox(w - 0.02, h, 0.14, 0.06, 3), m, 0, 0, d / 2 - 0.05), K.mesh(rbox(w - 0.22, h - 0.14, d - 0.2, 0.02, 1), K.ivory, 0, 0, -0.08));
+      var t = K.decal(w - 0.5, h - 0.16, tex(1200, 150, function (x, a) { var s = 78; x.font = K.font(s, 650); while (x.measureText(b).width > a - 60 && s > 30) { s -= 3; x.font = K.font(s, 650); } x.fillStyle = "#ffdf9a"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, a / 2, 80); }));
+      t.position.set(0, 0, d / 2 + 0.024); g.add(t); G.add(g); y += h;
+    });
+    cap.add(K.mesh(lathe([[0, 0], [1.08, 0], [1.14, 0.06], [1.02, 0.72], [0.9, 0.86], [0, 0.88]], 56), cloth, 0, 0, 0));
+    var bd = K.mesh(rbox(3.3, 0.1, 3.3, 0.045, 3), cloth, 0, 0.92, 0); bd.rotation.y = PI / 4 + 0.12; cap.add(bd, K.mesh(new T.SphereGeometry(0.12, 24, 12), gold, 0, 1, 0));
+    var cord = new T.CatmullRomCurve3([[0, 1.02, 0], [0.6, 1.02, 0.5], [1.32, 1.0, 1.06], [1.44, 0.8, 1.16], [1.45, 0.2, 1.17]].map(function (q) { return new T.Vector3(q[0], q[1], q[2]); })), ts = K.group(1.45, 0.2, 1.17);
+    cap.add(K.mesh(new T.TubeGeometry(cord, 40, 0.032, 8), gold)); ts.add(K.mesh(new T.SphereGeometry(0.1, 20, 12), gold));
+    for (i = 0; i < 16; i++) { var an = i / 16 * PI * 2, th = K.mesh(new T.CylinderGeometry(0.018, 0.022, 0.62, 6), gold, Math.cos(an) * 0.06, -0.36, Math.sin(an) * 0.06); th.rotation.set(Math.sin(an) * 0.1, 0, -Math.cos(an) * 0.1); ts.add(th); }
+    cap.add(ts); cap.position.set(-0.1, y, 0); cap.rotation.set(0.03, 0.2, -0.04); G.add(cap);
+    /* the crests */
+    K.words.sets.crests.slice(0, 2).forEach(function (c, n) {
+      var g = K.group(n ? 3.55 : -3.45, 0.98, n ? 1.0 : 1.5), im = pic(K, c.src), f = K.decal(1.5, 1.5, tex(420, 420, function (x) { x.beginPath(); x.arc(210, 210, 208, 0, 7); x.fillStyle = "#f7f4ea"; x.fill(); if (im) { fit(x, im, 66, 66, 288, 288); } else { x.fillStyle = "#14181d"; x.font = K.font(104, 700); x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(c.text, 210, 218); } }), true);
+      g.add(K.mesh(new T.CylinderGeometry(0.96, 0.96, 0.2, 64).rotateX(PI / 2), K.brass), K.mesh(new T.TorusGeometry(0.88, 0.07, 14, 64), K.brass, 0, 0, 0.1)); f.position.z = 0.112; g.add(f);
+      g.rotation.set(-0.16, n ? -0.2 : 0.42, 0); G.add(g);
+    });
+    /* a rolled diploma */
+    var ro = K.group(0.9, 0.27, 2.75, K.mesh(new T.CylinderGeometry(0.26, 0.26, 2.7, 40).rotateZ(PI / 2), K.ivory), K.mesh(new T.CylinderGeometry(0.278, 0.278, 0.34, 40).rotateZ(PI / 2), K.phys(0xc42038, 0.45, 0))); ro.rotation.y = 0.22; G.add(ro);
+    return { add: G, still: 2, shots: [[0, 1.85, 0.2, 15.2, 0, 0.24], [-0.2, 1.75, 0.6, 9.2, 0.42, 0.3]], tick: function (t) { ts.rotation.z = Math.sin(t * 1.3) * 0.09; cap.rotation.y = 0.2 + Math.sin(t * 0.4) * 0.05; } };
+  };
+
+  /* the certificates on a slowly turning ring */
+  S.certs = function (K) {
+    var G = new T.Group(), R = new T.Group(), L = K.words.sets.certs, n = L.length, w = 2.5, h = 1.78, rad = Math.max(2.6, n * (w + 0.12) / (PI * 2)), k = Math.min(1, 4 / rad);
+    L.forEach(function (c, i) {
+      var a = i / n * PI * 2, g = K.group(Math.sin(a) * rad, 0.42 + h / 2, Math.cos(a) * rad), t = tex(750, 534, function (x, W, H) {
+        var q = 50; x.fillStyle = "#f8f5ec"; rr(x, 0, 0, W, H, 26); x.fill(); x.strokeStyle = "#d8b45a"; x.lineWidth = 5; rr(x, 22, 22, W - 44, H - 44, 14); x.stroke();
+        c.src.forEach(function (s) { var im = pic(K, s); if (im) { fit(x, im, q, 48, 84, 84); q += 104; } });
+        x.fillStyle = "#14181d"; x.font = K.font(56, 700); lines(x, c.title, W - 104, 4).forEach(function (l, j) { x.fillText(l, 50, 208 + j * 63); });
+        x.fillStyle = "#5b6068"; x.font = K.font(33, 500); x.fillText(c.by, 50, H - 52);
+      });
+      [0, 1].forEach(function (s) { var d = K.decal(w - 0.06, h - 0.06, t, true); d.position.z = s ? -0.053 : 0.053; d.rotation.y = s ? PI : 0; g.add(d); });
+      g.add(K.mesh(rbox(w, h, 0.1, 0.045, 3), K.ivory)); g.rotation.y = a; R.add(g);
+    });
+    G.add(K.mesh(lathe([[0, 0], [rad + 0.5, 0], [rad + 0.62, 0.08], [rad + 0.62, 0.24], [rad + 0.5, 0.32], [0, 0.32]], 96), K.graphite), K.mesh(new T.TorusGeometry(rad + 0.56, 0.035, 10, 120).rotateX(PI / 2), K.mint, 0, 0.3, 0), R);
+    G.scale.setScalar(k);
+    return { add: G, still: 1.2, shots: [[0, 1.1, 0, 16.6, 0, 0.27], [0, 1.2, 0, 9, 0, 0.2]], tick: function (t) { R.rotation.y = -t * 0.13; } };
+  };
+
+  /* =========================================================================================================================
      the renderer and the places that show the scenes
      ========================================================================================================================= */
   /* a set, built with its own signal colour */
@@ -702,7 +929,7 @@
     function dress(q) {
       if (q.th === th) { return; }
       var c = THEMES[th];
-      q.th = th; rooms = rooms || roomsNow(); var bg = new T.Color(rooms[q.kind]);
+      q.th = th; rooms = rooms || roomsNow(); var bg = new T.Color(rooms[ROOM[q.kind] || q.kind]);
       q.s.background.copy(bg); q.s.fog.color.copy(bg); q.floor.material.color.copy(bg).multiplyScalar(0.12); q.floor.material.opacity = th === "light" ? 0.34 : 0.62; /* the floor only catches the shadow, so the set stands in the colour of the page */ q.s.environmentIntensity = c.env;
       q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.hemi.intensity = c.hemi;
     }
@@ -817,7 +1044,9 @@
      the page scrolls (js/film.js says where it is); the sets that are not on camera wait under the floor and come up on lifts.
      keys: a list of { kind, shot, side } - kind "" is the whole studio; side: 1 the object stands right, -1 left, 0 in the middle
      ========================================================================================================================= */
-  var PLACE = { video: [-15.2, 5.2], noise: [-9.6, -2.6], transcript: [-4.7, 6.2], context: [4.9, 6.2], voice: [9.8, -2.4], dataset: [15.4, 5] };
+  var PLACE = { video: [-14.6, 5], noise: [-9.4, -2.8], transcript: [-5.2, 6.2], voice: [7, 6], dataset: [15, 3.4], context: [24, 5],
+    figures: [6, 34], layers: [-22, 60], skills: [-10, 54], career: [2, 60], degrees: [14, 54], certs: [26, 60] };
+  var CAST = { video: 1, noise: 1, transcript: 1, voice: 1, dataset: 1 }; /* the sets that stand in the opening shot */
   function world(o) {
     T = window.SanjidLanyard && window.SanjidLanyard.THREE;
     if (!T) { throw new Error("three.js missing"); }
@@ -846,7 +1075,7 @@
 
     function colours() {
       var c = THEMES[th];
-      Object.keys(SIG).forEach(function (k) { if (k !== "portrait") { room[k] = new T.Color(o.rooms[k]); } });
+      Object.keys(SIG).forEach(function (k) { if (k !== "portrait") { room[k] = new T.Color(o.rooms[ROOM[k] || k]); } });
       room[""] = new T.Color(o.rooms.studio);
       Object.keys(room).forEach(function (k) { fl[k] = room[k].clone(); fl[k].multiplyScalar(FLOOR[th]); tint[k] = new T.Color(k ? TINT[k] : 0xffffff); });
       s.environmentIntensity = c.env; rim.intensity = c.rim; hemi.intensity = c.hemi * 1.25;
@@ -868,10 +1097,12 @@
         var d = build(kind, K), g = new T.Group();
         g.add(d.add); g.position.set(PLACE[kind][0], -9, PLACE[kind][1]);
         d.tick(d.still);
-        return warm(g).then(idle).then(function () { if (dead) { return; } g.visible = false; s.add(g); sets[kind] = { d: d, g: g, t: d.still, born: -1 }; });
+        return warm(g).then(idle).then(function () { if (dead) { return; } g.visible = false; s.add(g); sets[kind] = { d: d, g: g, t: d.still, born: -1 }; if (d.pick && picks[kind] !== undefined) { d.pick(picks[kind]); } });
       });
       return chain;
     }
+    var picks = {};
+    function pick(kind, n) { picks[kind] = n; if (sets[kind] && sets[kind].d.pick) { sets[kind].d.pick(n); } }
     function size(w, h) { if (w === W && h === H) { return; } W = w; H = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }
     function lower() { if (dpr > 0.8) { dpr = dpr > 1.3 ? 1.25 : dpr > 1 ? 1 : 0.8; W = 0; } else { return false; } return true; }
 
@@ -886,7 +1117,8 @@
       f = Math.max((tall ? 8.6 : 14.4) / w2, 20) / 13.8;
       return { x: set[0] + sh[0] + (k.shot && !tall && k.kind === "dataset" ? 1.9 : 0), y: sh[1], z: set[1] + sh[2], r: sh[3] * f * (k.shot ? (tall ? (k.kind === "context" ? 1.55 : 1.15) : k.kind === "dataset" ? 2.5 : k.kind === "noise" ? 1.95 : 1.62) : 1), a: sh[4] + (k.shot ? 0 : -0.1 * k.side), b: sh[5], ox: tall ? 0 : (k.shot ? 0.23 : 0.215) * k.side, oy: tall ? (k.shot && k.kind === "context" ? 0.255 : 0.2) : 0.01, sc: 1, fx: set[0], fz: set[1] };
     }
-    function upOf(k, kind) { return !k.kind ? 1 : k.kind === kind ? 1 : 0; }
+    function upOf(k, kind) { return !k.kind ? CAST[kind] || 0 : k.kind === kind ? 1 : 0; }
+    function modeOf(k, other, kind) { return k.kind === kind ? +k.shot : other.kind === kind ? +other.shot : 0; }
 
     /* draws the moment e (0 to 1) of the way from key a to key b; dt in seconds, 0 for a still */
     function draw(a, b, e, dt, px, py) {
@@ -904,6 +1136,7 @@
         q = sets[n]; if (q.born < 0 && !dt) { q.born = 1; } if (dt) { q.born = Math.min(1, Math.max(0, q.born) + dt / 1.2); }
         up = sm(lerp(upOf(a, n), upOf(b, n), e)) * (q.born < 1 ? settle(q.born) : 1); y = -7.5 * (1 - up);
         q.g.visible = up > 0.02; q.g.position.y = y;
+        if (q.d.mode) { q.d.mode(lerp(modeOf(a, b, n), modeOf(b, a, n), e)); }
         if (q.g.visible) { q.t += dt; q.d.tick(dt || q.t > q.d.still ? q.t : q.d.still); }
       });
       up = sm(lerp(a.kind || a.shot === "top" ? 0 : 1, b.kind || b.shot === "top" ? 0 : 1, e)); man.visible = up > 0.02; man.position.y = -10.4 * (1 - up); lift.man = up;
@@ -921,7 +1154,7 @@
       env.dispose(); renderer.dispose();
       if (gl.parentNode) { gl.parentNode.removeChild(gl); }
     }
-    return { canvas: gl, warm: function () { return warm(s); }, add: add, size: size, theme: theme, draw: draw, lower: lower, destroy: destroy };
+    return { canvas: gl, warm: function () { return warm(s); }, add: add, size: size, theme: theme, draw: draw, pick: pick, lower: lower, destroy: destroy };
   }
   window.SanjidScenes = { create: create, world: world, rooms: roomsNow, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
 })();
