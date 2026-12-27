@@ -24,8 +24,8 @@ window.PORTFOLIO = {
       flipLabel: "Flip card",
       front: { name: "Md. Sanjid Jaman Himel", title: "Data Annotation Analyst" },
       back: { wordmark: "Sanjid.", rows: [{ k: "Email", v: "sanjidjamanhimel@gmail.com" }, { k: "LinkedIn", v: "linkedin.com/in/sanjidjamanhimel" }] },
-      band: { text: "Sanjid.", colors: ["#6fe3a9", "#53d0c4"] },
-      settings: { orientation: "portrait", cardColor: "#0b0d1c", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.7, strapLength: 0.25, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
+      band: { text: "Sanjid.", colors: ["#ffd23f", "#ffb01f"] },
+      settings: { orientation: "portrait", cardColor: "#101216", finish: "glossy", metal: "silver", cornerRadius: 0.3, size: 0.7, strapLength: 0.25, strapWidth: 0.65, gravity: 1, damping: 0.6, elasticity: 0.4, breeze: 0.25 }
     }
   },
   orgs: {
@@ -58,21 +58,11 @@ window.PORTFOLIO = {
   ],
   /* the theme button in the menu (light or dark; the site follows the device until a visitor chooses) */
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
-  /* Home hero: name and location are in profile above; the ID card is profile.lanyard. The bio is about.lead and about.paragraphs.
-     badge: the pill over the name. chips: a row of links into the page
-     (tab opens that tab of the skills section). glance: the figures under the hero, counted from the content by key
-     (projects, roles, certs, languages). openTo: the kinds of work, beside the figures.
-     hello is the label over the framed portrait (when it stands in for the card), nameTag the tag on the frame that appears when
-     the mouse is over the name. The data strands behind it are set in strands below.
-     facts are shown on the story page as its three big figures ("projects" is replaced by the number of projects in work). */
+  /* Home hero: the name is profile.name, the words are about.lead and about.paragraphs. glance: the figures under the film, counted
+     from the content by key (projects, roles, certs, languages); tab opens that tab of the skills section. openTo: the kinds of work.
+     nameTag: the label on the box around the portrait in the 3D scene. facts are shown on the story page as its three big figures
+     ("projects" is replaced by the number of projects in work). */
   hero: {
-    badge: "Open to remote annotation & AI data work",
-    chips: [
-      { label: "Sociology graduate", href: "#education" },
-      { label: "Data annotation", href: "#projects" },
-      { label: "Quality assurance", href: "#process" },
-      { label: "Bengali–English linguist", href: "#skills", tab: "languages" }
-    ],
     glance: {
       heading: "At a glance",
       items: [
@@ -87,30 +77,12 @@ window.PORTFOLIO = {
       items: ["Data annotation roles", "Annotation QA roles", "AI trainer work", "Bengali–English linguist work"]
     },
     socials: { linkedin: "LinkedIn", github: "GitHub", email: "Email" },
-    hello: "Hi, I'm Sanjid",
-    nameTag: "Name",
+    nameTag: "Sanjid",
     facts: [
       { value: "projects", label: "annotation projects" },
       { value: "4", label: "data types: video, audio, text, images" },
       { value: "2", label: "main languages: Bengali and English" }
     ]
-  },
-  /* The data strands (js/strands.js): glowing data streams behind the top of every page, clear at the top and softer and fainter
-     further down. enabled: false turns them off everywhere; remove a page's name from pages to turn them off there (home, work,
-     education, experience, skills, certs, story). desktop (1000 px wide and up) and phone: how many strands and how smooth (points).
-     fade: floor is the faintest they get (they never vanish); home and pages are how many screen heights it takes to get there;
-     workStart is where they start on the work page, so its project wall stays the focus. On the story page they fade out by the end
-     of the first scene.
-     trail (home only): instead of fanning out at the top, the strands start behind the ID card, run down the whole page behind the
-     sections and gather into the email button in Contact. floor is how faint they get while a section fills the screen (between
-     sections they come up a little); at the top and at Contact they are at full strength. enabled: false gives home the top fan. */
-  strands: {
-    enabled: true,
-    pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
-    desktop: { strands: 46, points: 60 },
-    phone: { strands: 26, points: 40 },
-    fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
-    trail: { enabled: true, floor: 0.2 }
   },
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
@@ -168,26 +140,17 @@ window.PORTFOLIO = {
   },
   work: {
     heading: "Selected projects",
-    intro: "Swipe through my projects, or open one to see the brief, how I worked and the results.",
+    intro: "Scroll through my projects, or open one to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
-       The first one gives the project its colour on its card and in the quality stack.
-       The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
-       summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
-       reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
+       The first one gives the project its colour in the quality stack.
+       The home page shows every project in the film (js/film.js), in the order written, on two screens: the whole 3D set with its
+       title and summary, then a close-up with its line and the first two metrics. The words of the film are in carousel.
        closeups (optional) names three close-ups of the visual, used by the work page, the quality stack and the story, each
        with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
        label (optional) is the project's caption on the work page cards. */
     carousel: {
       open: "View details",
-      current: "Current",
-      counter: "{n} / {total}",
-      slide: "{n} of {total}",
-      more: "+{n} more",
-      prev: "Previous project",
-      next: "Next project",
-      pause: "Pause",
-      play: "Play",
       label: "Projects"
     },
     /* The project visuals in 3D (js/scenes.js): one scene per kind of "visual". describe is what a screen reader says for each

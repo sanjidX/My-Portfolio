@@ -12,45 +12,23 @@ Plain HTML, CSS and JavaScript. No build step.
 - **Light and dark:** the sun/moon button in the bar switches the theme and remembers the choice; until a visitor chooses, the site follows the device's setting. A short script at the top of each page sets the theme before anything is drawn, so there is no flash. My story is always dark (its 3D scene is a dark room). The button's words are in the `theme` block.
 - Link previews: once the site is live, change `assets/og-image.jpg` in the `og:image` meta tag of each page to the full web address of that image.
 
-## Data strands (every page)
+## The look: rooms and one typeface
 
-The glowing strands behind each page are streams of data. On the inner pages they enter as one bundle at the left and fan out behind the page title (or the robot, on My story). On the home page they are one trail: they come out from behind the ID card, open out, weave down the whole page behind the sections and gather again into the email button in Contact. They gather where the visitor points; a light packet that passes through that bright knot gets labeled and turns mint, and a click on empty space sends a pulse along every strand. The code is `js/strands.js`; the settings are in `js/content.js`, in the `strands` block:
+Every project has a room, a solid colour its 3D set stands in. The rooms are the `--rm-` variables at the top of `css/style.css`, once for the dark theme and once for the light one; the matching `--sg-` variable is the colour of links and marks in that room. The 3D scenes read the same variables, so a colour is changed in one place. Everything else (secondary text, lines, tints, buttons) is worked out from the room's colour.
 
-```js
-strands: {
-  enabled: true,
-  pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
-  desktop: { strands: 46, points: 60 },
-  phone: { strands: 26, points: 40 },
-  fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
-  trail: { enabled: true, floor: 0.2 }
-}
-```
+A page or section is put in a room with `data-room="video"` (or `noise`, `transcript`, `context`, `voice`, `dataset`). On the home page that is in `index.html`; on the inner pages it is the last argument of `pHead(...)` in `js/main.js`, which also picks the 3D set behind the page's name.
 
-**The home trail (`trail`).** It is laid out over the whole page and only the stretch on screen is drawn, so it scrolls with the page. Its strength follows where the visitor is: full at the top and when Contact is in the middle of the screen, faint (`trail.floor`) while a section fills the screen, a little brighter where one section gives way to the next; it eases between these in about a third of a second. The light packets run the whole way, from the card down to the email button. While the trail's end is on screen the contact card lets it show through faintly and the email button lights up. `trail.enabled: false` gives the home page the fan instead.
-
-**How they fade (the fan).** At the top of a page they are at full strength. As the visitor scrolls they grow vaguer (fewer, fainter, wider, calmer) until they reach `fade.floor` and then stay there as a background to the end of the page. Scrolling back up brings them back. The fade is measured in screen heights: `fade.home` on the home page, `fade.pages` on every other page. The work page starts already softened, at `fade.workStart`. On the My story page they fade out completely by the end of the first scene and stop, because the 3D story takes over.
-
-- **Turn them off everywhere:** set `enabled: false`.
-- **Turn them off on one page:** remove that page from `pages`. The names are `home`, `work`, `education`, `experience`, `skills`, `certs` (Certifications) and `story`.
-- **Softer or stronger background:** `fade.floor` (0 makes them disappear, 1 means no fade). **Slower or faster fade:** `fade.home` and `fade.pages`.
-- **Change how many:** `strands`. `desktop` applies from 1000 px wide, `phone` below that. **Smoothness:** `points` is the number of points along each strand; more costs more speed.
-
-**In the light theme they are ink:** the same strands, drawn as coloured ink on the page instead of light, and fainter behind text. Their colours are `--st1` to `--st3` in `css/style.css`, set once per theme.
-
-They start still: after the page has loaded, one still frame is drawn, and they begin to move on the visitor's first input (see "What starts when" below).
-
-Only one 3D scene runs at full rate: when the ID card or the story is on screen and the strands are at the floor, the strands stand still and the other scene gets the frames. With reduced motion or data saver they are drawn still and redrawn only when the fade changes; without WebGL the same shapes are drawn flat. On a slow device they halve their own number.
+The typeface is Mona Sans in one variable file (weight 200 to 900, width 75 to 125 percent). Geist Mono is only for timestamps and codes in the drawings.
 
 ## Kinds of data
 
-Each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. The first entry gives the project its colour (the matching `--fl-` variable at the top of `css/style.css`) on its card and in the quality stack. Their names come from `focus.items`.
+Each project's `data` field lists the kinds of data it works on, any of `"video"`, `"audio"`, `"text"` and `"image"`, for example `data: ["audio"]`. The first entry gives the project its colour (the matching `--fl-` variable at the top of `css/style.css`) in the quality stack. Their names come from `focus.items`.
 
 ## Home page order
 
-The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page opens with **the film**: the hero, the title **Selected projects**, then every project on two full screens. After it come the figures and the logos of who I have worked with, **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How I keep quality high** (the stack that comes apart), **Technical stack**, **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** with the 3D ID card, and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
-- **Hero (`hero` block):** `badge` (the line with the green dot), the name, what I do (`about.lead`, large) and how (`about.paragraphs`), the buttons (`ctas`) and the social icons, then a line from the first degree (its `short` letters) and the location, and the `chips`, a row of links to sections (one with `tab` also opens that skills tab). Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
+- **Hero (`hero` block):** the name, what I do (`about.lead`) and how (`about.paragraphs`), and the buttons (`ctas`). `nameTag` is the label on the box around the portrait. Under the film, `glance` counts projects, roles, certifications and languages from the content by itself, and `openTo.items` lists the kinds of work.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
 - **Footer (`footer` block):** the brand, roles and a Get in touch button, an **Explore** column of home sections (`footer.explore`) and a **Pages** column made from `nav`, then the socials and Back to top.
 
@@ -76,19 +54,21 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 | `voice` | A studio microphone, four faders (the criteria) and the guideline adherence dial |
 | `dataset` | Picture tiles forming a composite, faces masked, next to the finished stack |
 
-- **Where:** moving on the home page cards (they lean towards the pointer) and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
+- **Where:** in the film on the home page, behind the names of the inner pages, and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
 - **Words on the objects:** `work.scenes` in `js/content.js`. The numbers there ("100%", "1,000+ a week") repeat facts from the projects, so change both.
-- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`). Each scene is lit in its own colour (`TINT`, next to it); the card's `--c` in `css/style.css` (`.pj[data-v=…]`) is the matching colour for words. `CARD` holds how each scene is framed in the tall cards.
+- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`) and stand in the room colours of `css/style.css`. `HEAD` holds how each set is framed behind a page name.
 - **Without 3D:** the flat drawings in `js/main.js` stay underneath and show when WebGL is missing, with data saver on, or if anything fails. A new `visual` without a scene also keeps its flat drawing. With reduced motion the scenes stand still.
 - **Speed:** all scenes share one WebGL canvas and the three.js inside `js/lanyard.js`. They load only when a project comes near the screen, draw only while visible, and lower their quality on slow devices.
 
-## Selected projects: the carousel (home page)
+## The film (home page)
 
-Every project in `work.categories` becomes a card, in the order written. The card is one tall picture: the project's 3D scene fills it, lit in the project's own colour, and the words stand on the scene's floor: company logo, a Current badge when the period ends in "Present", type, period, title (a link to its case study), summary and the first `metrics` entry (one that only says "Current" is skipped, because the badge says it). Tags show on the case study. Add, remove or reorder projects and the cards follow. The row runs to both edges of the screen, so part of the next card always shows.
+One full-screen 3D stage stays on screen while the words scroll over it. All six sets and the portrait stand in one studio, and the scroll position moves one camera through it, so scrolling back plays it backwards. The code is `js/film.js` (which moment it is) and `world()` in `js/scenes.js` (what it looks like).
 
-- **Moving it:** drag or swipe it (it follows the finger and resists past the ends; a flick throws it to the card where the flick would come to rest), use the arrow buttons or the arrow keys, or swipe sideways on a trackpad. A moving track can be caught at any moment.
-- **By itself:** it moves on every 5.2 seconds until the visitor takes over, and holds while the pointer or focus is on it, off screen and in hidden tabs. The Play/Pause button starts and stops it. Never with reduced motion.
-- **Words:** `work.carousel`. "See all my work" is `work.wall.home`.
+- **Per project, two screens:** the whole set with the title (a link to the case study), summary, company and period; then a close-up with one line about it and the first two `metrics`. Projects appear in the order written in `work.categories`; add, remove or reorder them there. A new `visual` also needs a set in `js/scenes.js` and a place in `PLACE`.
+- **The names along the bottom** jump to a project; on phones they are plain segments.
+- **Words:** `work.carousel` and `work.wall.home` ("See all my work").
+- **Before the 3D is ready** a still picture of the opening shows (`assets/hero-dark.webp`, `hero-light.webp` and the `-tall` ones for phones). If the opening shot changes, capture them again without the words: 1600 × 900 and 780 × 1688.
+- **Without 3D** (no WebGL, or a file fails) that picture stays and each project shows its flat drawing. With reduced motion the camera cuts from shot to shot instead of flying.
 
 ## Technical stack and skill logos (home page and skills page)
 
@@ -112,21 +92,19 @@ The marks beside each certificate are set per issuer in `certs.issuers`, the sam
 Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
 
 - **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
-- **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
 
 ## Feel
 
-The motion and materials follow Apple's fluid-interface rules (the `apple-design` skill). Buttons, chips, tabs and cards answer on the press (they scale down at once). The carousel moves on a spring that keeps the finger's speed. The tab pill slides on a critically damped spring curve (`--spring` in `css/style.css`). The bar is a translucent material with a soft fade under it instead of a hard line, and on phones the menu is a sheet that grows from the menu button over a dimmed page (tap the dimmed page to close it). The theme switch is a cross-fade. With reduced motion only cross-fades remain; with reduced transparency every glass surface is solid; with more contrast the lines and secondary text are stronger. The rules are in section 10 of `css/style.css`.
+The motion and materials follow Apple's fluid-interface rules (the `apple-design` skill). Buttons, chips, tabs and cards answer on the press (they scale down at once). The tab pill slides on a critically damped spring curve (`--spring` in `css/style.css`). The bar is a translucent material with a soft fade under it instead of a hard line, and on phones the menu is a sheet that grows from the menu button over a dimmed page (tap the dimmed page to close it). The theme switch is a cross-fade. With reduced motion only cross-fades remain; with reduced transparency every glass surface is solid; with more contrast the lines and secondary text are stronger. The rules are in section 10 of `css/style.css`.
 
 ## What starts when (speed)
 
 The first screen is drawn by the browser alone; the moving parts start later, so they never hold it up.
 
-- **Fonts** are in `assets/fonts/` (SIL Open Font License, `assets/fonts/OFL.txt`); nothing is fetched from other sites. The two fonts on the first screen (Instrument Serif and Geist) are fetched ahead by a short script at the top of each page; it skips this when a page is opened from a file, where browsers refuse font preloads. The fonts still load then.
+- **Fonts** are in `assets/fonts/` (SIL Open Font License, `assets/fonts/OFL.txt`); nothing is fetched from other sites. Mona Sans (`OFL-MonaSans.txt`) is fetched ahead by a short script at the top of each page; it skips this when a page is opened from a file, where browsers refuse font preloads. The fonts still load then.
 - **Scripts** all load with `defer`. On the home page `js/main.js` builds the first screen first and the sections below it in three short steps right after the hero has been painted; `js/motion.js` starts once they are there.
-- **The ID card (home):** the hero first shows a still picture of the card, `assets/id-card-poster.webp` (`assets/id-card-poster-sp.webp` below 760 px wide), fetched first thing (the head of `index.html` preloads the one for the screen size). After the page has loaded, `js/lanyard.js` and `assets/lanyard-photo.js` are fetched ahead but not run. On the visitor's first input (a wheel turn, a mouse move, a press, a touch or a key, or a scroll past 50 px), and once the card is on screen, the 3D card starts at rest exactly where the picture is and the picture is removed in the same step. With reduced motion, data saver or no WebGL the framed portrait is shown instead.
-- **The strands** draw one still frame after the page has loaded and start to move on the same first input.
-- **New posters:** if the card's look changes (`hero.lanyard`), capture new pictures of the card at rest in the hero slot, at twice the slot size (460 × 762 at a 1440 × 900 window; 350 × 460 at 390 × 844), on a transparent background, and set `--R` on `.ly-poster` in `css/style.css` to the slot height divided by min(slot height, slot width ÷ 0.6914).
+- **The film** starts by itself: the opening picture shows first, then the 3D takes over once its files are in.
+- **The ID card (home):** `js/lanyard.js` and `assets/lanyard-photo.js` load when Contact comes on screen, and the card drops in on its strap. With reduced motion, data saver or no WebGL the portrait is shown instead.
 
 ## My story (story.html)
 

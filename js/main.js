@@ -330,7 +330,7 @@
     function ss(ext) { return ws.map(function (w) { return b + "-" + w + "." + ext + " " + w + "w"; }).join(", "); }
     return '<picture><source type="image/webp" srcset="' + ss("webp") + '" sizes="' + sz + '"><img src="' + b + "-" + big + '.jpg" srcset="' + ss("jpg") + '" sizes="' + sz + '" width="' + big + '" height="' + big + '" alt="' + (decor ? "" : esc(ph.alt)) + '" style="object-position:' + esc(ph.position || "50% 20%") + '" ' + (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async"></picture>';
   }
-  var logoInner = '<span class="logo-m" aria-hidden="true">' + esc(p.short.charAt(0)) + BB + '</span><span class="logo-t">' + esc(p.short) + "<span>.</span></span>";
+  var logoInner = '<span class="logo-t">' + esc(p.short) + "</span>";
 
   function buildMenu() {
     var cur = curFile(), live = cats.filter(function (f) { return f.items.length; });
@@ -378,17 +378,11 @@
     $("#burger").parentNode.insertBefore(themeBtn, $("#burger"));
   }
 
-  /* ---------- home ---------- */
-  /* ---------- home hero ----------
-     Text on the left. On the right the 3D ID card on a lanyard (js/lanyard.js): drag it or click to flip it. It is the only photo on the
-     home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
-     The data strands (js/strands.js) run behind it all; hovering the name shows an annotation frame around it. */
-  var HX = C.hero || {};
-  /* the card's still pictures (captured from the card itself, at twice the slot's size): from 760 px wide, and below */
-  var LY_POSTER = { wide: "assets/id-card-poster.webp", narrow: "assets/id-card-poster-sp.webp" };
+  /* ---------- home: the film ----------
+     One sticky full-screen stage (js/film.js, drawn by js/scenes.js) behind the hero, the "Selected projects" title and two screens per
+     project: the whole set with the project's title, then a close-up with its results. data-key says which picture belongs to a screen. */
   /* the first sign of a visitor: a wheel turn, a pointer move or press, a touch or a key, or a page already scrolled past 50 px
-     (a restored position). The ID card and the data strands (js/strands.js keeps its own copy) start then, so the first screen
-     never waits for 3D */
+     (a restored position). The ID card starts then, so the first screen never waits for it */
   function firstInput(fn) {
     var evs = ["wheel", "pointermove", "pointerdown", "touchstart", "keydown"], opt = { passive: true, capture: true }, done = false;
     function go() {
@@ -403,11 +397,9 @@
     window.addEventListener("scroll", far, opt);
     far();
   }
-  var LYH =page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
-  var hxGrab = function () {};
+  var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
   function portraitH() {
-    return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
-      '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>";
+    return '<div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw") + "</div>";
   }
   /* the figures under the hero, counted from the content (hero.glance keys) */
   function glanceCount(key) {
@@ -420,155 +412,38 @@
   }
   function tabAttr(x) { return x.tab ? ' data-tab="' + esc(x.tab) + '"' : ""; }
   function heroH() {
-    var H = C.hero || {}, A = C.about || {}, d0 = ((C.education || {}).degrees || [])[0];
-    var edu = [d0 && d0.name, d0 && d0.short, p.location].filter(Boolean);
-    var main = '<div class="hx-main">' + (H.badge ? '<p class="hero-k">' + esc(H.badge) + "</p>" : "") + '<h1 class="hero-name">' + esc(p.name) + "</h1>" +
-      (A.lead ? '<p class="hero-lead">' + esc(A.lead) + "</p>" : "") +
-      (A.paragraphs || []).map(function (t) { return '<p class="hero-tag">' + esc(t) + "</p>"; }).join("") +
-      '<div class="hero-cta">' + C.ctas.map(function (c) {
-        return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + (c.primary ? ARROW : "") + "</a>";
-      }).join("") + socialsH("hx-soc") + "</div>" +
-      '<div class="hx-more"><p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
-      (H.chips && H.chips.length ? '<ul class="hx-chips">' + H.chips.map(function (c) {
-        return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + ">" + esc(c.label) + "</a></li>";
-      }).join("") + "</ul>" : "") + "</div></div>";
-    /* under the hero: the figures at a glance, and the kinds of work open to */
-    var G = H.glance, O = H.openTo;
-    var foot = (G || O) ? '<div class="hx-foot">' +
-      (G ? '<section class="gl" aria-labelledby="gl-h"><h2 class="k" id="gl-h">' + esc(G.heading) + '</h2><ul class="gl-l">' + G.items.map(function (g) {
-        var v = String(glanceCount(g.key));
-        return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b>' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
-      }).join("") + "</ul></section>" : "") +
-      (O ? '<section class="ot" aria-labelledby="ot-h"><h2 class="k" id="ot-h">' + esc(O.heading) + "</h2>" + tagsH(O.items) + "</section>" : "") + "</div>" : "";
-    /* the card's place: a still picture of the card at rest (its first frame) holds it until the card starts on the visitor's first
-       input; should the picture be missing, a dashed outline the size of the card holds it and the card drops in */
-    var poster = '<picture class="ly-poster"><source media="(max-width:759px)" srcset="' + LY_POSTER.narrow + '"><img src="' + LY_POSTER.wide + '" alt="' + esc(LYH ? LYH.alt : "") + '" fetchpriority="high" decoding="async"></picture>';
-    var id = LYH ? '<div class="ly hx-id ly--poster" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span>' + poster + '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
+    var A = C.about || {};
+    return '<div class="fm-hero" data-key=":0"><div class="wrap fm-in"><h1 class="hero-name">' + esc(p.name) + '</h1><div class="hero-row"><div class="hero-say">' +
+      (A.lead ? '<p class="hero-lead">' + esc(A.lead) + "</p>" : "") + (A.paragraphs || []).map(function (t) { return '<p class="hero-tag">' + esc(t) + "</p>"; }).join("") +
+      '</div><div class="hero-cta">' + C.ctas.map(function (c) { return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + "</a>"; }).join("") + "</div></div></div></div>";
+  }
+  function filmH(list) {
+    var Wk = C.work, now = "Current";
+    return '<div class="fm-title" data-key=":top"><div class="wrap fm-in"><h2>' + esc(Wk.heading) + "</h2><p>" + esc(Wk.intro) + '</p><a class="btn" href="work.html">' + esc(Wk.wall.home) + "</a></div></div>" +
+      list.map(function (e, i) {
+        var x = e.x, sc = scInfo(e).shots, k = i % 2 ? 1 : 0, c = sc[k], href = "work.html#" + esc(e.f.id) + "/" + esc(x.id), ms = (x.metrics || []).filter(function (m) { return m.v !== now; });
+        return '<article class="fm-ch" id="p-' + esc(x.id) + '" data-v="' + esc(x.visual) + '"><div class="fm-beat fm-a" data-key="' + esc(x.visual) + ':0:1"><div class="wrap fm-in"><div class="fm-t"><h3><a href="' + href + '">' + esc(x.title) + "</a></h3>" +
+          '<p class="fm-sum">' + esc(x.summary || "") + '</p><p class="fm-org">' + logoTile(x.org, "sm") + "<span>" + esc(x.org) + "<br>" + esc(x.period || "") + "</span></p></div></div>" +
+          '<div class="fm-flat" aria-hidden="true">' + quietSvg(vis(x, false)) + "</div></div>" +
+          '<div class="fm-beat fm-b" data-key="' + esc(x.visual) + ":" + (k + 1) + ':-1"><div class="wrap fm-in"><div class="fm-t"><h4>' + esc(c.name) + '</h4><p class="fm-sum">' + esc(c.line) + "</p>" +
+          (ms.length ? '<dl class="fm-ms">' + ms.slice(0, 2).map(function (m) { return "<div><dt>" + esc(m.l) + "</dt><dd>" + esc(m.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
+          '<a class="btn btn--pri" href="' + href + '" aria-label="' + esc(Wk.carousel.open + ": " + x.title) + '">' + esc(Wk.carousel.open) + "</a></div></div></div></article>";
+      }).join("") +
+      '<nav class="fm-rail" aria-label="' + esc(Wk.carousel.label) + '"><div class="wrap">' + list.map(function (e) { return '<a href="#p-' + esc(e.x.id) + '" data-kind="' + esc(e.x.visual) + '"><span>' + esc(e.x.label || e.x.title) + "</span></a>"; }).join("") + "</div></nav>";
+  }
+  /* under the film: the figures at a glance, the kinds of work open to, then the logos */
+  function factsH() {
+    var H = C.hero || {}, G = H.glance, O = H.openTo;
+    return '<div class="wrap fc"><section class="gl" aria-labelledby="gl-h"><h2 class="sr" id="gl-h">' + esc(G.heading) + '</h2><ul class="gl-l">' + G.items.map(function (g) {
+      return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + "><b>" + glanceCount(g.key) + "</b><span>" + esc(g.label) + "</span></a></li>";
+    }).join("") + '</ul></section><section class="ot" aria-labelledby="ot-h"><h2 id="ot-h">' + esc(O.heading) + "</h2><ul>" + O.items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></section></div>";
+  }
+  /* the 3D ID card, handed over in the contact section. It drops in on its strap when the section comes on screen */
+  function cardH() {
+    var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
-    var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
-    /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
-       the hero has grid cells that light up under the cursor instead */
-    var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
-    /* the lit cells light up when the strands are off */
-    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
-      '<div class="hx-ov" aria-hidden="true"></div></div>' + foot + "</div></div>";
+    return '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
   }
-  function heroCanvas() {
-    var hx = $("#hx");
-    if (!hx) { return; }
-    var stage = $(".hx-stage", hx), ov = $(".hx-ov", hx), cells = $(".hx-cells", hx), name = $(".hero-name", hx), card = null, frame = null;
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, sel = null, seen = true;
-    hxGrab = function () { card = $(".hx-card", hx); frame = $(".hx-frame", hx); };
-    hxGrab();
-    function sz(w, h) { return Math.round(w) + " × " + Math.round(h) + " px"; }
-    function offRect(el) {
-      var x = 0, y = 0, e = el;
-      while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
-      return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
-    }
-    function pos(el, r) { var st = el.style; st.left = r.x.toFixed(1) + "px"; st.top = r.y.toFixed(1) + "px"; st.width = r.w.toFixed(1) + "px"; st.height = r.h.toFixed(1) + "px"; }
-
-    /* hovering the name snaps an annotation frame around it, with its tag and live size */
-    function showSel() {
-      var r = offRect(name);
-      if (!sel) {
-        sel = doc.createElement("div");
-        sel.className = "hx-sel";
-        sel.innerHTML = '<i></i><i></i><i></i><i></i><span class="hx-tag">' + esc(HX.nameTag) + '</span><span class="hx-sz"></span>';
-        ov.appendChild(sel);
-      }
-      pos(sel, r);
-      $(".hx-sz", sel).textContent = sz(r.w, r.h);
-    }
-    function hideSel() { if (sel) { sel.parentNode.removeChild(sel); sel = null; } }
-    if (name && HX.nameTag) {
-      name.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { showSel(); } });
-      name.addEventListener("pointerleave", hideSel);
-    }
-
-    /* without the data strands, the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
-    var cctx = cells && cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
-    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#6fe3a9"; }
-    function sizeCells() {
-      cdpr = Math.min(2, window.devicePixelRatio || 1);
-      cells.width = Math.round(hx.offsetWidth * cdpr);
-      cells.height = Math.round(hx.offsetHeight * cdpr);
-    }
-    function drawCells(t) {
-      craf = 0;
-      var dt = clast ? Math.min(64, t - clast) : 16, any = false, c = accent(), k, v, q;
-      clast = t;
-      cctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
-      cctx.clearRect(0, 0, hx.offsetWidth, hx.offsetHeight);
-      cctx.fillStyle = c;
-      cctx.strokeStyle = c;
-      cctx.lineWidth = 1;
-      for (k in lit) {
-        v = lit[k] -= dt / 1100;
-        if (v <= 0) { delete lit[k]; continue; }
-        any = true;
-        q = k.split(",");
-        cctx.globalAlpha = v * 0.13;
-        cctx.fillRect(q[0] * CS + 1, q[1] * CS + 1, CS - 1, CS - 1);
-        cctx.globalAlpha = v * 0.55;
-        cctx.strokeRect(q[0] * CS + 0.5, q[1] * CS + 0.5, CS, CS);
-      }
-      if (any) { craf = requestAnimationFrame(drawCells); } else { clast = 0; }
-    }
-    var withStrands = hx.classList.contains("hx--strands");
-    function lightAt(x, y) {
-      if (!cctx || !seen || withStrands) { return; }
-      var c0 = Math.floor(x / CS), r0 = Math.floor(y / CS), i, j, v, k;
-      for (i = -2; i <= 2; i++) {
-        for (j = -2; j <= 2; j++) {
-          v = 1 - Math.hypot((c0 + i + 0.5) * CS - x, (r0 + j + 0.5) * CS - y) / (CS * 2.1);
-          k = (c0 + i) + "," + (r0 + j);
-          if (v > 0 && !(lit[k] >= v)) { lit[k] = v; }
-        }
-      }
-      if (!craf) { craf = requestAnimationFrame(drawCells); }
-    }
-    var rx = 0, ry = 0, trx = 0, try2 = 0, traf = 0;
-    function tilt() {
-      traf = 0;
-      if (!card) { return; }
-      rx += (trx - rx) * 0.1;
-      ry += (try2 - ry) * 0.1;
-      card.style.setProperty("--rx", rx.toFixed(2) + "deg");
-      card.style.setProperty("--ry", ry.toFixed(2) + "deg");
-      if (Math.abs(trx - rx) > 0.02 || Math.abs(try2 - ry) > 0.02) { traf = requestAnimationFrame(tilt); }
-    }
-    if (fine && !reduce) {
-      hx.addEventListener("pointermove", function (e) {
-        if (e.pointerType !== "mouse") { return; }
-        var hr = hx.getBoundingClientRect();
-        lightAt(e.clientX - hr.left, e.clientY - hr.top);
-        if (!card) { return; }
-        var r = frame.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1), dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
-        try2 = Math.max(-1, Math.min(1, dx / 1.6)) * 9;
-        trx = -Math.max(-1, Math.min(1, dy / 1.6)) * 7;
-        frame.style.setProperty("--gx", (50 + Math.max(-1, Math.min(1, dx)) * 50).toFixed(1) + "%");
-        frame.style.setProperty("--gy", (50 + Math.max(-1, Math.min(1, dy)) * 50).toFixed(1) + "%");
-        if (!traf) { traf = requestAnimationFrame(tilt); }
-      }, { passive: true });
-      hx.addEventListener("pointerleave", function () { trx = 0; try2 = 0; if (card && !traf) { traf = requestAnimationFrame(tilt); } });
-    }
-
-    /* animation stops off screen (the card pauses itself) */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (en) {
-        seen = en[0].isIntersecting;
-        hx.classList.toggle("is-idle", !seen);
-      }).observe(hx);
-    }
-
-    function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
-    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
-    layout();
-  }
-  /* "Worked with": every logo in one row (it scrolls sideways on narrow screens).
-     Each logo leads to the work done there: one project opens its case study, several projects open a small menu,
-     no project but a role opens that role on the Experience page. The destinations are worked out from work.categories and experience.items. */
   function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function clientWork(name) {
     var ps = [], roles = ((C.experience || {}).items || []).filter(function (r) { return r.org === name; });
@@ -639,7 +514,7 @@
     pop.addEventListener("focusout", function (e) { if (open && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== open) { close(false); } });
     window.addEventListener("resize", function () { close(false); });
   }
-  /* ---------- projects: shared by the home carousel, the work page wall and quick look, and the story ----------
+  /* ---------- projects: shared by the home film, the work page wall and quick look, and the story ----------
      close-up areas of each illustration, the project's caption and close-up lines. Everything comes from work.categories. */
   var SC = C.work.showcase || {};
   /* close-up areas of each illustration (x, y, width, height in its 320 × 180 drawing) */
@@ -687,6 +562,7 @@
   function s3Fail() {
     s3.ok = false;
     root.classList.remove("s3-wait");
+    root.classList.add("no-3d");
     if (s3.ctl) { var c = s3.ctl; s3.ctl = null; c.destroy(); }
     if (s3.css) { s3.css.textContent = ""; }
     s3.pics = {}; s3.queue = [];
@@ -715,7 +591,7 @@
     }).catch(function () { s3.busy = false; s3Fail(); });
   }
   function s3Scan() {
-    if (!s3OK()) { return; }
+    if (!s3OK()) { root.classList.add("no-3d"); return; }
     var els = $$("[data-s3]");
     if (!els.length) { return; }
     if (!s3.started) {
@@ -732,7 +608,7 @@
       if (live) {
         if (e.s3on) { return; }
         e.s3on = true;
-        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", head: live === "head", onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -757,221 +633,7 @@
   function s3Theme() { if (s3.ctl) { s3.ctl.theme(themeNow()); s3Rules(); s3.queue = s3.busy ? s3.queue.slice(0, 1) : []; s3Scan(); } }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
 
-  /* ---------- home: selected projects (a carousel) ----------
-     One card per project, in the order of work.categories. The track moves on a spring: it follows a drag 1:1 once the drag is clearly
-     sideways (so the page still scrolls), resists past the ends, and on release is thrown to the card nearest where the flick would
-     come to rest, keeping the finger's speed. Arrows, keys and a sideways trackpad swipe drive the same spring, and a moving track can be
-     caught at any moment. It moves on by itself (Play / Pause) until a visitor takes over; never with reduced motion. Words: work.carousel. */
   function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
-  function projectCardsH(list) {
-    var W = C.work.carousel || {}, n = list.length;
-    var slides = list.map(function (e, i) {
-      var x = e.x, now = W.current || "Current", m = (x.metrics || []).filter(function (q) { return q.v !== now; })[0], cur = /present/i.test(x.period || "");
-      return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" data-v="' + esc(x.visual) + '">' +
-        '<div class="pj-viz"' + s3At(x, 0, "card") + ">" + quietSvg(vis(x, false)) + "</div>" +
-        '<p class="pj-top">' + logoTile(x.org, "sm", true) + '' + (cur ? '<span class="now">' + esc(now) + "</span>" : "") + "</p>" +
-        '<div class="pj-b"><p class="pj-type">' + esc(x.type || "") + '<span class="pj-when">' + esc(x.period || "") + "</span></p>" +
-        '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
-        '<p class="pj-sum">' + esc(x.summary || "") + "</p>" +
-        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b> " + esc(m.l) + "</span>" : "<span></span>") +
-        '<span class="pj-go" aria-hidden="true">' + ARROW + "</span></p>" +
-        "</div></article></li>";
-    }).join("");
-    return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
-      '<div class="pj-ctl"><span class="pj-cnt k" aria-hidden="true"></span><span class="pj-bar" aria-hidden="true"><i></i></span>' +
-      (reduce ? "" : '<button class="icon-btn pj-play" type="button" aria-label="' + esc(W.pause || "") + '">' + icon(IC.pause, "i-pause") + icon(IC.play, "i-play") + "</button>") +
-      '<button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
-      '<button class="icon-btn pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div>" +
-      '<p class="sr" aria-live="polite"></p></div>';
-  }
-  function projectCarousel(list) {
-    var car = $(".pj-car");
-    if (!car) { return; }
-    var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
-    var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
-    var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
-    var step = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
-
-    /* vw: the width the cards show in (the view less its side padding, which lets shadows and the focus ring show past the edge) */
-    function measure() {
-      var cs = window.getComputedStyle(view), gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
-      vw = Math.max(1, view.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-      step = slides[0].offsetWidth + gap;
-      max = Math.max(0, n * step - gap - vw);
-      snaps = [];
-      for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
-      idx = Math.min(idx, snaps.length - 1);
-      car.classList.toggle("is-fit", max <= 1); /* every card shows: no controls needed */
-    }
-    function nearest(pos) {
-      var b = 0;
-      snaps.forEach(function (s, i) { if (Math.abs(s - pos) < Math.abs(snaps[b] - pos)) { b = i; } });
-      return b;
-    }
-    /* the cards that show in full at a position: the first and the one after the last */
-    function inView(pos) {
-      var first = Math.max(0, Math.min(n - 1, Math.ceil(pos / step - 0.12)));
-      return [first, Math.min(n, Math.max(first + 1, Math.floor((pos + vw) / step + 0.12)))];
-    }
-    /* drawn from the live value, every frame: the track, the counter and the position bar */
-    function paint() {
-      track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)";
-      var seen = inView(S.x), first = seen[0], lastV = seen[1];
-      cnt.textContent = (lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
-      var share = Math.min(1, vw / (n * step)), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
-      bar.style.width = (share * 100).toFixed(2) + "%";
-      bar.style.transform = "translateX(" + (at * (1 / share - 1) * 100).toFixed(2) + "%)";
-    }
-    function tick(t) {
-      raf = 0;
-      var dt = last ? Math.min(0.064, (t - last) / 1000) : 1 / 60;
-      last = t;
-      var moving = springStep(S, target, T.k, T.c, dt, 0.25);
-      paint();
-      if (moving) { raf = requestAnimationFrame(tick); } else { last = 0; }
-    }
-    /* to a position; v (px/s) hands over the speed of a flick. With reduced motion the track goes straight there */
-    function go(to, v, response, damping) {
-      target = to;
-      T = springK(response || 0.4, damping || 1);
-      if (typeof v === "number") { S.v = v; }
-      if (reduce) { S.x = to; S.v = 0; paint(); return; }
-      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
-    }
-    function say() {
-      var first = inView(snaps[idx])[0], x = list[first].x;
-      live.textContent = fill(SC.live || "{title}", { n: first + 1, total: n, title: x.title });
-    }
-    function goIdx(i, user) {
-      var m = snaps.length;
-      idx = ((i % m) + m) % m;
-      go(snaps[idx]);
-      if (user) { takeOver(); say(); }
-    }
-
-    /* drag: nothing moves until the pointer has gone 10px; a mostly vertical move is left to the page */
-    function rubberIn(pos) {
-      var d = vw;
-      return pos < 0 ? -rubber(-pos, d) : pos > max ? max + rubber(pos - max, d) : pos;
-    }
-    view.addEventListener("pointerdown", function (e) {
-      if ((e.pointerType === "mouse" && e.button !== 0) || max <= 1) { return; }
-      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, p0: S.x, on: false, hist: [[e.timeStamp, e.clientX]], caught: !!raf };
-      /* touching a moving track catches it where it is, as a scroll view does */
-      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
-      dragged = false;
-    });
-    view.addEventListener("pointermove", function (e) {
-      if (!drag || e.pointerId !== drag.id) { return; }
-      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-      if (!drag.on) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { return; }
-        if (Math.abs(dy) > Math.abs(dx)) { release(false); return; }
-        drag.on = true;
-        drag.sx = e.clientX; /* from here on it follows 1:1, without the jump of the threshold */
-        dx = 0;
-        try { view.setPointerCapture(e.pointerId); } catch (er) {}
-        car.classList.add("is-drag");
-        takeOver();
-      }
-      S.x = rubberIn(drag.p0 - dx);
-      S.v = 0;
-      paint();
-      drag.hist.push([e.timeStamp, e.clientX]);
-      if (drag.hist.length > 8) { drag.hist.shift(); }
-    });
-    function release(fling) {
-      var d = drag;
-      drag = null;
-      if (!d) { return; }
-      car.classList.remove("is-drag");
-      if (!d.on) { if (d.caught) { idx = nearest(S.x); go(snaps[idx]); } return; }
-      dragged = true;
-      var h = d.hist, a = h[0], b = h[h.length - 1], now = performance.now(), vx = 0, i;
-      for (i = h.length - 1; i >= 0; i--) { if (b[0] - h[i][0] <= 100) { a = h[i]; } }
-      if (fling && b[0] !== a[0] && now - b[0] < 80) { vx = (b[1] - a[1]) / ((b[0] - a[0]) / 1000); }
-      var vel = -vx, landing = Math.max(0, Math.min(max, S.x + project(vel)));
-      idx = nearest(landing);
-      /* a flick earns a little bounce; a slow release settles without one */
-      go(snaps[idx], vel, 0.4, Math.abs(vel) > 500 ? 0.85 : 1);
-    }
-    view.addEventListener("pointerup", function (e) { if (drag && e.pointerId === drag.id) { release(true); } });
-    view.addEventListener("pointercancel", function (e) { if (drag && e.pointerId === drag.id) { release(false); } });
-    view.addEventListener("lostpointercapture", function (e) { if (drag && drag.on && e.pointerId === drag.id) { release(true); } });
-    /* a drag is not a click on the card under it */
-    view.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
-    view.addEventListener("dragstart", function (e) { e.preventDefault(); });
-    /* a sideways trackpad swipe moves the track directly, then it settles on the nearest card */
-    view.addEventListener("wheel", function (e) {
-      if (max <= 1 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) { return; }
-      e.preventDefault();
-      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
-      takeOver();
-      S.x = Math.max(-60, Math.min(max + 60, S.x + e.deltaX));
-      paint();
-      clearTimeout(wheelEnd);
-      wheelEnd = setTimeout(function () { idx = nearest(S.x); go(snaps[idx]); }, 140);
-    }, { passive: false });
-
-    /* keys and buttons */
-    $(".pj-prev", car).addEventListener("click", function () { goIdx(idx - 1, true); });
-    $(".pj-next", car).addEventListener("click", function () { goIdx(idx + 1, true); });
-    car.addEventListener("keydown", function (e) {
-      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) { return; }
-      e.preventDefault();
-      goIdx(idx + (e.key === "ArrowRight" ? 1 : -1), true);
-    });
-    /* a card reached with Tab comes fully into view (and the browser's own scrolling of the window is undone) */
-    function gapOf() { return parseFloat(window.getComputedStyle(track).columnGap) || 0; }
-    view.addEventListener("scroll", function () { if (view.scrollLeft) { view.scrollLeft = 0; } });
-    car.addEventListener("focusin", function (e) {
-      var s = e.target.closest && e.target.closest(".pj-s"), i = slides.indexOf(s);
-      if (i < 0) { return; }
-      var left = i * step, right = left + step;
-      if (left < target - 1) { idx = nearest(left); go(snaps[idx]); }
-      else if (right - gapOf() > target + vw + 1) { idx = nearest(Math.min(max, right - gapOf() - vw)); go(snaps[idx]); }
-    });
-
-    /* moving on by itself: held while the pointer or focus is on the carousel, off screen and in hidden tabs; stopped for good once
-       the visitor takes over (Play starts it again) */
-    var auto = !!playB, timer = 0, hold = 0;
-    function plan() {
-      clearTimeout(timer);
-      timer = 0;
-      if (auto && !hold && max > 1) { timer = setTimeout(function () { goIdx(idx + 1); plan(); }, 5200); }
-    }
-    function setAuto(on) {
-      auto = on;
-      if (playB) {
-        car.classList.toggle("is-paused", !on);
-        playB.setAttribute("aria-label", on ? W.pause : W.play);
-      }
-      plan();
-    }
-    function takeOver() { if (auto) { setAuto(false); } }
-    function holdIf(bit, on) { hold = on ? hold | bit : hold & ~bit; plan(); }
-    if (playB) {
-      playB.addEventListener("click", function () { setAuto(!auto); });
-      car.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { holdIf(1, true); } });
-      car.addEventListener("pointerleave", function () { holdIf(1, false); });
-      car.addEventListener("focusin", function (e) { if (e.target !== playB) { holdIf(2, true); } });
-      car.addEventListener("focusout", function (e) { if (!e.relatedTarget || !car.contains(e.relatedTarget)) { holdIf(2, false); } });
-      if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { holdIf(4, !en[en.length - 1].isIntersecting); }).observe(car); }
-      doc.addEventListener("visibilitychange", function () { holdIf(8, doc.hidden); });
-    }
-
-    function layout() {
-      measure();
-      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
-      S.x = target = snaps[idx];
-      S.v = 0;
-      paint();
-    }
-    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(view); } else { window.addEventListener("resize", layout); }
-    layout();
-    setAuto(auto);
-  }
-
   /* ---------- tabs (the technical stack): a row of tabs over one panel ----------
      Arrow keys, Home and End move between tabs (roving tabindex); a pill slides behind the chosen tab. pick(i) shows tab i. */
   function tabsKit(list, vertical, pick) {
@@ -1219,15 +881,8 @@
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
-    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false, poster = $(".ly-poster", st);
+    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
     st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
-    function dropPoster() {
-      if (poster && poster.parentNode) { poster.parentNode.removeChild(poster); }
-      poster = null;
-    }
-    /* no picture: the dashed outline holds the place and the card drops in, as it did before the pictures existed */
-    var pimg = poster && $("img", poster);
-    if (pimg) { pimg.addEventListener("error", function () { st.classList.remove("ly--poster"); dropPoster(); }); }
     var F = siteFonts();
     function load() {
       return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js")]));
@@ -1240,14 +895,12 @@
     function fallback() {
       if (dead) { return; }
       dead = true;
-      dropPoster();
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
       var fig = st.parentNode;
       if (!fig) { return; }
       fig.classList.remove("hx-fig--ly");
       st.insertAdjacentHTML("afterend", p.photo ? portraitH() : "");
       fig.removeChild(st);
-      hxGrab();
     }
     function go() {
       load().then(function () {
@@ -1258,15 +911,12 @@
         var S = LY.settings || {};
         var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
           band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
-        /* over the picture the card starts at rest (no drop), so its first frame is the picture itself */
-        var still = !!(poster && pimg && pimg.complete && pimg.naturalWidth);
-        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }, still ? { intro: false } : {}), {
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
             box.setAttribute("aria-label", LY.alt);
             st.classList.add("is-3d");
-            dropPoster(); /* in the same task as the card's first frame */
           },
           onFlip: function (back) { btn.setAttribute("aria-pressed", back ? "true" : "false"); },
           onError: fallback
@@ -1300,21 +950,20 @@
      the contact heading. */
   var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
+    var allP = [], fm = $("#film");
+    cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     put("hero", heroH());
-    heroCanvas();
-    lanyard();
-    put("worked", clientsH());
+    put("projects", filmH(allP));
+    var filmCtl = window.SanjidFilm ? window.SanjidFilm(fm, { ok: !!C.work.scenes && lanyardOK(true), reduce: reduce, theme: themeNow, load: function () {
+      var F = siteFonts();
+      return Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js"), window.SanjidScenes ? 0 : need("js/scenes.js"), fontsReady(["600 84px " + F.sans, "600 42px " + F.mono])]).then(function () {
+        return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok({ photo: i, words: C.work.scenes, fonts: F, tag: C.hero.nameTag }); }; i.onerror = no; i.src = window.LANYARD_PHOTO; });
+      });
+    } }) : null;
+    put("worked", factsH() + clientsH());
     clients();
 
-    var allP = [], Wk = C.work;
-    cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     later.push(function () {
-      if (allP.length) {
-        put("projects", wrap(secHead(Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
-          projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
-        projectCarousel(allP);
-        s3Scan();
-      }
       /* three labeling jobs for the visitor (js/tryit.js), then my own figures */
       var TI = C.tryit;
       put("impact", wrap(secHead(TI.heading, TI.intro) + '<div class="ty" id="tryit"></div><div class="rs"><h3>' + esc(C.impact.heading) + '</h3><dl>' + C.impact.items.map(function (s) {
@@ -1330,10 +979,10 @@
     later.push(function () {
       /* the technical stack (tabs of skill tiles), then previews of the experience, education and certifications pages */
       var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
-      put("skills", wrap(secHead(SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
+      put("skills", wrap(secHead(SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec room");
       stack();
       put("experience", wrap(secHead(XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
-      put("education", wrap(secHead(EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
+      put("education", wrap(secHead(EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec room");
       put("credentials", wrap(secHead(CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
       certsMore();
 
@@ -1342,11 +991,12 @@
       if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
       if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
       var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-      put("contact", wrap('<div class="contact"><div><h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+      put("contact", wrap('<div class="contact"><div class="ct-l"><h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
         (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
         '<div class="ct-btns">' + btns.join("") + "</div>" +
         (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
-        "</div></div>"), "sec");
+        "</div>" + cardH() + "</div>"), "sec room");
+      lanyard();
       if (gmt) {
         var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
         var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
@@ -1365,8 +1015,9 @@
   }
 
   /* ---------- inner pages ---------- */
-  function pHead(t, sub, extra) {
-    return '<header class="phead"><h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
+  function pHead(t, sub, extra, kind) { /* kind: the 3D set behind the heading; the page takes the colour of its room */
+    if (kind) { doc.body.setAttribute("data-room", kind); }
+    return '<header class="phead' + (kind ? " phead--3d" : "") + '">' + (kind ? '<div class="ph-viz" aria-hidden="true" data-s3="' + kind + '" data-shot="0" data-live="head"></div>' : "") + '<h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
   }
   function filtersH(list, label) {
     return '<div class="filters" role="group" aria-label="' + esc(label) + '">' + list.map(function (f, n) {
@@ -2048,7 +1699,7 @@
 
   if (page === "education") {
     var Ed = C.education;
-    put("pg", '<div class="wrap page">' + pHead(Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
+    put("pg", '<div class="wrap page">' + pHead(Ed.heading, Ed.tagline, "", "transcript") + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
       return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h">' + crestH(d, true) + "<div><h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
     }).join("") + '</ol><h2 class="sech">' + esc(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
@@ -2071,7 +1722,7 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead(X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "") +
+    put("pg", '<div class="wrap page">' + pHead(X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "", "video") +
       filtersH(X.filters, "Filter roles") + '<h2 class="sr">Roles</h2><ol class="tl" id="xlist"></ol></div>');
     drawX("all");
     bindFilters(drawX);
@@ -2098,14 +1749,14 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead(S.heading, S.tagline) + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
+    put("pg", '<div class="wrap page">' + pHead(S.heading, S.tagline, "", "voice") + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
     drawS("all");
     bindFilters(drawS);
   }
 
   if (page === "certs") {
     var Ce = C.certs;
-    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
+    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline, "", "noise") + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
       var sk = c.skills || [];
       return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + (c.length ? " · " + esc(c.length) : "") + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
         (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || "Skills covered") + "</span>" + tagsH(sk) : "") +
@@ -2329,12 +1980,13 @@
   /* ---------- theme: light or dark. The page's head sets it before anything is drawn (from a saved choice, else the device's
      setting); the button switches it and saves the choice, and until a visitor chooses, the site follows the device. The story page
      is always dark. The switch cross-fades (a view transition) where the browser can, with no movement. ---------- */
-  var THEME_BG = { dark: "#07080a", light: "#f2f5f4" }, themeMeta = $('meta[name="theme-color"]');
+  var THEME_BG = { dark: "#101216", light: "#e9ebee" }, themeMeta = $('meta[name="theme-color"]');
   function themeNow() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
   function applyTheme(t) {
     root.setAttribute("data-theme", t);
     if (themeMeta) { themeMeta.setAttribute("content", THEME_BG[t]); }
     s3Theme();
+    if (filmCtl) { filmCtl.theme(); }
     if (themeBtn) {
       var to = t === "light" ? "dark" : "light", L = C.theme || {};
       themeBtn.setAttribute("aria-label", to === "dark" ? L.toDark || "Switch to dark theme" : L.toLight || "Switch to light theme");
@@ -2381,7 +2033,7 @@
   /* ---------- light that follows the cursor across project, education and certificate cards ---------- */
   if (window.matchMedia("(hover: hover)").matches) {
     doc.addEventListener("pointermove", function (e) {
-      var el = e.target.closest && e.target.closest(".pj,.card,.cert,.ed,.cr,.xp-c");
+      var el = e.target.closest && e.target.closest(".card,.cert");
       if (!el) { return; }
       var r = el.getBoundingClientRect();
       el.style.setProperty("--mx", (e.clientX - r.left) + "px");
@@ -2391,7 +2043,15 @@
 
   /* ---------- nav state, reveal-on-scroll, deep links ---------- */
   var navEl = $("#nav");
-  function onScroll() { navEl.classList.toggle("scrolled", window.pageYOffset > 8); }
+  if (doc.body.getAttribute("data-room")) { s3Scan(); } /* the 3D set behind the heading of an inner page */
+  var rooms = page === "home" ? $$("main [data-room]") : [];
+  /* the bar goes frosted once the page has moved, in the colour of the room under it */
+  function onScroll() {
+    var h = navEl.offsetHeight / 2, on = "";
+    navEl.classList.toggle("scrolled", window.pageYOffset > 8);
+    rooms.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.top <= h && r.bottom > h) { on = e.getAttribute("data-room"); } });
+    if (on !== (navEl.getAttribute("data-room") || "")) { if (on) { navEl.setAttribute("data-room", on); } else { navEl.removeAttribute("data-room"); } }
+  }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
   /* reveal-on-scroll and deep links need every section: on home they wait for the later building steps */

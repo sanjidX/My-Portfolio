@@ -1,4 +1,4 @@
-/* The moving sections of the home page: How I keep quality high, and Contact.
+/* The moving section of the home page: How I keep quality high.
    js/main.js builds every section from js/content.js; this file only moves what is there. Loaded on the home page only, after
    js/main.js. Its one global is window.SanjidMotion.
 
@@ -200,27 +200,12 @@
     };
   }
 
-  /* ---------- Contact: the heading arrives oversized and settles ----------
-     scale 1.4 when the card's top is at the bottom of the screen, 1 when it reaches 30% of the screen; the card clips sideways */
-  function contact() {
-    var card = $("#contact .contact"), h = card && $(".ct-h", card), last = -1;
-    if (!h || reduce) { return null; }
-    return {
-      el: card,
-      progress: function (r) { return 1 + 0.4 * clamp((r.top - vh * 0.3) / (vh * 0.7), 0, 1); },
-      update: function (s) {
-        var v = Math.round(s * 1000) / 1000;
-        if (v !== last) { last = v; h.style.transform = v > 1 ? "scale(" + v + ")" : ""; }
-      }
-    };
-  }
-
   /* js/main.js builds the sections below the first screen after the first paint, then sets SanjidMotion.built and calls start */
   var started = false;
   function start() {
     if (started) { return; }
     started = true;
-    [process(), contact()].forEach(add);
+    add(process());
     wake();
   }
   M.start = start;

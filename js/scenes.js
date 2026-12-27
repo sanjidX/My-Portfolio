@@ -17,13 +17,20 @@
 (function () {
   "use strict";
   var T = null, doc = document, PI = Math.PI;
-  var MINT = 0x6fe3a9, AMBER = 0xf2b65e, VIOLET = 0xab9dff, RED = 0xff5568, IVORY = 0xf0ece1, INK = "#0b0d10";
+  var MINT = 0xffd23f, AMBER = 0xf2b65e, VIOLET = 0xab9dff, RED = 0xff5568, IVORY = 0xf0ece1, INK = "#0b0d10";
   var THEMES = {
-    dark: { bg: 0x0a0d10, floor: 0x0c1013, env: 0.85, hemi: 0.2, key: 500, rim: 2.4, tint: 110, pool: 0.2 },
-    light: { bg: 0xf7faf9, floor: 0xc3c6c5, env: 0.74, hemi: 0.68, key: 450, rim: 1, tint: 22, pool: 0.52 }
+    dark: { env: 0.8, hemi: 0.34, key: 640, rim: 2.6, tint: 120 },
+    light: { env: 0.78, hemi: 0.8, key: 520, rim: 1.2, tint: 26 }
   };
-  /* each scene is lit in its own colour; the same colours are --c on the cards (css/style.css, .pj[data-v]) */
+  /* each set stands in a room of its own colour (--rm-… in css/style.css, one per theme) and labels things in its own signal colour */
   var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff };
+  var SIG = { video: 0xffd23f, noise: 0x6ff0ab, transcript: 0xffe3b0, context: 0x9be8c4, voice: 0x74f2e2, dataset: 0xffd23f, portrait: 0xffd23f };
+  var FLOOR = { dark: 0.62, light: 0.6 }; /* the floor under the lights, next to the colour of the room */
+  function roomsNow() { /* the room colours of the current theme, from the stylesheet */
+    var cs = window.getComputedStyle(doc.documentElement), r = {};
+    ["studio", "video", "noise", "transcript", "context", "voice", "dataset"].forEach(function (k) { r[k] = cs.getPropertyValue("--rm-" + k).trim(); });
+    return r;
+  }
 
   /* ---------- numbers ---------- */
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -188,11 +195,10 @@
     return K;
   }
 
-  /* how each scene stands in a tall card: [target x, y, z, distance, turn, tilt, lift] */
-  var CARD = {
-    video: [-0.35, 0.6, 0.3, 19, -0.34, 0.5, 0.16], noise: [0, 1.5, 0.2, 17.6, 0.1, 0.32, 0.15], transcript: [0.1, 1.5, 0.7, 20.5, 0.06, 0.34, 0.165],
-    context: [0, 1.85, 0.1, 20.5, 0, 0.16, 0.17], voice: [0.1, 1.75, 0, 20, 0.12, 0.32, 0.17], dataset: [0.45, 0.45, 0.5, 20, 0.1, 0.72, 0.19]
-  };
+  /* a set as the picture behind a page's heading: [target x, y, z, distance, turn, tilt] */
+  var HEAD = { video: [0.4, 0.9, 0, 15.5, 0.06, 0.24], voice: [0.2, 1.55, 0, 15.5, 0.06, 0.2], context: [0, 1.75, 0.1, 15, -0.08, 0.14], dataset: [0.5, 0.6, 0.3, 15, 0.04, 0.42], noise: [0, 1.5, 0.3, 15, 0.1, 0.22], transcript: [0.2, 1.4, 0.6, 15.5, 0.1, 0.26] };
+
+  Object.keys(HEAD).forEach(function (k) { HEAD[k].hd = true; });
 
   /* one softbox room, seen only in reflections */
   function studioEnv(renderer) {
@@ -201,7 +207,7 @@
     var room = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0x2b3036, side: T.BackSide })); room.scale.set(24, 14, 24); s.add(room);
     panel(0xfff7ea, 9, -3, 6.6, 1, 8, 0.1, 5);
     panel(0xffffff, 6, -11, 2, 3, 0.1, 6, 4);
-    panel(0xbfffe0, 4, 11, 2.5, -3, 0.1, 5, 3);
+    panel(0xffffff, 4, 11, 2.5, -3, 0.1, 5, 3);
     panel(0xffffff, 3, 3, 2, 11.5, 7, 2, 0.1);
     panel(0x05070a, 1, 0, -6.9, 0, 24, 0.1, 24);
     rt = pm.fromScene(s, 0.035);
@@ -632,11 +638,21 @@
   /* =========================================================================================================================
      the renderer and the places that show the scenes
      ========================================================================================================================= */
+  /* a set, built with its own signal colour */
+  var S_SHOTS = {};
+  function build(kind, K) {
+    var Q = Object.create(K), d;
+    MINT = SIG[kind];
+    Q.mint = K.phys(MINT, 0.32, 0, { clearcoat: 0.8, clearcoatRoughness: 0.2, emissive: MINT, emissiveIntensity: 0.12 });
+    d = S[kind](Q);
+    S_SHOTS[kind] = d.shots;
+    return d;
+  }
   function create(o) {
     T = window.SanjidLanyard && window.SanjidLanyard.THREE;
     if (!T) { throw new Error("three.js missing"); }
     var gl = doc.createElement("canvas"), renderer = new T.WebGLRenderer({ canvas: gl, antialias: true, alpha: false, powerPreference: "high-performance" });
-    var K = null, env = null, sets = {}, views = [], th = o.theme === "light" ? "light" : "dark", dead = false, raf = 0, last = 0, clock = 0, cost = 0, dprMax = 2, half = false, tickN = 0;
+    var K = null, env = null, sets = {}, views = [], th = o.theme === "light" ? "light" : "dark", dead = false, raf = 0, last = 0, clock = 0, cost = 0, dprMax = 2, rooms = null, half = false, tickN = 0;
     var cam = new T.PerspectiveCamera(24, 16 / 9, 0.5, 70), look = new T.Vector3(), bufW = 0, bufH = 0;
     renderer.setPixelRatio(1);
     /* the full size at once: growing the canvas later, while shaders compile, stops the page for half a second */
@@ -652,15 +668,13 @@
 
     function set(kind) {
       if (sets[kind]) { return sets[kind]; }
-      var s = new T.Scene(), d = S[kind](K), key = new T.SpotLight(0xfffaf2, 1, 0, 0.5, 0.95, 2), rim = new T.DirectionalLight(0xcfe4ff, 1), tint = new T.PointLight(TINT[kind], 1, 16, 2), hemi = new T.HemisphereLight(0xffffff, 0x3a4038, 1), floor;
+      var s = new T.Scene(), d = build(kind, K), key = new T.SpotLight(0xfffaf2, 1, 0, 0.5, 0.95, 2), rim = new T.DirectionalLight(0xcfe4ff, 1), tint = new T.PointLight(TINT[kind], 1, 16, 2), hemi = new T.HemisphereLight(0xffffff, 0x3a4038, 1), floor;
       key.position.set(-6.8, 10.2, 4.6); key.target.position.set(0.2, 0.4, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 5; key.shadow.camera.far = 24; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
       rim.position.set(5, 5, -8); tint.position.set(1.6, 3.4, -4.6);
-      floor = new T.Mesh(new T.CircleGeometry(45, 64), new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.3 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true;
-      /* a pool of the scene's colour on the floor behind the object */
-      var pool = new T.Mesh(new T.PlaneGeometry(26, 20), new T.MeshBasicMaterial({ map: K.poolT, color: TINT[kind], transparent: true, depthWrite: false, toneMapped: false })); pool.rotation.x = -PI / 2; pool.position.set(0.8, 0.004, -4.2);
-      s.add(key, key.target, rim, tint, hemi, floor, pool, d.add);
+      floor = new T.Mesh(new T.CircleGeometry(45, 64), new T.ShadowMaterial()); floor.rotation.x = -PI / 2; floor.receiveShadow = true;
+      s.add(key, key.target, rim, tint, hemi, floor, d.add);
       s.environment = env.texture; s.background = new T.Color(); s.fog = new T.Fog(0, 14, 27);
-      sets[kind] = { s: s, d: d, key: key, rim: rim, tint: tint, pool: pool, hemi: hemi, floor: floor, th: "" };
+      sets[kind] = { s: s, d: d, key: key, rim: rim, tint: tint, kind: kind, hemi: hemi, floor: floor, th: "" };
       return sets[kind];
     }
     /* prepares a scene ahead of its first picture, so that nothing stutters: built in a quiet moment, its shaders compiled in the
@@ -688,18 +702,18 @@
     function dress(q) {
       if (q.th === th) { return; }
       var c = THEMES[th];
-      q.th = th;
-      q.s.background.set(c.bg); q.s.fog.color.set(c.bg); q.floor.material.color.set(c.floor); q.s.environmentIntensity = c.env;
-      q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.pool.material.opacity = c.pool; q.pool.material.blending = th === "light" ? T.NormalBlending : T.AdditiveBlending; q.pool.material.needsUpdate = true; q.hemi.intensity = c.hemi;
+      q.th = th; rooms = rooms || roomsNow(); var bg = new T.Color(rooms[q.kind]);
+      q.s.background.copy(bg); q.s.fog.color.copy(bg); q.floor.material.color.copy(bg).multiplyScalar(0.12); q.floor.material.opacity = th === "light" ? 0.34 : 0.62; /* the floor only catches the shadow, so the set stands in the colour of the page */ q.s.environmentIntensity = c.env;
+      q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.hemi.intensity = c.hemi;
     }
     function aim(shot, asp, yaw, pitch, zoom, w, h) {
-      /* a card's framing (seventh number): the object is lifted by that share of the height, which leaves room for the words */
-      var up = shot[6] || 0, a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * (up ? Math.max(0.86, 0.77 / asp) : Math.max(1, 1.7 / asp)) * (zoom || 1), fov = up ? 30 : 24;
+      /* a page header (hd): the object stands on the right, or in the upper part of a tall screen */
+      var hd = shot.hd, tall = asp < 0.95, a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * (hd ? Math.max((tall ? 8.8 : 15) / (0.425 * asp), 19) / 13.8 : Math.max(1, 1.7 / asp)) * (zoom || 1);
       look.set(shot[0], shot[1], shot[2]);
       cam.position.set(look.x + Math.sin(a) * Math.cos(b) * r, look.y + Math.sin(b) * r, look.z + Math.cos(a) * Math.cos(b) * r);
       cam.lookAt(look);
-      if (up) { cam.setViewOffset(w, h, 0, h * up, w, h); } else if (cam.view && cam.view.enabled) { cam.clearViewOffset(); }
-      if (cam.aspect !== asp || cam.fov !== fov) { cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix(); }
+      if (hd) { cam.setViewOffset(w, h, tall ? 0 : -0.2 * w, tall ? 0.16 * h : -0.02 * h, w, h); } else if (cam.view && cam.view.enabled) { cam.clearViewOffset(); }
+      if (cam.aspect !== asp) { cam.aspect = asp; cam.updateProjectionMatrix(); }
     }
     /* draws into the lower left of the shared canvas (which only ever grows) and copies that part out */
     function draw(kind, shot, w, h, t, yaw, pitch, zoom, out) {
@@ -707,7 +721,7 @@
       dress(q);
       if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); renderer.setSize(bufW, bufH, false); }
       q.d.tick(t);
-      aim(shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
+      aim(shot === "head" ? HEAD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
       q.s.fog.near = cam.position.length() + 1.5; q.s.fog.far = q.s.fog.near + 13;
       renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
       renderer.render(q.s, cam);
@@ -725,7 +739,7 @@
     /* a living view. drag: turn it by hand (the case study); otherwise it leans towards the pointer */
     function attach(host, kind, opt) {
       if (dead || !S[kind]) { return; }
-      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: false }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still) };
+      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: false }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.head ? "head" : 0, still: !!(opt && opt.still) };
       c.className = "s3"; c.setAttribute("aria-hidden", "true");
       host.appendChild(c);
       v.io = new IntersectionObserver(function (en) { v.seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: "80px" });
@@ -784,7 +798,7 @@
 
     /* lets go of views whose place has left the page */
     function sweep() { views = views.filter(function (v) { if (v.host.isConnected) { return true; } v.io.disconnect(); v.ro.disconnect(); return false; }); }
-    function theme(t) { th = t === "light" ? "light" : "dark"; views.forEach(function (v) { v.drawn = false; if (v.w && v.seen && v.t >= 0) { paint(v, 0); } }); go(); }
+    function theme(t) { rooms = null; th = t === "light" ? "light" : "dark"; views.forEach(function (v) { v.drawn = false; if (v.w && v.seen && v.t >= 0) { paint(v, 0); } }); go(); }
     function destroy() {
       if (dead) { return; }
       dead = true;
@@ -798,5 +812,116 @@
     }
     return { attach: attach, ready: ready, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
   }
-  window.SanjidScenes = { create: create, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
+  /* =========================================================================================================================
+     the home page film: every set stands on one studio floor, with the portrait behind them. One camera flies from set to set as
+     the page scrolls (js/film.js says where it is); the sets that are not on camera wait under the floor and come up on lifts.
+     keys: a list of { kind, shot, side } - kind "" is the whole studio; side: 1 the object stands right, -1 left, 0 in the middle
+     ========================================================================================================================= */
+  var PLACE = { video: [-15.2, 5.2], noise: [-9.6, -2.6], transcript: [-4.7, 6.2], context: [4.9, 6.2], voice: [9.8, -2.4], dataset: [15.4, 5] };
+  function world(o) {
+    T = window.SanjidLanyard && window.SanjidLanyard.THREE;
+    if (!T) { throw new Error("three.js missing"); }
+    var gl = doc.createElement("canvas"), renderer = new T.WebGLRenderer({ canvas: gl, antialias: true, alpha: false, powerPreference: "high-performance" });
+    var W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.75), dead = false, th = "", cam = new T.PerspectiveCamera(24, 1.6, 0.5, 260), look = new T.Vector3(), foc = new T.Vector3();
+    renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    var env = studioEnv(renderer), K = kit(o), s = new T.Scene(), sets = {}, room = {}, tint = {}, fl = {}, cA = new T.Color();
+    var key = new T.SpotLight(0xfffdfa, 1, 0, 0.52, 0.95, 2), rim = new T.DirectionalLight(0xe6eeff, 1), glow = new T.PointLight(0xffffff, 1, 16, 2), hemi = new T.HemisphereLight(0xffffff, 0x5a5f66, 1);
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 5; rim.position.set(5, 5, -8);
+    var floor = new T.Mesh(new T.CircleGeometry(190, 80), new T.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.25 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true;
+    s.add(key, key.target, rim, glow, hemi, floor); s.environment = env.texture; s.background = new T.Color(); s.fog = new T.Fog(0, 14, 27);
+    gl.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (!dead) { destroy(); if (o.fail) { o.fail(); } } });
+
+    /* the portrait: a tall slab, its subject labeled the way the work labels things */
+    var man = new T.Group();
+    (function () {
+      var w = 7.4, h = 9.4, im = o.photo, t = tex(1110, 1410, function (x, a, b) { var k = Math.max(a / im.width, b / im.height), iw = im.width * k, ih = im.height * k; x.fillStyle = "#000"; rr(x, 0, 0, a, b, 42); x.clip(); x.drawImage(im, (a - iw) / 2, 0, iw, ih); });
+      var p = K.decal(w - 0.24, h - 0.24, t, true); p.material.roughness = 0.42; p.material.envMapIntensity = 0.35; p.position.set(0, h / 2, 0.262);
+      man.add(K.mesh(rbox(w, h, 0.5, 0.22, 4), K.black, 0, h / 2, 0), p);
+      MINT = SIG.portrait;
+      var m = K.lit(MINT, 0.75), b = K.bbox(3.5, 4.5, 0.9, m, 0.1), l = K.tag(o.tag, K.phys(MINT, 0.32, 0, { clearcoat: 0.8, emissive: MINT, emissiveIntensity: 0.18 }), INK, 0.8);
+      b.position.set(0, 5.95, 0.55); l.position.set(-1.75 + l.userData.w / 2, 8.62, 1.02); man.add(b, l);
+      man.position.set(0, 0, -7.5); s.add(man);
+    })();
+    var lift = { man: 1 }; /* 1: up on the floor; 0: under it */
+
+    function colours() {
+      var c = THEMES[th];
+      Object.keys(SIG).forEach(function (k) { if (k !== "portrait") { room[k] = new T.Color(o.rooms[k]); } });
+      room[""] = new T.Color(o.rooms.studio);
+      Object.keys(room).forEach(function (k) { fl[k] = room[k].clone(); fl[k].multiplyScalar(FLOOR[th]); tint[k] = new T.Color(k ? TINT[k] : 0xffffff); });
+      s.environmentIntensity = c.env; rim.intensity = c.rim; hemi.intensity = c.hemi * 1.25;
+    }
+    function theme(t, rooms) { th = t === "light" ? "light" : "dark"; o.rooms = rooms; colours(); }
+    theme(o.theme, o.rooms);
+
+    /* sets arrive one after another, each prepared while the page is quiet */
+    var chain = Promise.resolve();
+    function idle() { return new Promise(function (ok) { if (window.requestIdleCallback) { window.requestIdleCallback(ok, { timeout: 250 }); } else { setTimeout(ok, 20); } }); }
+    function warm(g) { /* compiled and uploaded before it is ever on screen */
+      var maps = [];
+      g.traverse(function (e) { e.frustumCulled = e.frustumCulled !== false; if (e.material && e.material.map && maps.indexOf(e.material.map) < 0) { maps.push(e.material.map); } });
+      return renderer.compileAsync(g, cam, s).then(function () { return maps.reduce(function (p, m) { return p.then(idle).then(function () { if (!dead) { renderer.initTexture(m); } }); }, Promise.resolve()); });
+    }
+    function add(kind) {
+      chain = chain.then(idle).then(function () {
+        if (dead) { return; }
+        var d = build(kind, K), g = new T.Group();
+        g.add(d.add); g.position.set(PLACE[kind][0], -9, PLACE[kind][1]);
+        d.tick(d.still);
+        return warm(g).then(idle).then(function () { if (dead) { return; } g.visible = false; s.add(g); sets[kind] = { d: d, g: g, t: d.still, born: -1 }; });
+      });
+      return chain;
+    }
+    function size(w, h) { if (w === W && h === H) { return; } W = w; H = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); }
+    function lower() { if (dpr > 0.8) { dpr = dpr > 1.3 ? 1.25 : dpr > 1 ? 1 : 0.8; W = 0; } else { return false; } return true; }
+
+    /* where the camera stands for a key: worked out for the shape of the window */
+    function pose(k) {
+      var asp = W / H, tall = asp < 0.95, set = k.kind && PLACE[k.kind], w2 = 0.425 * asp, sh, f, d = S_SHOTS[k.kind];
+      if (!set) {
+        f = k.shot === "top";
+        return { x: 0, y: f ? 0 : 3.1, z: f ? 1.5 : 0, r: (tall ? (f ? 21 : 15.5) : (f ? 47 : 37) * Math.min(1.35, Math.max(1, asp / 1.62))) / w2, a: f ? 0.16 : 0, b: f ? 0.72 : 0.13, ox: 0, oy: f ? (tall ? -0.16 : -0.15) : tall ? 0.19 : 0.135, sc: 3.3, fx: 0, fz: 1 };
+      }
+      sh = (d && (d[k.shot] || d[0])) || [0, 1.3, 0, 14, 0, 0.3];
+      f = Math.max((tall ? 8.6 : 14.4) / w2, 20) / 13.8;
+      return { x: set[0] + sh[0] + (k.shot && !tall && k.kind === "dataset" ? 1.9 : 0), y: sh[1], z: set[1] + sh[2], r: sh[3] * f * (k.shot ? (tall ? (k.kind === "context" ? 1.55 : 1.15) : k.kind === "dataset" ? 2.5 : k.kind === "noise" ? 1.95 : 1.62) : 1), a: sh[4] + (k.shot ? 0 : -0.1 * k.side), b: sh[5], ox: tall ? 0 : (k.shot ? 0.23 : 0.215) * k.side, oy: tall ? (k.shot && k.kind === "context" ? 0.255 : 0.2) : 0.01, sc: 1, fx: set[0], fz: set[1] };
+    }
+    function upOf(k, kind) { return !k.kind ? 1 : k.kind === kind ? 1 : 0; }
+
+    /* draws the moment e (0 to 1) of the way from key a to key b; dt in seconds, 0 for a still */
+    function draw(a, b, e, dt, px, py) {
+      if (dead || !W) { return; }
+      var A = pose(a), B = pose(b), P = {}, k, c = THEMES[th], hop = a.kind !== b.kind ? 4 * e * (1 - e) : 0, ca, cb, up, y, q;
+      for (k in A) { P[k] = lerp(A[k], B[k], e); }
+      P.r += hop * (a.kind && b.kind ? 9 : 4); P.b += hop * 0.12;
+      ca = a.kind; cb = b.kind;
+      s.background.copy(room[ca]).lerp(room[cb], e); s.fog.color.copy(s.background); floor.material.color.copy(fl[ca]).lerp(fl[cb], e); glow.color.copy(tint[ca]).lerp(tint[cb], e);
+      foc.set(P.fx, 0, P.fz);
+      key.position.set(P.fx - 6.8 * P.sc, 10.2 * P.sc, P.fz + 4.6 * P.sc); key.target.position.set(P.fx, 0.4, P.fz); key.intensity = c.key * P.sc * P.sc * (1 - 0.35 * hop);
+      key.shadow.camera.near = 4.5 * P.sc; key.shadow.camera.far = 30 * P.sc; key.shadow.camera.updateProjectionMatrix();
+      glow.position.set(P.fx + 1.6 * P.sc, 3.4 * P.sc, P.fz - 4.6 * P.sc); glow.distance = 16 * P.sc; glow.intensity = c.tint * P.sc * P.sc;
+      Object.keys(sets).forEach(function (n) {
+        q = sets[n]; if (q.born < 0 && !dt) { q.born = 1; } if (dt) { q.born = Math.min(1, Math.max(0, q.born) + dt / 1.2); }
+        up = sm(lerp(upOf(a, n), upOf(b, n), e)) * (q.born < 1 ? settle(q.born) : 1); y = -7.5 * (1 - up);
+        q.g.visible = up > 0.02; q.g.position.y = y;
+        if (q.g.visible) { q.t += dt; q.d.tick(dt || q.t > q.d.still ? q.t : q.d.still); }
+      });
+      up = sm(lerp(a.kind || a.shot === "top" ? 0 : 1, b.kind || b.shot === "top" ? 0 : 1, e)); man.visible = up > 0.02; man.position.y = -10.4 * (1 - up); lift.man = up;
+      P.a += px * -0.1; P.b = Math.max(0.05, P.b + py * 0.05);
+      look.set(P.x, P.y, P.z);
+      cam.position.set(P.x + Math.sin(P.a) * Math.cos(P.b) * P.r, P.y + Math.sin(P.b) * P.r, P.z + Math.cos(P.a) * Math.cos(P.b) * P.r);
+      cam.aspect = W / H; cam.setViewOffset(W, H, -P.ox * W, P.oy * H, W, H); cam.lookAt(look);
+      s.fog.near = P.r + 8 * P.sc; s.fog.far = s.fog.near + 17 * P.sc;
+      renderer.render(s, cam);
+    }
+    function destroy() {
+      if (dead) { return; }
+      dead = true;
+      s.traverse(function (e) { if (e.geometry) { e.geometry.dispose(); } if (e.material) { e.material.dispose(); } });
+      env.dispose(); renderer.dispose();
+      if (gl.parentNode) { gl.parentNode.removeChild(gl); }
+    }
+    return { canvas: gl, warm: function () { return warm(s); }, add: add, size: size, theme: theme, draw: draw, lower: lower, destroy: destroy };
+  }
+  window.SanjidScenes = { create: create, world: world, rooms: roomsNow, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
 })();
