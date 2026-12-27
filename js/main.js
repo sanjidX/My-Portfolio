@@ -705,6 +705,60 @@
   /* the objects beside the sections after the projects, and in the headers of the inner pages: a place for one ("" where 3D cannot run,
      and the section keeps its plain layout) */
   function setH(kind, cls) { return s3OK() ? '<div class="set3 set3--' + kind + (cls ? " " + cls : "") + '" data-s3="' + kind + '" data-live="set" aria-hidden="true"></div>' : ""; }
+  /* the roles by year, oldest year first (experience.items; a role's own "year" comes before the year it started) */
+  function careerYears() {
+    var by = {};
+    C.experience.items.forEach(function (i) { var y = i.year || (/\d{4}/.exec(i.period) || [""])[0]; if (y) { (by[y] = by[y] || []).push(i); } });
+    return Object.keys(by).sort().map(function (y) { return { year: y, roles: by[y] }; });
+  }
+  /* the chart of years: the 3D staircase with a link over every bar. Pointing at a bar (or reaching it with the keyboard, or a first tap)
+     opens the list of that year's roles; the bar and each role lead to their full details on the experience page */
+  function careerH() {
+    var h = setH("career"), W = C.experience.chart || {};
+    if (!h) { return ""; }
+    return h.replace(' aria-hidden="true"></div>', '><ul class="yr">' + careerYears().map(function (y) {
+      return '<li hidden><a class="yr-b" href="experience.html#y-' + esc(y.year) + '" aria-label="' + esc(fill(W.label, { year: y.year })) + '"></a><div class="yr-p"><p class="k">' + esc(fill(W.label, { year: y.year })) + "</p>" + y.roles.map(function (i) {
+        return '<a class="dd-i" href="experience.html#r-' + esc(slug(i.role)) + '">' + (logoTile(i.org, "sm") || '<span class="lg lg--sm"></span>') + "<span><b>" + esc(i.role) + "</b><small>" + esc(orgShort(i.org)) + " · " + esc(i.period) + "</small></span></a>";
+      }).join("") + '<a class="yr-m" href="experience.html#y-' + esc(y.year) + '">' + esc(W.more) + ARROW + "</a></div></li>";
+    }).join("") + "</ul></div>");
+  }
+  function careerChart(host, marks) {
+    var lis = $$(".yr>li", host), at = -1, late = 0, touch = false, was = -1;
+    /* a list is kept on the screen: under the chart, or above it where there is more room; never past the sides (closed lists too: they
+       would make the page wider) */
+    function place(li) {
+      var p = $(".yr-p", li), r = li.getBoundingClientRect(), all = lis.map(function (l) { return l.getBoundingClientRect(); }), w = p.offsetWidth, h = p.offsetHeight + 14, x = r.left + r.width / 2 - w / 2;
+      var foot = Math.max.apply(null, all.map(function (q) { return q.bottom; })), top = Math.min.apply(null, all.map(function (q) { return q.top; })), below = window.innerHeight - foot, up = h > below && top - 76 > below, y;
+      x = Math.max(12, Math.min(root.clientWidth - w - 12, x));
+      y = up ? Math.max(76, r.top - h + 4) : Math.min(r.bottom + 10, Math.max(80, window.innerHeight - h));
+      p.style.left = (x - r.left) + "px"; p.style.top = (y - r.top) + "px"; p.classList.toggle("is-up", up);
+    }
+    lis.forEach(function (li, i) { var b = marks[i]; li.hidden = !b; if (b) { li.style.cssText = "left:" + b[0] * 100 + "%;top:" + b[1] * 100 + "%;width:" + (b[2] - b[0]) * 100 + "%;height:" + (b[3] - b[1]) * 100 + "%"; } });
+    lis.forEach(function (li) { if (!li.hidden) { place(li); } });
+    if (host.yrOn) { return; }
+    host.yrOn = true;
+    function open(i) {
+      clearTimeout(late);
+      if (i === at) { return; }
+      at = i;
+      lis.forEach(function (li, k) {
+        li.classList.toggle("is-open", k === i);
+        if (k === i) { place(li); }
+      });
+      if (s3.ctl) { s3.ctl.hot("career", i); }
+    }
+    lis.forEach(function (li, i) {
+      li.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { open(i); } });
+      li.addEventListener("pointerleave", function (e) { if (e.pointerType !== "touch") { clearTimeout(late); late = setTimeout(function () { open(-1); }, 160); } });
+      li.addEventListener("focusin", function () { open(i); });
+      li.addEventListener("focusout", function (e) { if (!li.contains(e.relatedTarget) && !touch) { open(-1); } });
+      /* a finger cannot point: its first tap opens the list, the next one follows the link */
+      li.addEventListener("pointerdown", function (e) { touch = e.pointerType === "touch"; was = at; });
+      $(".yr-b", li).addEventListener("click", function (e) { if (touch && was !== i) { e.preventDefault(); open(i); } });
+    });
+    host.addEventListener("keydown", function (e) { if (e.key === "Escape") { open(-1); } });
+    doc.addEventListener("pointerdown", function (e) { if (at >= 0 && !(e.target.closest && e.target.closest(".yr"))) { open(-1); } });
+  }
   /* what they are made of: texts, counts and logos, all from js/content.js. Logos become pictures here (a page opened by
      double-click cannot read them: their letters show instead) */
   var setP = null;
@@ -720,7 +774,10 @@
       figures: C.impact.items.map(function (r) { return r.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
       steps: C.process.steps.map(function (q) { return q.title; }),
       groups: Sk.groups.map(function (g) { return g.list.map(function (t) { var m = mark(skillMark(t, g.icon)); if (!m.src || m.text === "·") { m.text = m.src ? String(t).charAt(0) : m.text; } return m; }); }),
-      roles: X.items.slice().reverse().map(function (r) { return { year: (/\d{4}/.exec(r.period) || [""])[0], src: ask(org(r.org).logo), text: short(r.org), now: r.current ? "Current" : "" }; }),
+      years: careerYears().map(function (y) {
+        var o = []; y.roles.forEach(function (i) { if (o.indexOf(i.org) < 0) { o.push(i.org); } });
+        return { year: y.year, now: y.roles.some(function (i) { return i.current; }) ? "Current" : "", orgs: o.map(function (n) { return { src: ask(org(n).logo), text: short(n) }; }) };
+      }),
       books: Ed.degrees.map(function (g) { return g.name; }),
       crests: Ed.degrees.filter(function (g) { return g.logo; }).map(function (g) { return { src: ask(g.logo), text: g.short }; }),
       certs: Ce.items.map(function (c) { return { title: c.title, by: c.issuer + " · " + c.issued, src: ((Ce.issuers || {})[c.issuer] || []).filter(function (q) { return !/^(ic|lt):/.test(q); }).map(function (q) { return ask(iconSrc(q)); }) }; }) };
@@ -772,7 +829,7 @@
           e.s3v = s3.ctl.attach(e, kind, { still: reduce, fixed: true, done: function () { e.closest(".ax").classList.add("ax--3d"); if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); } } });
           return;
         }
-        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -1090,7 +1147,7 @@
       seen[i.org] = 1;
       return '<li class="reveal"><a class="xp-c" href="experience.html' + esc(to) + '"><p class="xp-d"><span class="k">' + esc(i.period) + "</span>" +
         (i.current ? '<span class="now">Current</span>' : "") + "</p>" + '<div class="xp-b"><h3>' + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div>" + logoTile(i.org, "md") + '<span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
-    }).join("") + "</ol>" + setH("career") + "</div>";
+    }).join("") + "</ol>" + careerH() + "</div>";
   }
   /* a degree's mark: its school's crest (education.degrees[].logo, a transparent PNG) standing on the card itself, else a tile with
      its short letters. The school's name is written next to it, so the mark is decorative. chip: the education page's timeline,
@@ -1410,7 +1467,7 @@
 
   /* ---------- inner pages ---------- */
   function pHead(t, sub, extra, set) {
-    return '<header class="phead">' + (set ? setH(set) : "") + '<h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
+    return '<header class="phead">' + (set === "career" ? careerH() : set ? setH(set) : "") + '<h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
   }
   function filtersH(list, label) {
     return '<div class="filters" role="group" aria-label="' + esc(label) + '">' + list.map(function (f, n) {
@@ -2104,13 +2161,14 @@
 
   if (page === "experience") {
     var X = C.experience;
+    var yearOf = function (i) { return (careerYears().filter(function (y) { return y.roles.indexOf(i) >= 0; })[0] || {}).year || ""; };
     var drawX = function (g) {
       var box = $("#xlist");
       var seenOrg = {};
       box.innerHTML = X.items.filter(function (i) { return g === "all" || i.group === g; }).map(function (i) {
         var aid = seenOrg[i.org] ? "" : ' id="x-' + esc(slug(i.org)) + '"';
         seenOrg[i.org] = 1;
-        return '<li class="tl-i"' + aid + '><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
+        return '<li class="tl-i"' + aid + ' data-r="r-' + esc(slug(i.role)) + '" data-y="y-' + esc(yearOf(i)) + '"><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
           "<div><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div></div>" + ptsH(i.points) + tagsH(i.tags) + "</article></li>";
       }).join("");
       swapIn(box);
@@ -2119,15 +2177,21 @@
       filtersH(X.filters, "Filter roles") + '<h2 class="sr">Roles</h2><ol class="tl" id="xlist"></ol></div>');
     drawX("all");
     bindFilters(drawX);
-    /* experience.html#x-<organisation> (from a logo on the home page): scroll to that role and light it up briefly */
+    /* experience.html#x-<organisation> (from a logo on the home page), #r-<role> or #y-<year> (from the chart of years): scroll there
+       and light it up briefly; a year lights up all of its roles */
     var xTarget = function () {
-      var xt = /^#x-[a-z0-9-]+$/.test(location.hash) ? doc.getElementById(location.hash.slice(1)) : null;
-      if (!xt) { return; }
+      var h = location.hash.slice(1), find = function () { return $$(".tl-i").filter(function (o) { return h && (o.id === h || o.getAttribute("data-r") === h || o.getAttribute("data-y") === h); }); }, xt;
+      if (!/^[xry]-[a-z0-9-]+$/.test(h)) { return; }
+      xt = find();
+      if (!xt.length && $(".fbtn[data-g=all]")) { $(".fbtn[data-g=all]").click(); xt = find(); } /* hidden by a filter */
+      if (!xt.length) { return; }
       $$(".tl-i.is-target").forEach(function (o) { o.classList.remove("is-target"); });
-      void xt.offsetWidth;
-      xt.classList.add("is-target");
-      setTimeout(function () { xt.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" }); }, 80);
+      void xt[0].offsetWidth;
+      xt.forEach(function (o) { o.classList.add("is-target"); });
+      setTimeout(function () { xt[0].scrollIntoView({ block: xt.length > 1 ? "start" : "center", behavior: reduce ? "auto" : "smooth" }); }, 80);
     };
+    /* the same link a second time does not change the address, so it is followed here */
+    doc.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest(".yr a"); if (a && !e.defaultPrevented && a.hash === location.hash) { xTarget(); } });
     xTarget();
     window.addEventListener("hashchange", xTarget);
   }

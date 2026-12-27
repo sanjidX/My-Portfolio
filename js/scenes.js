@@ -800,18 +800,31 @@
       } };
   };
 
-  /* the roles as a staircase: the oldest at the bottom, the current one on top */
+  /* the years as a staircase: one bar per year, the logos of that year's employers standing on it, the current one on top.
+     hot(i) lifts the bar under the pointer; marks are the corners of each bar, for the links js/main.js lays over them */
   S.career = function (K) {
-    var G = new T.Group(), R = K.words.sets.roles, n = R.length, w = Math.min(1.6, 8.6 / n), tall = 3 / n, flags = [];
-    G.rotation.y = -0.36;
+    var G = new T.Group(), R = K.words.sets.years, n = R.length, w = Math.min(2.5, 9 / n), sw = Math.min(1.12, w * 0.46), sh = sw * 0.76, step = 2.6 / Math.max(2, n), flags = [], bars = [], marks = [], at = -1, last = 0;
+    G.rotation.y = -0.3;
     R.forEach(function (r, i) {
-      var h = 0.5 + i * tall, x = (i - (n - 1) / 2) * w, m = r.now ? K.mint : K.graphite, yr = K.decal(w * 0.8, w * 0.3, tex(320, 120, function (c) { c.font = K.font(82, 700, "wide"); c.fillStyle = r.now ? INK : "#f4f2ea"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.year, 160, 64); }));
-      G.add(K.mesh(rbox(w - 0.05, h, 2.5, 0.08, 3), m, x, h / 2, 0)); yr.position.set(x, h - 0.27, 1.252); G.add(yr);
-      var s = K.group(x, h, 0.35), im = pic(K, r.src), lg = K.decal(w * 0.78, w * 0.56, tex(420, 300, function (c) { if (im) { fit(c, im, 20, 20, 380, 260); } else { c.fillStyle = "#14181d"; c.font = K.font(110, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.text, 210, 156); } }), true);
-      s.add(K.mesh(rbox(w * 0.9, w * 0.68, 0.2, 0.08, 4), K.ivory, 0, w * 0.34, 0)); lg.position.set(0, w * 0.34, 0.103); s.add(lg); s.rotation.x = -0.05; G.add(s);
-      if (r.now) { var f = K.tag(r.now, K.mint, INK, 0.44); f.position.set(x, h + w * 0.68 + 0.5, 0.35); G.add(f); flags.push(f); }
+      var h = 0.8 + i * step, x = (i - (n - 1) / 2) * w, B = K.group(x, 0, 0), m = (r.now ? K.mint : K.graphite).clone(), top = h, q = r.orgs, rows = Math.ceil(q.length / 2);
+      var yr = K.decal(w * 0.72, w * 0.27, tex(320, 120, function (c) { c.font = K.font(82, 700, "wide"); c.fillStyle = r.now ? INK : "#f4f2ea"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.year, 160, 64); }));
+      B.add(K.mesh(rbox(w - 0.07, h, 2.5, 0.08, 3), m, 0, h / 2, 0)); yr.position.set(0, h - w * 0.17, 1.252); B.add(yr);
+      q.forEach(function (o, k) { /* two to a row, the newest on top */
+        var row = rows - 1 - Math.floor(k / 2), inRow = row === rows - 1 && q.length > 1 && q.length % 2 ? 1 : q.length === 1 ? 1 : 2, col = q.length % 2 ? (k === 0 ? 0 : (k - 1) % 2) : k % 2;
+        if (q.length % 2) { row = k === 0 ? rows - 1 : rows - 2 - Math.floor((k - 1) / 2); inRow = k === 0 ? 1 : 2; }
+        var im = pic(K, o.src), g = K.group((col - (inRow - 1) / 2) * (sw + 0.06), h + sh / 2 + row * (sh + 0.03), 0.35), lg = K.decal(sw * 0.88, sh * 0.84, tex(420, 300, function (c) { if (im) { fit(c, im, 20, 20, 380, 260); } else { c.fillStyle = "#14181d"; c.font = K.font(110, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(o.text, 210, 156); } }), true);
+        g.add(K.mesh(rbox(sw, sh, 0.22, 0.08, 4), K.ivory)); lg.position.z = 0.113; g.add(lg); B.add(g);
+        top = Math.max(top, h + (row + 1) * (sh + 0.03));
+      });
+      if (r.now) { var f = K.tag(r.now, K.mint, INK, 0.44); f.position.set(0, top + 0.42, 0.35); B.add(f); flags.push(f); top += 0.68; }
+      G.add(B); bars.push({ g: B, m: m, y: 0, base: m.emissive.getHex(), k: m.emissiveIntensity });
+      marks.push([[x - w / 2, 0, 1.25], [x + w / 2, 0, 1.25], [x - w / 2, h, 1.25], [x + w / 2, h, 1.25], [x - w / 2 + 0.1, top, 0.4], [x + w / 2 - 0.1, top, 0.4]].map(function (p) { return new T.Vector3(p[0], p[1], p[2]); }));
     });
-    return { add: G, still: 2, turn: 0, tilt: 0.2, tick: function (t) { flags.forEach(function (f) { f.rotation.y = Math.sin(t * 1.1) * 0.22; }); } };
+    return { add: G, still: 2, turn: 0, tilt: 0.2, edge: 0.88, marks: marks, hot: function (i, now) { at = i; if (now) { bars.forEach(function (b, k) { b.y = k === i ? 1 : 0; }); } }, tick: function (t) {
+      var k = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - last)) * 11); last = t;
+      bars.forEach(function (b, i) { b.y += ((i === at ? 1 : 0) - b.y) * k; b.g.position.y = b.y * 0.2; b.m.emissive.setHex(b.y > 0.01 && !b.base ? MINT : b.base); b.m.emissiveIntensity = b.base ? b.k + b.y * 0.2 : b.y * 0.22; });
+      flags.forEach(function (f) { f.rotation.y = Math.sin(t * 1.1) * 0.22; });
+    } };
   };
 
   /* the degrees as books under a graduation cap, with the crests as medals */
@@ -983,7 +996,7 @@
     /* a living view. drag: turn it by hand (the case study); otherwise it leans towards the pointer */
     function attach(host, kind, opt) {
       if (dead || !S[kind]) { return null; }
-      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: !!OPEN[kind] }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still), fixed: !!(opt && opt.fixed) };
+      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: !!OPEN[kind] }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still), fixed: !!(opt && opt.fixed), marks: opt && opt.marks };
       c.className = "s3"; c.setAttribute("aria-hidden", "true");
       host.appendChild(c);
       v.io = new IntersectionObserver(function (en) { v.seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: "80px" });
@@ -993,7 +1006,7 @@
       zone.addEventListener("pointermove", function (e) {
         var r = host.getBoundingClientRect(), px, py;
         if (v.grab) { v.ty = Math.max(-0.95, Math.min(0.95, v.grab.y - (e.clientX - v.grab.x) / r.width * 2.2)); if (e.pointerType === "mouse") { v.tp = Math.max(-0.2, Math.min(0.5, v.grab.p + (e.clientY - v.grab.yy) / r.height * 0.9)); } v.drawn = false; go(); return; }
-        if (e.pointerType !== "mouse" || v.still || v.fixed || (opt && opt.drag && v.turned)) { return; }
+        if (e.pointerType !== "mouse" || v.still || v.fixed || v.marks || (opt && opt.drag && v.turned)) { return; }
         px = c01((e.clientX - r.left) / r.width) - 0.5; py = c01((e.clientY - r.top) / r.height) - 0.5;
         v.ty = -px * 0.42; v.tp = py * 0.16; v.hot = true; go();
       });
@@ -1026,13 +1039,28 @@
       sets[kind].d.pick(n, still);
       views.forEach(function (v) { if (v.kind === kind && v.still) { v.drawn = false; } }); go();
     }
+    /* lifts part i of an object (-1: none) */
+    function hot(kind, i) {
+      if (dead || !sets[kind] || !sets[kind].d.hot) { return; }
+      var still = views.some(function (v) { return v.kind === kind && v.still; });
+      sets[kind].d.hot(i, still);
+      views.forEach(function (v) { if (v.kind === kind) { v.hot = i >= 0; if (v.still) { v.drawn = false; } } }); go();
+    }
     function paint(v, dt) {
       var r = v.host, d = Math.min(window.devicePixelRatio || 1, dprMax, OPEN[v.kind] ? 1.5 : 2), k;
       if (!v.w) { v.w = Math.round(r.clientWidth * d); v.h = Math.round(r.clientHeight * d); if (v.w < 2 || v.h < 2) { v.w = 0; return; } v.c.width = v.w; v.c.height = v.h; }
       k = v.still || v.fixed ? 1 : 1 - Math.exp(-dt * 7);
       v.yaw += (v.ty - v.yaw) * k; v.pitch += (v.tp - v.pitch) * k;
       if (v.t < 0) { v.t = sets[v.kind].d.still; } else if (!v.still && !v.fixed) { v.t += dt; }
-      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x);
+      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed || v.marks ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x);
+      if (v.marks && v.mk !== v.w + "x" + v.h && sets[v.kind].d.marks) { /* where the parts are, in shares of the place; the view holds still, so once per size is enough */
+        v.mk = v.w + "x" + v.h; vec = vec || new T.Vector3(); sets[v.kind].d.add.updateMatrixWorld(true);
+        v.marks(sets[v.kind].d.marks.map(function (l) {
+          var b = [1, 1, 0, 0];
+          l.forEach(function (p) { vec.copy(p); sets[v.kind].d.add.localToWorld(vec).project(cam); var x = c01((vec.x + 1) / 2), y = c01((1 - vec.y) / 2); b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]; });
+          return b;
+        }));
+      }
       if (!v.drawn) { v.drawn = true; if (!v.c.classList.contains("is-on")) { v.c.classList.add("is-on"); } }
     }
     function frame(now) {
@@ -1073,7 +1101,7 @@
       made.forEach(function (t) { t.dispose(); }); made = [];
       env.dispose(); renderer.dispose();
     }
-    return { attach: attach, ready: ready, pick: pick, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
+    return { attach: attach, ready: ready, pick: pick, hot: hot, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
   }
   window.SanjidScenes = { create: create, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
 })();

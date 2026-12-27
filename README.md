@@ -91,7 +91,7 @@ Six more 3D objects stand beside the sections after the projects. They are also 
 | `figures`: numerals on steps | Results in numbers | the first three different values in `impact.items` |
 | `layers`: plates of glass over one labeled item | How I keep quality high | `process.steps` |
 | `skills`: a wall of blocks that turns over with the tabs | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
-| `career`: a staircase, the current role on top | Roles; the experience page | `experience.items` |
+| `career`: a staircase with one bar per year, the current one on top. Pointing at a bar lists that year's roles; clicking opens their details | Roles; the experience page | `experience.items` (a role stands on the year it started, or on its own `year`); words in `experience.chart` |
 | `degrees`: books, a cap and the school crests | Degrees; the education page | `education.degrees` |
 | `certs`: a turning ring of certificates | Certifications; the certifications page | `certs.items` |
 

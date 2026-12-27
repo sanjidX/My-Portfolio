@@ -536,9 +536,23 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .mks{display:flex;gap:8px}
 /* the 3D objects beside the sections (js/scenes.js, OPEN). They stand on the page itself, with no frame; their place fades at the
    edges. Where 3D cannot run there is no .set3, and each section has its plain, full-width layout */
-.set3{position:relative;height:clamp(250px,62vw,340px);pointer-events:auto;
+.set3{position:relative;height:clamp(250px,62vw,340px);pointer-events:auto}
+.set3>.s3{
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 5%,#000 91%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 5%,#000 91%,transparent);mask-composite:intersect}
+/* the chart of years: a link over every 3D bar, and the list of that year's roles, in the look of the menu's lists (.dd-p) */
+.yr{position:absolute;inset:0;z-index:40}
+.yr>li{position:absolute}
+.yr>li.is-open{z-index:2}
+.yr-b{position:absolute;inset:0;border-radius:12px}
+.yr-b:focus-visible{outline:2px solid var(--ac);outline-offset:4px}
+.yr-p{position:absolute;top:calc(100% + 10px);width:min(360px,calc(100vw - 24px));padding:8px;border:1px solid var(--ln2);border-radius:var(--r);background:var(--sf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s,transform .16s,visibility 0s .16s}
+.yr-p.is-up{transform:translateY(6px)}
+.yr-p::before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px;z-index:-1}
+.yr>li.is-open .yr-p{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
+.yr-p>.k{padding:8px 10px 6px}
+.yr-m{display:flex;align-items:center;gap:8px;margin-top:6px;padding:12px 10px 8px;border-top:1px solid var(--ln);color:var(--ac);font-size:.86rem;font-weight:500}
+@media(prefers-reduced-motion:reduce){.yr-p,.yr>li.is-open .yr-p{transform:none;transition:none}}
 .duo:has(>.set3){display:grid;gap:22px 56px}
 .duo>.set3{order:-1}
 .set3--wide{margin-bottom:26px}

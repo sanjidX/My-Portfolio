@@ -399,11 +399,14 @@ window.PORTFOLIO = {
     activitiesHeading: "Activities",
     activities: [{ title: "BUP Cultural Forum", role: "Executive Member" }]
   },
-  /* home: the Experience section shows the first "count" roles below, with a link to the full page */
+  /* home: the Experience section shows the first "count" roles below, with a link to the full page.
+     The 3D chart has one bar per year; a role stands on the year it started, or on its own "year" where one is given. chart: the
+     words of the list that opens over a bar ({year} is filled in) */
   experience: {
     heading: "Work Experience",
     tagline: "My full-time role and earlier work in data validation, research and operations, newest first.",
     home: { heading: "Data, quality and operations roles", count: 3, more: "Full history" },
+    chart: { label: "Experience in {year}", more: "See full details" },
     note: "My annotation contract work with Babel Audio, Sigma AI and Innodata is shown as projects in",
     noteLink: { label: "See my work", href: "work.html" },
     filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
@@ -414,7 +417,7 @@ window.PORTFOLIO = {
       { group: "data", role: "Junior Executive", org: "Aman Graphics & Designs Limited", place: "Dhaka, Bangladesh", period: "Sep 2025 – Aug 2026",
         points: ["Performed daily QA and data validation on export-related records for accuracy, legitimacy and compliance in cash incentive claims (Commercial, RMG section).", "Resolved audit observations through targeted data verification, improving submission approval rates.", "Cross-verified multi-source datasets (bank records, internal documents, submissions) across 20+ weekly assignments under strict SOP compliance.", "Worked with 3–5 internal stakeholders to resolve data inconsistencies and reduce rework."],
         tags: ["Data validation", "Compliance", "Auditing", "SOP"] },
-      { group: "data", role: "Research Intern", org: "DataKothon Research Lab", place: "Remote", period: "May 2024 – Aug 2025",
+      { group: "data", role: "Research Intern", org: "DataKothon Research Lab", place: "Remote", period: "May 2024 – Aug 2025", year: "2025",
         points: ["Wrote Python scripts (Pillow, OpenCV) that assemble 1,000+ composite image dataset samples weekly, speeding visual data preparation by 30%.", "Applied data-masking protocols across three datasets, reducing re-identification risk by 40%.", "Performed exploratory data analysis and visualization in Python and authored 4 methodology blueprints."],
         tags: ["Python", "OpenCV", "Data privacy", "EDA"] },
       { group: "data", role: "Data Analyst Associate (Early Intern)", org: "Excelerate", place: "Remote", period: "Mar 2025 – Apr 2025",
