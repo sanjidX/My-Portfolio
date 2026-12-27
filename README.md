@@ -23,7 +23,7 @@ strands: {
   desktop: { strands: 46, points: 60 },
   phone: { strands: 26, points: 40 },
   fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
-  trail: { enabled: true, floor: 0.3 }
+  trail: { enabled: true, floor: 0.2 }
 }
 ```
 
@@ -48,11 +48,20 @@ Each project's `data` field lists the kinds of data it works on, any of `"video"
 
 ## Home page order
 
-The home page follows one long column of labelled sections, each with a small eyebrow above its heading: the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Results in numbers**, **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
-- **Hero (`hero` block):** `badge` (the line with the green dot), the name, a line from the first degree (its `short` letters) and the location, four numbered `chips` that jump to sections (a chip with `tab` also opens that skills tab), the bio (`about.lead` and `about.paragraphs`), the buttons (`ctas`) and the social icons. Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
+- **Hero (`hero` block):** `badge` (the line with the green dot), the name, what I do (`about.lead`, large) and how (`about.paragraphs`), the buttons (`ctas`) and the social icons, then a line from the first degree (its `short` letters) and the location, and the `chips`, a row of links to sections (one with `tab` also opens that skills tab). Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
 - **Footer (`footer` block):** the brand, roles and a Get in touch button, an **Explore** column of home sections (`footer.explore`) and a **Pages** column made from `nav`, then the socials and Back to top.
+
+## Label one yourself (home page)
+
+Visitors do three small jobs and the page checks each answer: draw a box around a car (video), mark the noise in a waveform (audio), and pick the message where a Bengali word is an insult (text). The code and drawings are in `js/tryit.js`; every word is in the `tryit` block of `js/content.js`.
+
+- **The score** is the overlap of the visitor's box with the reference (the shared area divided by the area both cover). The car's reference box is measured from the drawing itself, so if the car is redrawn the reference follows. From 90% the answer gets the `good` line; below that it names the edge that is farthest off. From 75% the job is ticked.
+- **The text job** uses `messages`: `word` is highlighted, `answer: true` marks the insult and `why` is shown after a choice. The messages are made-up examples, not client data.
+- It works with a mouse, touch and the keyboard (arrow keys move the box, Shift with arrows resizes it). Nothing is stored or sent.
+- **Results in numbers** under it is `impact.items`: a `value` and a `label` each.
 
 ## Selected projects: the carousel (home page)
 
@@ -83,7 +92,6 @@ The marks beside each certificate are set per issuer in `certs.issuers`, the sam
 
 Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
 
-- **Results (`impact.items`):** one column per figure, standing on rising steps that land on one baseline as the row reaches the middle of the screen; each figure counts up once as it lands. With more than five figures, or below 760 px wide, they stand flat (in rows; two columns on phones). A figure's bar shows only if it has a `pct`.
 - **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
 - **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
 

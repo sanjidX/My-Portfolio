@@ -318,17 +318,9 @@
     if (o.logo) { return '<span class="' + cls + '"><img src="' + esc(o.logo) + '" alt="' + (named ? esc(o.alt || name) : "") + '" loading="lazy" decoding="async"></span>'; }
     return '<span class="' + cls + ' lg--mono"' + (named ? ' role="img" aria-label="' + esc(name) + '"' : ' aria-hidden="true"') + ">" + esc(o.mono || name.charAt(0)) + "</span>";
   }
-  /* the eyebrow over a section heading ("Data annotation · Projects"); "01 · Results" still gives a numbered label */
-  function kicker(eb, heading) {
-    if (!eb) { return ""; }
-    var m = /^(\d+)\s*·\s*(.+)$/.exec(eb);
-    if (!m) { return '<p class="shead-k k"><i class="ek" aria-hidden="true"></i>' + esc(eb) + "</p>"; }
-    var same = heading && m[2].toLowerCase() === String(heading).toLowerCase();
-    return '<p class="shead-k k"><b>' + esc(m[1]) + "</b>" + (same ? "" : '<span class="sr"> · </span><span>' + esc(m[2]) + "</span>") + "</p>";
-  }
-  /* section header: eyebrow, heading and intro on the left; act ({ label, href }) is a link on the right, such as "Full history" */
-  function secHead(eb, h, sub, act) {
-    return '<header class="shead reveal"><div class="shead-t">' + kicker(eb, h) + "<h2>" + accent(h) + "</h2>" + (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div>" +
+  /* section header: heading and intro on the left; act ({ label, href }) is a link on the right, such as "Full history" */
+  function secHead(h, sub, act) {
+    return '<header class="shead"><div class="shead-t"><h2>' + esc(h) + "</h2>" + (sub ? '<p class="sub">' + esc(sub) + "</p>" : "") + "</div>" +
       (act && act.label ? '<a class="shead-a" href="' + esc(act.href) + '">' + esc(act.label) + ARROW + "</a>" : "") + "</header>";
   }
   function photoH(sz, eager, decor) {
@@ -430,22 +422,22 @@
   function heroH() {
     var H = C.hero || {}, A = C.about || {}, d0 = ((C.education || {}).degrees || [])[0];
     var edu = [d0 && d0.name, d0 && d0.short, p.location].filter(Boolean);
-    var bio = [A.lead].concat(A.paragraphs || []).filter(Boolean).join(" ");
     var main = '<div class="hx-main">' + (H.badge ? '<p class="hero-k">' + esc(H.badge) + "</p>" : "") + '<h1 class="hero-name">' + esc(p.name) + "</h1>" +
-      '<p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
-      (H.chips && H.chips.length ? '<ol class="hx-chips">' + H.chips.map(function (c, i) {
-        return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + '><span class="n" aria-hidden="true">' + pad2(i + 1) + "</span>" + esc(c.label) + "</a></li>";
-      }).join("") + "</ol>" : "") +
-      (bio ? '<p class="hero-tag">' + esc(bio) + "</p>" : "") +
+      (A.lead ? '<p class="hero-lead">' + esc(A.lead) + "</p>" : "") +
+      (A.paragraphs || []).map(function (t) { return '<p class="hero-tag">' + esc(t) + "</p>"; }).join("") +
       '<div class="hero-cta">' + C.ctas.map(function (c) {
         return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + (c.primary ? ARROW : "") + "</a>";
-      }).join("") + "</div>" + socialsH("hx-soc") + "</div>";
+      }).join("") + socialsH("hx-soc") + "</div>" +
+      '<div class="hx-more"><p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
+      (H.chips && H.chips.length ? '<ul class="hx-chips">' + H.chips.map(function (c) {
+        return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + ">" + esc(c.label) + "</a></li>";
+      }).join("") + "</ul>" : "") + "</div></div>";
     /* under the hero: the figures at a glance, and the kinds of work open to */
     var G = H.glance, O = H.openTo;
     var foot = (G || O) ? '<div class="hx-foot">' +
       (G ? '<section class="gl" aria-labelledby="gl-h"><h2 class="k" id="gl-h">' + esc(G.heading) + '</h2><ul class="gl-l">' + G.items.map(function (g) {
         var v = String(glanceCount(g.key));
-        return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b class="cnt" data-v="' + v + '">' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
+        return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b>' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
       }).join("") + "</ul></section>" : "") +
       (O ? '<section class="ot" aria-labelledby="ot-h"><h2 class="k" id="ot-h">' + esc(O.heading) + "</h2>" + tagsH(O.items) + "</section>" : "") + "</div>" : "";
     /* the card's place: a still picture of the card at rest (its first frame) holds it until the card starts on the visitor's first
@@ -573,10 +565,8 @@
     function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
     if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
     layout();
-    /* the figures at a glance count up once */
-    $$(".gl .cnt", hx).forEach(countUp);
   }
-  /* "Worked with": the logos scroll slowly in a loop (paused on hover, on focus and while a menu is open; still with reduced motion).
+  /* "Worked with": every logo in one row (it scrolls sideways on narrow screens).
      Each logo leads to the work done there: one project opens its case study, several projects open a small menu,
      no project but a role opens that role on the Experience page. The destinations are worked out from work.categories and experience.items. */
   function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
@@ -588,60 +578,43 @@
   function clientsH() {
     var c = C.clients;
     if (!c) { return ""; }
-    function item(x, i, clone) {
+    function item(x, i) {
       var o = org(x), w = clientWork(x), mark = o.logo ? '<img src="' + esc(o.logo) + '" alt="" loading="lazy" decoding="async">' : '<span class="mono-mark">' + esc(o.mono || x.charAt(0)) + "</span>";
       var inner = '<span class="cl-logo' + (o.wide ? " wide" : "") + '" aria-hidden="true">' + mark + '</span><span class="k">' + esc(orgShort(x)) + "</span>", to, lbl, tag;
-      var ti = clone ? ' tabindex="-1"' : "";
       if (w.ps.length === 1) {
         to = w.ps[0].x.label || w.ps[0].x.title;
-        tag = '<a class="cl" href="work.html#' + esc(w.ps[0].f.id) + "/" + esc(w.ps[0].x.id) + '"' + ti + ' aria-label="' + esc(x + ": " + w.ps[0].x.title) + '">';
+        tag = '<a class="cl" href="work.html#' + esc(w.ps[0].f.id) + "/" + esc(w.ps[0].x.id) + '"' + ' aria-label="' + esc(x + ": " + w.ps[0].x.title) + '">';
         return "<li>" + tag + inner + '<span class="cl-to">' + esc(to) + ' <i aria-hidden="true">→</i></span></a></li>';
       }
       if (w.ps.length > 1) {
         lbl = fill(c.projects, { n: w.ps.length });
-        return '<li><button class="cl" type="button" data-o="' + i + '" aria-expanded="false" aria-controls="clpop"' + ti + ' aria-label="' + esc(x + ": " + lbl) + '">' + inner +
+        return '<li><button class="cl" type="button" data-o="' + i + '" aria-expanded="false" aria-controls="clpop"' + ' aria-label="' + esc(x + ": " + lbl) + '">' + inner +
           '<span class="cl-to">' + esc(lbl) + ' <i aria-hidden="true">▾</i></span></button></li>';
       }
       if (w.roles.length) {
-        return '<li><a class="cl" href="experience.html#x-' + esc(slug(x)) + '"' + ti + ' aria-label="' + esc(x + ": " + c.experience) + '">' + inner +
+        return '<li><a class="cl" href="experience.html#x-' + esc(slug(x)) + '"' + ' aria-label="' + esc(x + ": " + c.experience) + '">' + inner +
           '<span class="cl-to">' + esc(c.experience) + ' <i aria-hidden="true">→</i></span></a></li>';
       }
       return '<li><span class="cl cl--na">' + inner + "</span></li>";
     }
-    var list = function (clone) { return '<ul class="logos"' + (clone ? ' aria-hidden="true"' : "") + ">" + c.items.map(function (x, i) { return item(x, i, clone); }).join("") + "</ul>"; };
-    return wrap('<div class="clients reveal" id="clients"><div class="cl-head"><span class="k">' + esc(c.heading) + "</span>" + (c.hint ? '<p class="cl-hint">' + esc(c.hint) + "</p>" : "") + "</div>" +
-      '<div class="cl-mq"><div class="cl-run">' + list(false) + list(true) + '</div></div><div class="cl-pop" id="clpop" role="group" hidden></div></div>');
+    return wrap('<div class="clients" id="clients"><p class="k cl-head">' + esc(c.heading) + '</p><ul class="logos">' + c.items.map(item).join("") +
+      '</ul><div class="cl-pop" id="clpop" role="group" hidden></div></div>');
   }
   function clients() {
     var box = $("#clients"), c = C.clients;
     if (!box) { return; }
-    var mq = $(".cl-mq", box), pop = $(".cl-pop", box), open = null;
-    /* off screen the loop stops */
-    if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (en) { box.classList.toggle("is-off", !en[0].isIntersecting); }).observe(box);
-    }
-    /* keyboard: while focus is in the strip it stands still at its start, so the focused logo is always in view */
-    box.addEventListener("focusin", function (e) {
-      var kbd = true;
-      try { kbd = e.target.matches(":focus-visible"); } catch (er) {}
-      if (kbd && mq.contains(e.target)) { box.classList.add("is-kbd"); }
-    });
-    box.addEventListener("focusout", function (e) {
-      if (!e.relatedTarget || !box.contains(e.relatedTarget)) { box.classList.remove("is-kbd"); mq.scrollLeft = 0; }
-    });
+    var pop = $(".cl-pop", box), open = null;
     function close(focus) {
       if (!open) { return; }
       var b = open;
       open = null;
       pop.hidden = true;
-      box.classList.remove("is-paused");
       $$('.cl[aria-expanded="true"]', box).forEach(function (o) { o.setAttribute("aria-expanded", "false"); });
-      if (focus) { (b.tabIndex < 0 ? $('.cl[data-o="' + b.getAttribute("data-o") + '"]', box) : b).focus({ preventScroll: true }); }
+      if (focus) { b.focus({ preventScroll: true }); }
     }
     function show(b) {
       var name = c.items[+b.getAttribute("data-o")], w = clientWork(name);
       open = b;
-      box.classList.add("is-paused");
       b.setAttribute("aria-expanded", "true");
       pop.setAttribute("aria-label", fill(c.menu, { org: name }));
       pop.innerHTML = '<p class="k">' + esc(fill(c.menu, { org: orgShort(name) })) + "</p>" + w.ps.map(function (e) {
@@ -652,7 +625,7 @@
       pop.style.left = Math.max(0, Math.min(cr.width - pw, br.left - cr.left + br.width / 2 - pw / 2)).toFixed(1) + "px";
       pop.style.top = (br.bottom - cr.top + 10).toFixed(1) + "px";
       var f = $("a", pop);
-      if (f && b.tabIndex >= 0) { f.focus({ preventScroll: true }); }
+      if (f) { f.focus({ preventScroll: true }); }
     }
     box.addEventListener("click", function (e) {
       var b = e.target.closest("button.cl");
@@ -666,19 +639,6 @@
     pop.addEventListener("focusout", function (e) { if (open && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== open) { close(false); } });
     window.addEventListener("resize", function () { close(false); });
   }
-  function countUp(el) {
-    var raw = el.getAttribute("data-v"), m = /^(\D*)([\d,]+)(\D*)$/.exec(raw || "");
-    if (!m || reduce) { return; }
-    var num = parseInt(m[2].replace(/,/g, ""), 10), comma = m[2].indexOf(",") > -1, t0 = null, D = 1500;
-    function fmt(v) { var s = String(Math.round(v)); return comma ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : s; }
-    (function step(t) {
-      if (t0 === null) { t0 = t; }
-      var k = Math.min(1, (t - t0) / D);
-      el.textContent = k < 1 ? m[1] + fmt(num * (1 - Math.pow(1 - k, 4))) + m[3] : raw;
-      if (k < 1) { requestAnimationFrame(step); }
-    })(performance.now());
-  }
-
   /* ---------- projects: shared by the home carousel, the work page wall and quick look, and the story ----------
      close-up areas of each illustration, the project's caption and close-up lines. Everything comes from work.categories. */
   var SC = C.work.showcase || {};
@@ -1004,8 +964,8 @@
     return '<ol class="xp">' + X.items.slice(0, Hm.count || 3).map(function (i) {
       var to = seen[i.org] ? "" : "#x-" + slug(i.org);
       seen[i.org] = 1;
-      return '<li class="reveal"><a class="xp-c" href="experience.html' + esc(to) + '">' + logoTile(i.org, "md") + '<div class="xp-b"><p class="xp-d"><span class="k">' + esc(i.period) + "</span>" +
-        (i.current ? '<span class="now">Current</span>' : "") + "</p><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + '</p></div><span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
+      return '<li class="reveal"><a class="xp-c" href="experience.html' + esc(to) + '"><p class="xp-d"><span class="k">' + esc(i.period) + "</span>" +
+        (i.current ? '<span class="now">Current</span>' : "") + "</p>" + '<div class="xp-b"><h3>' + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div>" + logoTile(i.org, "md") + '<span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
     }).join("") + "</ol>";
   }
   /* a degree's mark: its school's crest (education.degrees[].logo, a transparent PNG) standing on the card itself, else a tile with
@@ -1042,7 +1002,7 @@
   function credentialsH() {
     var Hm = C.certs.home || {}, all = C.certs.items, n = Math.min(Hm.count || all.length, all.length);
     return '<ul class="crg" id="crg">' + all.map(function (c, i) {
-      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<p class="k">' + esc(c.issued) + "</p><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p></a></li>";
+      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<div class="cr-b"><h3>' + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + " · " + esc(c.issued) + "</p></div></a></li>";
     }).join("") + "</ul>" +
       (n < all.length ? '<div class="cr-more-row"><button class="btn cr-more" type="button" aria-expanded="false" aria-controls="crg">' + esc(fill(Hm.showAll || "Show all ({n})", { n: all.length })) + "</button></div>" : "");
   }
@@ -1134,7 +1094,7 @@
         (n >= 0 && steps[n] ? '<span class="ax-tag">' + ROMAN[n] + "</span>" : "") + "</div>";
     }).join("");
     var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
-    return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + kicker(P.eyebrow, P.heading) + "<h2>" + accent(P.heading) + "</h2></header>" +
+    return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + "<h2>" + esc(P.heading) + "</h2></header>" +
       (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
       (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack" style="--c:' + (first && (first.x.data || [])[0] ? flColour(first.x.data[0]) : "var(--ac)") + '">' + stack + "</div></div></div>" : "") +
       '<ol class="ax-steps">' + steps.map(function (s, n) {
@@ -1252,10 +1212,10 @@
   function flColour(id) { return "var(--fl-" + id + ")"; }
 
   /* ---------- home: the sections in order (the ids are in index.html) ----------
-     hero · worked with · projects · results · how I keep quality high (the stack)
-     · technical stack · experience · education · certifications · contact. Each section header has its eyebrow; the previews link
+     hero · worked with · projects · label one yourself (with the results) · how I keep quality high (the stack)
+     · technical stack · experience · education · certifications · contact. The previews link
      on to their full pages. The hero and the logo strip are built at once; every section below them is built in its own task after
-     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the results, the stack and
+     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the stack and
      the contact heading. */
   var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
@@ -1269,16 +1229,16 @@
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     later.push(function () {
       if (allP.length) {
-        put("projects", wrap(secHead(Wk.eyebrow, Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
+        put("projects", wrap(secHead(Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
           projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
         projectCarousel(allP);
       }
-      /* the results: one column per impact item, standing on rising rungs until js/motion.js lets them land on one baseline */
-      var IM = C.impact.items;
-      put("impact", wrap(secHead(C.impact.eyebrow, C.impact.heading) + '<ul class="rs' + (IM.length > 5 ? " rs--wrap" : "") + '" style="--n:' + IM.length + '">' + IM.map(function (s) {
-        return '<li class="rs-col"><div class="rs-in"><b class="rs-v" data-v="' + esc(s.value) + '" aria-hidden="true">' + esc(s.value) + '</b><span class="sr">' + esc(s.value) + " </span>" +
-          '<span class="rs-l">' + esc(s.label) + "</span>" + (s.pct ? '<span class="rs-bar" aria-hidden="true"><i style="--p:' + Number(s.pct) + '%"></i></span>' : '<span class="rs-bar rs-bar--none" aria-hidden="true"></span>') + "</div></li>";
-      }).join("") + "</ul>"), "sec");
+      /* three labeling jobs for the visitor (js/tryit.js), then my own figures */
+      var TI = C.tryit;
+      put("impact", wrap(secHead(TI.heading, TI.intro) + '<div class="ty" id="tryit"></div><div class="rs"><h3>' + esc(C.impact.heading) + '</h3><dl>' + C.impact.items.map(function (s) {
+        return '<div class="rs-col"><dt>' + esc(s.label) + "</dt><dd>" + esc(s.value) + "</dd></div>";
+      }).join("") + "</dl></div>"), "sec");
+      if (window.SanjidTry) { window.SanjidTry($("#tryit"), TI); }
     });
     var P = C.process, K = C.contact;
     later.push(function () {
@@ -1288,11 +1248,11 @@
     later.push(function () {
       /* the technical stack (tabs of skill tiles), then previews of the experience, education and certifications pages */
       var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
-      put("skills", wrap(secHead(SkH.eyebrow, SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
+      put("skills", wrap(secHead(SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
       stack();
-      put("experience", wrap(secHead(XH.eyebrow, XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
-      put("education", wrap(secHead(EdH.eyebrow, EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
-      put("credentials", wrap(secHead(CeH.eyebrow, CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
+      put("experience", wrap(secHead(XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
+      put("education", wrap(secHead(EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
+      put("credentials", wrap(secHead(CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
       certsMore();
 
       var btns = [];
@@ -1300,7 +1260,7 @@
       if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
       if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
       var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-      put("contact", wrap('<div class="contact reveal"><div>' + kicker(K.eyebrow || "Contact", K.heading) + '<h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+      put("contact", wrap('<div class="contact"><div><h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
         (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
         '<div class="ct-btns">' + btns.join("") + "</div>" +
         (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
@@ -1320,14 +1280,11 @@
         });
       }
     });
-    /* js/motion.js (loaded after this file, home only) moves the sections built above; it uses the count-up from here.
-       window.SanjidMotion is its one global: this file only leaves the kit on it */
-    (window.SanjidMotion = window.SanjidMotion || {}).kit = { countUp: countUp };
   }
 
   /* ---------- inner pages ---------- */
-  function pHead(k, t, sub, extra) {
-    return '<header class="phead"><p class="k">' + esc(k) + '</p><h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
+  function pHead(t, sub, extra) {
+    return '<header class="phead"><h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
   }
   function filtersH(list, label) {
     return '<div class="filters" role="group" aria-label="' + esc(label) + '">' + list.map(function (f, n) {
@@ -1384,7 +1341,7 @@
     function html(f, backs) {
       list = f.items.map(function (x) { return { f: f, x: x }; });
       info = list.map(scInfo);
-      var h = '<div class="wl-head"><div class="wrap">' + backs + pHead("See my work", f.label, f.tagline) +
+      var h = '<div class="wl-head"><div class="wrap">' + backs + pHead(f.label, f.tagline) +
         '<div class="wl-more"><p class="wl-hint">' + esc(WL.hint) + '</p><a class="wl-skip" href="#wk">' + esc(WL.skip) + ' <span aria-hidden="true">↓</span></a></div></div></div>';
       if (still) {
         return '<div class="wl is-still" id="wall"><canvas class="wl-cv" aria-hidden="true"></canvas>' + h + '<div class="wrap wl-gw"><div class="wl-grid">' +
@@ -1971,7 +1928,7 @@
         wp.innerHTML = wall.html(f, backs) + '<div class="wrap page wl-next">' + rest + "</div>";
       } else {
         wp.innerHTML = '<div class="wrap page">' + (hasWall(f) ? '<div class="backs">' + backs + '<a class="back" href="#' + esc(f.id) + '">' + icon(IC.grid) + esc(WL.all) + "</a></div>" : backs) +
-          pHead("See my work", f.label, f.tagline) + rest + "</div>";
+          pHead(f.label, f.tagline) + rest + "</div>";
       }
       var on = $(".pi.on", wp), pl = $(".plist", wp), wk = $("#wk", wp), ft;
       if (on && pl && pl.scrollWidth > pl.clientWidth) { pl.scrollLeft = on.offsetLeft - (pl.clientWidth - on.offsetWidth) / 2; }
@@ -2005,12 +1962,12 @@
 
   if (page === "education") {
     var Ed = C.education;
-    put("pg", '<div class="wrap page">' + pHead("Education", Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
+    put("pg", '<div class="wrap page">' + pHead(Ed.heading, Ed.tagline) + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
       return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h">' + crestH(d, true) + "<div><h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
-    }).join("") + '</ol><h2 class="sech">' + accent(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
+    }).join("") + '</ol><h2 class="sech">' + esc(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
       return '<article class="card reveal"><p class="k">' + esc(x.period) + " · " + esc(x.org) + "</p><h3>" + esc(x.title) + "</h3><p>" + esc(x.summary) + "</p>" + ptsH(x.highlights) + tagsH(x.tags) + "</article>";
-    }).join("") + '</div><h2 class="sech">' + accent(Ed.activitiesHeading) + '</h2><ul class="acts">' + Ed.activities.map(function (a) {
+    }).join("") + '</div><h2 class="sech">' + esc(Ed.activitiesHeading) + '</h2><ul class="acts">' + Ed.activities.map(function (a) {
       return '<li class="reveal"><b>' + esc(a.title) + '</b><span class="k">' + esc(a.role) + (a.period ? " · " + esc(a.period) : "") + "</span></li>";
     }).join("") + "</ul></div>");
   }
@@ -2028,7 +1985,7 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead("Experience", X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "") +
+    put("pg", '<div class="wrap page">' + pHead(X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "") +
       filtersH(X.filters, "Filter roles") + '<h2 class="sr">Roles</h2><ol class="tl" id="xlist"></ol></div>');
     drawX("all");
     bindFilters(drawX);
@@ -2055,14 +2012,14 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead("Skills", S.heading, S.tagline) + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
+    put("pg", '<div class="wrap page">' + pHead(S.heading, S.tagline) + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
     drawS("all");
     bindFilters(drawS);
   }
 
   if (page === "certs") {
     var Ce = C.certs;
-    put("pg", '<div class="wrap page">' + pHead("Credentials", Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
+    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
       var sk = c.skills || [];
       return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + (c.length ? " · " + esc(c.length) : "") + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
         (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || "Skills covered") + "</span>" + tagsH(sk) : "") +
@@ -2354,13 +2311,13 @@
   function settle() {
   $$(".reveal").forEach(function (el) {
     var sib = [].filter.call(el.parentNode.children, function (c) { return c.classList.contains("reveal"); }), i = sib.indexOf(el);
-    if (i > 0) { el.style.setProperty("--d", (Math.min(i, 5) * 0.07).toFixed(2) + "s"); }
+    if (i > 0) { el.style.setProperty("--d", (Math.min(i, 4) * 0.05).toFixed(2) + "s"); }
   });
-  function reveal(el) { el.classList.add("in"); $$(".stat-v,.cnt", el).forEach(countUp); }
+  function reveal(el) { el.classList.add("in"); }
   if ("IntersectionObserver" in window && !reduce) {
     var io = new IntersectionObserver(function (en) {
       en.forEach(function (x) { if (x.isIntersecting) { reveal(x.target); io.unobserve(x.target); } });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    }, { rootMargin: "0px 0px 12% 0px" });
     $$(".reveal").forEach(function (e) { io.observe(e); });
   } else {
     $$(".reveal").forEach(reveal);

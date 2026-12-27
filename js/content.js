@@ -59,7 +59,7 @@ window.PORTFOLIO = {
   /* the theme button in the menu (light or dark; the site follows the device until a visitor chooses) */
   theme: { toDark: "Switch to dark theme", toLight: "Switch to light theme" },
   /* Home hero: name and location are in profile above; the ID card is profile.lanyard. The bio is about.lead and about.paragraphs.
-     badge: the pill over the name. chips: numbered links into the page
+     badge: the pill over the name. chips: a row of links into the page
      (tab opens that tab of the skills section). glance: the figures under the hero, counted from the content by key
      (projects, roles, certs, languages). openTo: the kinds of work, beside the figures.
      hello is the label over the framed portrait (when it stands in for the card), nameTag the tag on the frame that appears when
@@ -110,18 +110,51 @@ window.PORTFOLIO = {
     desktop: { strands: 46, points: 60 },
     phone: { strands: 26, points: 40 },
     fade: { floor: 0.16, home: 2.5, pages: 1.5, workStart: 0.55 },
-    trail: { enabled: true, floor: 0.3 }
+    trail: { enabled: true, floor: 0.2 }
   },
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
-  clients: { heading: "Worked with", hint: "Click a logo to see the work", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
-  /* shown under the projects, as one row of figures */
+  clients: { heading: "Worked with", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
+  /* "Label one yourself" (home, after the projects; js/tryit.js): three small jobs a visitor can do, checked by the page. The drawings
+     and the reference answers are in js/tryit.js; every word is here. {n}, {edge} and {task} are filled in by the page.
+     video: cut and loose are the hints when an edge is inside the car or too far out. text: word is highlighted in each message, answer: true
+     marks the insult, why is shown after a choice. The messages are made-up examples. The figures under it are impact, below. */
+  tryit: {
+    heading: "Label one yourself",
+    intro: "Three small jobs like the ones I do. Draw, mark or judge, and the page checks your answer against a reference.",
+    label: "Labeling jobs",
+    overlap: "overlap with the reference",
+    reference: "reference",
+    next: "Next: {task}",
+    done: "All three labeled. My own numbers from real projects are below.",
+    keys: "Keyboard: arrow keys move the box, Shift with arrows resizes it.",
+    tasks: [
+      { kind: "video", tab: "Video", title: "Box the car ahead", text: "Draw a box around the white car, as tight as you can. Mirrors and wheels count. Shadows do not.",
+        alt: "Dashcam picture of a road at dusk with a white car ahead. Draw a box around the car.",
+        hint: "Drag on the picture. Draw again as often as you like.",
+        good: "A tight box. Nothing cut off and no spare road.",
+        cut: "The {edge} edge cuts off {n} px of the car.", loose: "The {edge} edge sits {n} px outside the car.",
+        edges: { left: "left", top: "top", right: "right", bottom: "bottom" } },
+      { kind: "audio", tab: "Audio", title: "Mark the noise", text: "One stretch of this recording is background noise, not speech. Drag across it from start to end.",
+        alt: "Waveform of a 12-second recording. Mark the stretch that is noise.",
+        hint: "Speech comes in bursts with gaps. Noise stays level.",
+        good: "A clean cut at both ends.",
+        startLate: "Your mark starts {n} s too late.", startEarly: "Your mark starts {n} s too early.",
+        endLate: "Your mark ends {n} s too late.", endEarly: "Your mark ends {n} s too early." },
+      { kind: "text", tab: "Text", title: "Judge the word", text: "The same Bengali word is in both messages. In which one is it an insult?",
+        right: "Yes, that one", wrong: "Not that one",
+        messages: [
+          { context: "Everyday talk", text: "গরুটা আবার মাঠে চলে গেছে।", word: "গরু", lang: "bn", gloss: "“The cow has gone off to the field again.”", why: "Here the word just means the animal. A word list would still have flagged it." },
+          { context: "Said in anger", text: "আবার ভুল করলি? গরু কোথাকার!", word: "গরু", lang: "bn", gloss: "“Wrong again? What a cow!”", answer: true, why: "The same word, now aimed at a person in anger. Only the context tells the two apart." }
+        ] }
+    ]
+  },
+  /* shown under "Label one yourself", as one row of figures */
   impact: {
     heading: "Results in numbers",
-    eyebrow: "Impact",
     items: [
-      { value: "100%", label: "accuracy on Bengali audio transcription", pct: 100 },
-      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", pct: 100 },
+      { value: "100%", label: "accuracy on Bengali audio transcription" },
+      { value: "100%", label: "guideline adherence across 100+ SoT evaluations" },
       { value: "4,000+", label: "Bengali audio segments transcribed" },
       { value: "3,700+", label: "content items reviewed for toxicity and risk" }
     ]
@@ -135,7 +168,6 @@ window.PORTFOLIO = {
   },
   work: {
     heading: "Selected projects",
-    eyebrow: "Data annotation · Projects",
     intro: "Swipe through my projects, or open one to see the brief, how I worked and the results.",
     note: "Visuals are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
@@ -302,7 +334,6 @@ window.PORTFOLIO = {
   },
   process: {
     heading: "How I keep quality high",
-    eyebrow: "Quality process",
     steps: [
       { title: "Study the guidelines", text: "Read the Source of Truth (SoT) rules before the first task." },
       { title: "Annotate consistently", text: "Apply the same rules to every clip, segment and item." },
@@ -326,7 +357,7 @@ window.PORTFOLIO = {
   education: {
     heading: "Education",
     tagline: "My degree and schooling, plus the academic research that shaped how I work with data.",
-    home: { eyebrow: "Education", heading: "Degrees and schooling", more: "Full details", projects: "Academic projects", activities: "Activities" },
+    home: { heading: "Degrees and schooling", more: "Full details", projects: "Academic projects", activities: "Activities" },
     degrees: [
       { name: "BSS in Sociology", short: "BUP", logo: "assets/logos/bup.png", org: "Bangladesh University of Professionals (BUP), Mirpur, Dhaka", period: "2025", note: "Thesis on AI integration in education." },
       { name: "Higher Secondary Certificate (Science)", short: "CPSC", logo: "assets/logos/cpsc.png", org: "Cantonment Public School & College, Mymensingh", period: "2020", grade: "GPA 5.00 / 5.00" },
@@ -352,7 +383,7 @@ window.PORTFOLIO = {
   experience: {
     heading: "Work Experience",
     tagline: "My full-time role and earlier work in data validation, research and operations, newest first.",
-    home: { eyebrow: "Experience", heading: "Data, quality and operations roles", count: 3, more: "Full history" },
+    home: { heading: "Data, quality and operations roles", count: 3, more: "Full history" },
     note: "My annotation contract work with Babel Audio, Sigma AI and Innodata is shown as projects in",
     noteLink: { label: "See my work", href: "work.html" },
     filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
@@ -388,7 +419,7 @@ window.PORTFOLIO = {
   skills: {
     heading: "Skills",
     tagline: "Everything in one place, grouped by area.",
-    home: { eyebrow: "Technical stack", heading: "Tools, platforms and skills", tab: "tools", more: "All skills", label: "Skill groups" },
+    home: { heading: "Tools, platforms and skills", tab: "tools", more: "All skills", label: "Skill groups" },
     icons: {
       "Data Annotation": "ic:bbox", "Video Annotation": "ic:video", "Dashcam Event Tagging": "ic:car", "Driver Behavior Analysis": "ic:wheel",
       "Audio Transcription": "ic:mic", "Speech & Noise Tagging": "ic:audio", "Voiceover / Audio Quality Evaluation": "ic:headphones",
@@ -428,7 +459,7 @@ window.PORTFOLIO = {
   certs: {
     heading: "Certifications",
     tagline: "Credentials from Microsoft and LinkedIn Learning, UNICEF, BCG and DisasterReady.",
-    home: { eyebrow: "Credentials", heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer" },
+    home: { heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer" },
     issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "UNICEF": ["unicef"], "BCG via Forage": ["bcg", "forage"], "DisasterReady": ["disasterready.png"] },
     items: [
       { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 43 min",
@@ -474,7 +505,6 @@ window.PORTFOLIO = {
   },
   contact: {
     heading: "Let's work together",
-    eyebrow: "Contact",
     intro: "Available for remote, contract-based annotation and AI data work.",
     email: "sanjidjamanhimel@gmail.com",
     note: "Dhaka, Bangladesh · GMT+6",
@@ -518,6 +548,7 @@ window.PORTFOLIO = {
     pagesLabel: "Pages",
     explore: [
       { label: "Projects", href: "#projects" },
+      { label: "Label one yourself", href: "#impact" },
       { label: "Quality process", href: "#process" },
       { label: "Technical stack", href: "#skills" },
       { label: "Experience", href: "#experience" },

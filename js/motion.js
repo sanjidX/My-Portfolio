@@ -1,6 +1,6 @@
-/* The moving sections of the home page: Results, About, How I keep quality high, Contact.
+/* The moving sections of the home page: How I keep quality high, and Contact.
    js/main.js builds every section from js/content.js; this file only moves what is there. Loaded on the home page only, after
-   js/main.js. Its one global is window.SanjidMotion (main.js leaves the count-up on it as SanjidMotion.kit).
+   js/main.js. Its one global is window.SanjidMotion.
 
    How it works: one scroll loop (one passive scroll and resize listener, at most one requestAnimationFrame at a time). Each section is
    a scene { el, init(), measure(), progress(rect), update(p, rect, now) }. A scene is set up the first time it comes within 300 px
@@ -11,7 +11,6 @@
   "use strict";
   var doc = document, root = doc.documentElement;
   var M = window.SanjidMotion = window.SanjidMotion || {};
-  var kit = M.kit || {}; /* js/main.js leaves it before this file runs */
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, el) { return (el || doc).querySelector(s); };
   var $$ = function (s, el) { return [].slice.call((el || doc).querySelectorAll(s)); };
@@ -99,83 +98,7 @@
   M.tween = tween;
   M.wake = wake;
 
-  /* ---------- 02 · Results: a staircase that lands on one baseline ----------
-     Column i stands lifted by min(10 + i·step, rowBottom − middle of the screen), floored at 0, so the columns rest on rising rungs
-     and fall as the bottom of the row rises to the middle of the screen, the tallest first. step is 120 px, or less where the top rung
-     would come closer than 40 px to the heading. A column's figure counts up once, when it lands. */
-  function results() {
-    var row = $("#impact .rs");
-    if (!row) { return null; }
-    var head = $("#impact .shead"), cols = $$(".rs-col", row), ins = cols.map(function (c) { return $(".rs-in", c); }), figs = ins.map(function (i) { return $(".rs-v", i); });
-    var n = cols.length, START = 10, step = 0, on = false, lifts = [], landed = false, armed = false;
-    var NUM = /^(\D*)([\d,]+)(\D*)$/;
-    function stair() { return !reduce && n <= 5 && vw >= 760; }
-    function land(count) {
-      landed = true;
-      figs.forEach(function (f) {
-        f.classList.remove("is-wait");
-        if (count && kit.countUp && NUM.test(f.getAttribute("data-v"))) { kit.countUp(f); } else { f.textContent = f.getAttribute("data-v"); }
-      });
-    }
-    return {
-      el: row,
-      init: function () {
-        if (reduce) { land(false); return; }
-        /* until they land, the figures wait at zero (numbers) or out of sight (words) */
-        var r = row.getBoundingClientRect();
-        if (r.bottom - window.innerHeight / 2 <= 0) { land(false); return; }
-        armed = true;
-        figs.forEach(function (f) {
-          var m = NUM.exec(f.getAttribute("data-v") || "");
-          if (m) { f.textContent = m[1] + "0" + m[3]; } else { f.classList.add("is-wait"); }
-        });
-      },
-      measure: function () {
-        on = stair();
-        row.classList.toggle("rs--stair", on);
-        lifts = [];
-        if (!on) { ins.forEach(function (i) { i.style.transform = ""; }); return; }
-        /* the room above each column: its content at rest, up to 40 px under the heading */
-        var hb = head ? head.offsetTop + head.offsetHeight : row.offsetTop - 200, lim = 120;
-        cols.forEach(function (c, i) {
-          if (!i) { return; }
-          var top = row.offsetTop + c.offsetTop + c.offsetHeight - ins[i].offsetHeight;
-          lim = Math.min(lim, (top - (hb + 40) - START) / i);
-        });
-        step = Math.max(0, lim);
-      },
-      progress: function (r) { return r.bottom - vh / 2; },
-      update: function (d) {
-        var i, lift;
-        for (i = 0; i < n; i++) {
-          lift = on ? Math.max(0, Math.min(START + i * step, d)) : 0;
-          if (lifts[i] !== lift) { lifts[i] = lift; ins[i].style.transform = lift ? "translate3d(0," + (-lift).toFixed(1) + "px,0)" : ""; }
-        }
-        if (armed && !landed && d <= 0) { land(true); }
-      }
-    };
-  }
-
-  /* ---------- 04 · About: the lead lights up word by word ----------
-     From the paragraph's top at 85% of the screen to 30%; scrolling back dims the words again */
-  function about() {
-    var p = $("#about .lead"), words = p ? $$(".lead-w", p) : [], lit = -1;
-    if (!words.length) { return null; }
-    return {
-      el: p,
-      init: function () { if (!reduce) { p.classList.add("is-armed"); } },
-      progress: function (r) { return clamp((vh * 0.85 - r.top) / (vh * 0.55), 0, 1); },
-      update: function (k) {
-        if (reduce) { return; }
-        var n = Math.round(k * words.length);
-        if (n === lit) { return; }
-        words.forEach(function (w, i) { w.classList.toggle("on", i < n); });
-        lit = n;
-      }
-    };
-  }
-
-  /* ---------- 06 · How I keep quality high: one labeled item taken apart ----------
+  /* ---------- How I keep quality high: one labeled item taken apart ----------
      p runs from 0 to 1 while the stage is pinned. 0–0.15: the layers lie together and lift a little. 0.15–0.75: they separate one at a
      time from the top down (step I lies on top, the data at the bottom: see processH in js/main.js), along the stack's own z axis, up
      to 70 px apart; each step's callout line draws out, its text rises in and its layer gets a mint edge. 0.75–1: the stack turns a few
@@ -277,7 +200,7 @@
     };
   }
 
-  /* ---------- 09 · Contact: the heading arrives oversized and settles ----------
+  /* ---------- Contact: the heading arrives oversized and settles ----------
      scale 1.4 when the card's top is at the bottom of the screen, 1 when it reaches 30% of the screen; the card clips sideways */
   function contact() {
     var card = $("#contact .contact"), h = card && $(".ct-h", card), last = -1;
@@ -297,7 +220,7 @@
   function start() {
     if (started) { return; }
     started = true;
-    [results(), about(), process(), contact()].forEach(add);
+    [process(), contact()].forEach(add);
     wake();
   }
   M.start = start;
