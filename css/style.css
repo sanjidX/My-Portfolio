@@ -865,6 +865,23 @@ body.gal-open{overflow:hidden}
 .flt{position:absolute;z-index:1;padding:7px 13px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--sf) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:500 .72rem/1.2 var(--mono);letter-spacing:.03em;box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -14px rgba(0,0,0,.55)}
 .flt b{color:var(--ac);font-weight:600}
 .f1{left:14px;top:14px}.f2{right:14px;bottom:14px}
+/* the project visuals in 3D (js/scenes.js): the scene covers the flat drawing, which stays for screen readers and as the fallback */
+[data-s3]{position:relative}
+.s3{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .5s var(--ease)}
+.s3.is-on{opacity:1}
+.s3--drag{cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.s3--drag.is-grab{cursor:grabbing}
+.s3-wait [data-s3]>svg{opacity:0}
+[data-s3]:has(>.s3.is-on)>svg *{animation:none}
+.cs-stage--3d{padding:0}
+.cs-stage--3d::before,.cs-stage--3d .cs-frame>.bb{display:none}
+.cs-stage--3d .cs-frame{max-width:none}
+.cs-stage--3d .cs-frame .viz{aspect-ratio:16/9;border:0;border-radius:0;box-shadow:none}
+.cs-stage--3d .viz svg{height:100%}
+.cs-stage--3d .ill{color:var(--mu);pointer-events:none}
+.cs-stage--3d .flt{pointer-events:none}
+.cs-hint{position:absolute;right:16px;top:20px;color:var(--mu);pointer-events:none;transition:opacity .4s}
+.cs-hint.is-off{opacity:0}
 .ill{position:absolute;left:16px;bottom:16px;color:var(--fa);font-size:.62rem}
 .cs-body{position:relative;padding:clamp(22px,4vw,44px)}
 .cs-head{display:flex;align-items:flex-start;gap:18px;padding-right:64px}
@@ -1103,7 +1120,9 @@ main{animation:pagein .6s var(--ease) backwards}
 }
 @media(max-width:640px){
   .hero-cta .btn{flex:1 1 auto}
-  .cs-stage{padding:58px 16px 44px}
+  .cs-stage:not(.cs-stage--3d){padding:58px 16px 44px}
+  .cs-stage--3d .cs-frame .viz{aspect-ratio:4/3}
+  .cs-hint{top:auto;bottom:14px}
   .pnav{grid-template-columns:1fr}
   .pn.r{align-items:flex-start;text-align:left}
   .cs-head{flex-direction:column;gap:14px;padding-right:0}

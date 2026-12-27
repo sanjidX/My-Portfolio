@@ -63,6 +63,25 @@ Visitors do three small jobs and the page checks each answer: draw a box around 
 - It works with a mouse, touch and the keyboard (arrow keys move the box, Shift with arrows resizes it). Nothing is stored or sent.
 - **Results in numbers** under it is `impact.items`: a `value` and a `label` each.
 
+## The project visuals in 3D
+
+Every project is shown as a small 3D studio scene, built in code in `js/scenes.js` (no model or image files). The scene follows the project's `visual` in `js/content.js`:
+
+| `visual` | Scene |
+| --- | --- |
+| `video` | A road: a car brakes inside its 3D box, filmed by a dashcam, with the event on a timeline |
+| `noise` | Headphones around the recording as bars: speech, noise, speech |
+| `transcript` | A tape recorder with a meter per speaker, printing the transcript |
+| `context` | The same Bengali word in two speech bubbles, under a magnifier |
+| `voice` | A studio microphone, four faders (the criteria) and the guideline adherence dial |
+| `dataset` | Picture tiles forming a composite, faces masked, next to the finished stack |
+
+- **Where:** moving on the home page cards (they lean towards the pointer) and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
+- **Words on the objects:** `work.scenes` in `js/content.js`. The numbers there ("100%", "1,000+ a week") repeat facts from the projects, so change both.
+- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`).
+- **Without 3D:** the flat drawings in `js/main.js` stay underneath and show when WebGL is missing, with data saver on, or if anything fails. A new `visual` without a scene also keeps its flat drawing. With reduced motion the scenes stand still.
+- **Speed:** all scenes share one WebGL canvas and the three.js inside `js/lanyard.js`. They load only when a project comes near the screen, draw only while visible, and lower their quality on slow devices.
+
 ## Selected projects: the carousel (home page)
 
 Every project in `work.categories` becomes a card, in the order written: its drawing, company logo, period (with a Current badge when the period ends in "Present"), type, title (a link to its case study), summary, the first three `tags` (and "+N more"), and its first `metrics` entry. Add, remove or reorder projects and the cards follow. Three cards show at a time on wide screens, two on tablets, and one with the next peeking in on phones.

@@ -676,6 +676,82 @@
   function cropSvg(x, c, label) {
     return vis(x, false).replace(/^<svg viewBox="0 0 320 180" role="img" aria-label="[^"]*"/, '<svg viewBox="' + c.join(" ") + '"' + (label ? ' role="img" aria-label="' + esc(label) + '"' : ' aria-hidden="true" focusable="false"'));
   }
+  /* ---------- the project visuals in 3D (js/scenes.js) ----------
+     A place that shows a project's drawing carries data-s3 (its kind) and data-shot (0: the whole scene, 1 to 3: its close-ups).
+     With data-live it gets a moving 3D view; otherwise a still picture of the scene, set as a background by one style rule per kind and
+     shot, so repeated cards share it. The flat drawing stays underneath and is what shows without WebGL, with data saver or on an error.
+     The files load when the first such place comes near the screen. */
+  var S3W = C.work.scenes, s3 = { ok: null, ctl: null, started: false, css: null, pics: {}, queue: [], io: null };
+  function s3OK() { if (s3.ok === null) { s3.ok = !!(S3W && page !== "story" && lanyardOK(true)); } return s3.ok; }
+  function s3At(x, shot, live) { return S3W && S3W.describe[x.visual] ? ' data-s3="' + esc(x.visual) + '" data-shot="' + (shot || 0) + '"' + (live ? ' data-live="' + live + '"' : "") : ""; }
+  function s3Fail() {
+    s3.ok = false;
+    root.classList.remove("s3-wait");
+    if (s3.ctl) { var c = s3.ctl; s3.ctl = null; c.destroy(); }
+    if (s3.css) { s3.css.textContent = ""; }
+    s3.pics = {}; s3.queue = [];
+    $$(".cs-stage--3d").forEach(function (e) { e.classList.remove("cs-stage--3d"); });
+  }
+  function s3Rules() {
+    var t = themeNow(), o = "";
+    Object.keys(s3.pics).forEach(function (k) { var q = s3.pics[k], u = q[t] || q.dark || q.light, a = k.split(":"); if (u) { o += '[data-s3="' + a[0] + '"][data-shot="' + a[1] + '"]:not([data-live]){background:url(' + u + ') center/cover}[data-s3="' + a[0] + '"][data-shot="' + a[1] + '"]:not([data-live])>svg{opacity:0}'; } });
+    if (!s3.css) { s3.css = doc.createElement("style"); doc.head.appendChild(s3.css); }
+    s3.css.textContent = o;
+  }
+  /* one still at a time, between other work */
+  function s3Next() {
+    var k = s3.queue[0], t = themeNow(), a, c;
+    if (!k) { root.classList.remove("s3-wait"); return; }
+    if (!s3.ctl || s3.busy) { return; }
+    s3.busy = true;
+    a = k.split(":");
+    s3.ctl.ready(a[0]).then(function () {
+      if (!s3.ctl) { s3.busy = false; return; }
+      try { c = s3.ctl.snap(a[0], +a[1], 960, 540); } catch (e) { s3.busy = false; s3Fail(); return; }
+      c.toBlob(function (b) {
+        s3.busy = false; s3.queue.shift();
+        if (b && s3.pics[k]) { s3.pics[k][t] = URL.createObjectURL(b); s3Rules(); }
+        s3Next();
+      }, "image/webp", 0.92);
+    }).catch(function () { s3.busy = false; s3Fail(); });
+  }
+  function s3Scan() {
+    if (!s3OK()) { return; }
+    var els = $$("[data-s3]");
+    if (!els.length) { return; }
+    if (!s3.started) {
+      s3.started = true;
+      root.classList.add("s3-wait"); /* holds the flat drawing back for a moment, so it does not flash before the scene */
+      s3.io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { s3.io.disconnect(); s3Load(); } }, { rootMargin: "900px 0px" });
+      els.forEach(function (e) { s3.io.observe(e); });
+      return;
+    }
+    if (!s3.ctl) { return; }
+    s3.ctl.sweep();
+    els.forEach(function (e) {
+      var kind = e.getAttribute("data-s3"), live = e.getAttribute("data-live"), k;
+      if (live) {
+        if (e.s3on) { return; }
+        e.s3on = true;
+        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        return;
+      }
+      k = kind + ":" + e.getAttribute("data-shot");
+      if (!s3.pics[k]) { s3.pics[k] = {}; }
+      if (!s3.pics[k][themeNow()] && s3.queue.indexOf(k) < 0) { s3.queue.push(k); }
+    });
+    s3Next();
+  }
+  function s3Load() {
+    var F = siteFonts(), late = setTimeout(function () { root.classList.remove("s3-wait"); }, 6000);
+    Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidScenes ? 0 : need("js/scenes.js"),
+      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif])]).then(function () {
+      s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: S3W, fonts: F, fail: s3Fail });
+      if ($("[data-s3][data-live]")) { clearTimeout(late); setTimeout(function () { root.classList.remove("s3-wait"); }, 2500); }
+      s3Scan();
+    }).catch(s3Fail);
+  }
+  function s3Theme() { if (s3.ctl) { s3.ctl.theme(themeNow()); s3Rules(); s3.queue = s3.busy ? s3.queue.slice(0, 1) : []; s3Scan(); } }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
 
   /* ---------- home: selected projects (a carousel) ----------
@@ -690,7 +766,7 @@
     var slides = list.map(function (e, i) {
       var x = e.x, m = (x.metrics || [])[0], tg = x.tags || [], cur = /present/i.test(x.period || "");
       return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" style="--c:' + pjColour(x) + '">' +
-        '<div class="pj-viz">' + quietSvg(vis(x, false)) + "</div>" +
+        '<div class="pj-viz"' + s3At(x, 0, "lean") + ">" + quietSvg(vis(x, false)) + "</div>" +
         '<div class="pj-b"><p class="pj-meta">' + logoTile(x.org, "sm", true) + '<span class="pj-when"><span class="k">' + esc(x.period || "") + "</span>" + (cur ? '<span class="now">' + esc(W.current || "Current") + "</span>" : "") + "</span></p>" +
         '<p class="pj-type k">' + esc(x.type || "") + "</p>" +
         '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
@@ -1232,6 +1308,7 @@
         put("projects", wrap(secHead(Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
           projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
         projectCarousel(allP);
+        s3Scan();
       }
       /* three labeling jobs for the visitor (js/tryit.js), then my own figures */
       var TI = C.tryit;
@@ -1328,7 +1405,7 @@
     /* cards: kind 0 is the full drawing, 1 and 2 the first two close-ups. One card per project is a real button; repeats are hidden */
     function cardH(i, kind, real) {
       var x = list[i].x, sh = info[i].shots[kind - 1];
-      var inner = '<span class="wl-viz">' + (kind ? fit(cropSvg(x, sh.crop)) : quiet(vis(x, false))) + '</span><span class="wl-cap">' + icon(DTI[x.visual] || IC.qa) + "<span>" + esc(info[i].label) + "</span></span>" + BB;
+      var inner = '<span class="wl-viz"' + s3At(x, kind) + ">" + (kind ? fit(cropSvg(x, sh.crop)) : quiet(vis(x, false))) + '</span><span class="wl-cap">' + icon(DTI[x.visual] || IC.qa) + "<span>" + esc(info[i].label) + "</span></span>" + BB;
       return real ? '<button class="wl-card" type="button" data-i="' + i + '" aria-label="' + esc(fill(WL.card, { title: x.title })) + '">' + inner + "</button>" :
         '<div class="wl-card" data-i="' + i + '" aria-hidden="true">' + inner + "</div>";
     }
@@ -1687,9 +1764,10 @@
       $(".ql-k", ql).textContent = [x.type, x.period].filter(Boolean).join(" · ");
       $(".ql-t", ql).textContent = x.title;
       $(".ql-sum", ql).textContent = x.summary || "";
-      $(".ql-fan", ql).innerHTML = [vis(x, false)].concat(info[i].shots.map(function (s) { return fit(cropSvg(x, s.crop, (SC.closeup || "") + ": " + s.name)); })).map(function (svg) {
-        return '<span class="ql-ph">' + svg + "</span>";
+      $(".ql-fan", ql).innerHTML = [vis(x, false)].concat(info[i].shots.map(function (s) { return fit(cropSvg(x, s.crop, (SC.closeup || "") + ": " + s.name)); })).map(function (svg, k) {
+        return '<span class="ql-ph"' + s3At(x, k) + ">" + svg + "</span>";
       }).join("");
+      s3Scan();
       $(".ql-res", ql).innerHTML = (m.length ? '<h3 class="k ql-h">' + esc(SC.results || "") + '</h3><div class="mets">' + m.map(function (q) { return "<div><b>" + esc(q.v) + "</b><span>" + esc(q.l) + "</span></div>"; }).join("") + "</div>" : "") +
         (rows2.length ? '<dl class="sc-dl ql-dl">' + rows2.map(function (r) { return '<div><dt class="k">' + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>" : "");
       $(".ql-go", ql).setAttribute("href", "#" + e.f.id + "/" + x.id);
@@ -1905,7 +1983,9 @@
         list = f.items.map(function (x, k) {
           return '<a class="pi' + (k === s.i ? " on" : "") + '" href="#' + esc(f.id) + "/" + esc(x.id) + '"' + (k === s.i ? ' aria-current="true"' : "") + ">" + logoTile(x.org, "sm") + "<span><b>" + esc(x.title) + "</b><small>" + esc(x.org) + " · " + esc(x.period) + "</small></span></a>";
         }).join("");
-        body = '<article class="cs"><div class="cs-stage"><div class="cs-frame">' + BB + '<div class="viz">' + V[it.visual](true) + '</div></div><span class="flt f1">' + esc(it.type) + "</span>" +
+        var in3 = !!s3At(it) && s3OK();
+        body = '<article class="cs"><div class="cs-stage' + (in3 ? " cs-stage--3d" : "") + '"><div class="cs-frame">' + BB + '<div class="viz"' + (in3 ? s3At(it, 0, "drag") : "") + ">" + (in3 ? vis(it, true).replace(/aria-label="[^"]*"/, 'aria-label="' + esc(S3W.describe[it.visual]) + '"') : vis(it, true)) + "</div></div>" +
+          (in3 && !reduce && S3W.hint ? '<span class="cs-hint k" aria-hidden="true">' + esc(S3W.hint) + "</span>" : "") + '<span class="flt f1">' + esc(it.type) + "</span>" +
           (m0 ? '<span class="flt f2"><b>' + esc(m0.v) + "</b> " + esc(m0.l) + "</span>" : "") + '<span class="ill k">Illustrative visual</span></div><div class="cs-body">' +
           '<div class="cs-head">' + logoTile(it.org, "lg") + '<div><p class="k"><span>' + esc(it.period) + "</span>" + (it.badge ? '<span class="now">' + esc(it.badge) + "</span>" : "") + '</p><h2 tabindex="-1">' + esc(it.title) + '</h2><p class="meta">' + esc(it.org) + (it.role ? " · " + esc(it.role) : "") + '</p></div></div><span class="cs-cnt k">' + pad2(s.i + 1) + " / " + pad2(n) + "</span>" +
           (it.metrics ? '<div class="mets">' + it.metrics.map(function (m) { return "<div><b>" + esc(m.v) + "</b><span>" + esc(m.l) + "</span></div>"; }).join("") + "</div>" : "") +
@@ -1943,6 +2023,7 @@
       if (again && !s.w && wk) { window.scrollTo({ top: wk.getBoundingClientRect().top + window.pageYOffset - 96, behavior: reduce ? "auto" : "smooth" }); }
       wall.after();
       wKey = key;
+      s3Scan();
     };
     doc.addEventListener("keydown", function (e) {
       if (wall.active()) { return; } /* the arrow keys change the case study, not while the wall or the quick look is showing */
@@ -2248,6 +2329,7 @@
   function applyTheme(t) {
     root.setAttribute("data-theme", t);
     if (themeMeta) { themeMeta.setAttribute("content", THEME_BG[t]); }
+    s3Theme();
     if (themeBtn) {
       var to = t === "light" ? "dark" : "light", L = C.theme || {};
       themeBtn.setAttribute("aria-label", to === "dark" ? L.toDark || "Switch to dark theme" : L.toLight || "Switch to light theme");

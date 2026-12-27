@@ -190,6 +190,26 @@ window.PORTFOLIO = {
       play: "Play",
       label: "Projects"
     },
+    /* The project visuals in 3D (js/scenes.js): one scene per kind of "visual". describe is what a screen reader says for each
+       (a kind that is not listed keeps its flat drawing); the rest are the words on the objects. word is the Bengali word shown in
+       both speech bubbles. criteria, score and weekly repeat facts from the projects below, so change them there too. */
+    scenes: {
+      hint: "Drag to look around",
+      describe: {
+        video: "3D illustration: a car brakes on a road inside a labeled box, filmed by a dashcam, with the event marked on a timeline",
+        noise: "3D illustration: headphones around a recording drawn as bars, with speech and noise tagged",
+        transcript: "3D illustration: a tape recorder with a meter for each speaker prints a transcript with speaker labels and timestamps",
+        context: "3D illustration: the same Bengali word in two speech bubbles, neutral in everyday talk and an insult when said in anger",
+        voice: "3D illustration: a studio microphone next to four faders, one for each criterion, and a guideline adherence dial",
+        dataset: "3D illustration: picture tiles assembled into a composite, with faces masked, next to a stack of finished samples"
+      },
+      brake: "harsh braking", accel: "acceleration", corner: "cornering", driver: "driver cam",
+      speech: "speech", noise: "noise",
+      s1: "speaker 1", s2: "speaker 2", overlap: "overlap", noiseTag: "[noise]", dtmf: "DTMF tone",
+      everyday: "Everyday talk", anger: "Said in anger", word: "গরু", neutral: "neutral", insult: "insult",
+      criteria: ["Pronunciation", "Clarity", "Tone", "Audio quality"], score: "100%", scoreOf: "guideline\nadherence",
+      weekly: "1,000+ a week"
+    },
     /* words used by the quick look on the work page */
     showcase: {
       results: "Results",
