@@ -1,4 +1,4 @@
-/* The moving section of the home page: How I keep quality high.
+/* The moving sections of the home page: How I keep quality high, and Contact.
    js/main.js builds every section from js/content.js; this file only moves what is there. Loaded on the home page only, after
    js/main.js. Its one global is window.SanjidMotion.
 
@@ -114,13 +114,19 @@
       return { el: c, l: l, side: c.getAttribute("data-side"), step: c.classList.contains("ax-co--data") ? -1 : $$(".ax-steps .ax-co", sec).indexOf(c), ln: $('.ax-ln[data-l="' + l + '"]', sec), pin: $(".ax-pin", layers[l]), h: 0, y: 0, on: false };
     });
     var mode = "", s = 1, CO_W = 250, shown = -2, cur = -2, still = reduce || !(window.CSS && CSS.supports && CSS.supports("transform-style", "preserve-3d"));
+    /* the layers as 3D plates of glass (js/scenes.js) take the place of the drawn ones once they are ready */
+    var host = $(".ax-3d", sec), at = null, want = cos.map(function (c) { return [c.l, c.side === "r"]; });
+    function solid() { return sec.classList.contains("ax--3d") && host && host.s3v && host.s3v.ready() ? host.s3v : null; }
     function gaps(p) { /* how far each step's gap is open, 0 to 1, in step order: step n's gap lies under its layer (5 - n) */
       var seg = clamp((p - 0.15) / 0.6, 0, 1) * 5, g = [], j;
       for (j = 0; j < 5; j++) { g.push(sm(seg - j)); }
       return g;
     }
     function pose(p) {
-      var g = gaps(p), lift = sm(p / 0.15) * 14, q = sm((p - 0.75) / 0.25), z = [0], i, last = layers.length - 1;
+      var g = gaps(p), v3 = solid();
+      at = v3 ? v3.open(g, want) : null;
+      if (v3) { return g; }
+      var lift = sm(p / 0.15) * 14, q = sm((p - 0.75) / 0.25), z = [0], i, last = layers.length - 1;
       for (i = 1; i < layers.length; i++) { z.push(z[i - 1] + 70 * (g[last - i] || 0)); } /* the gap under layer i is step (last - i)'s */
       var top = z[last];
       layers.forEach(function (el, k) {
@@ -153,11 +159,12 @@
     /* callouts beside the stack, each joined by a fine line to the anchor on its layer; read everything, then write */
     function place(curStep) {
       var ir = inner.getBoundingClientRect(), fr = fit.getBoundingClientRect(), hb = head.offsetTop + head.offsetHeight + 16, fb = foot.offsetTop - 12;
-      var sides = { l: [], r: [] };
-      cos.forEach(function (c) {
-        var pr = c.pin.getBoundingClientRect();
-        c.ax = pr.left + pr.width / 2 - ir.left;
-        c.ay = pr.top + pr.height / 2 - ir.top;
+      var sides = { l: [], r: [] }, hr;
+      if (at) { hr = host.getBoundingClientRect(); }
+      cos.forEach(function (c, n) {
+        var pr = at ? null : c.pin.getBoundingClientRect();
+        c.ax = at ? hr.left + at[n][0] * hr.width - ir.left : pr.left + pr.width / 2 - ir.left;
+        c.ay = at ? hr.top + at[n][1] * hr.height - ir.top : pr.top + pr.height / 2 - ir.top;
         c.y = c.ay - 14;
         c.x = c.side === "r" ? Math.min(fr.right - ir.left + 36, ir.width - CO_W) : Math.max(fr.left - ir.left - 36 - CO_W, 0);
         sides[c.side].push(c);
@@ -182,7 +189,7 @@
       measure: measure,
       progress: function (r) { var nh = navH(); return clamp((nh - r.top) / Math.max(1, r.height - (vh - nh)), 0, 1); },
       update: function (p) {
-        if (mode === "still") { return; }
+        if (mode === "still") { if (solid()) { pose(1); } return; }
         var g = pose(p), n = -1, i;
         for (i = 0; i < 5; i++) { if (g[i] > 0.02) { n = i; } } /* the step whose layer is separating now (or last) */
         meter.style.transform = "scaleX(" + p.toFixed(4) + ")";
@@ -200,12 +207,27 @@
     };
   }
 
+  /* ---------- Contact: the heading arrives oversized and settles ----------
+     scale 1.4 when the card's top is at the bottom of the screen, 1 when it reaches 30% of the screen; the card clips sideways */
+  function contact() {
+    var card = $("#contact .contact"), h = card && $(".ct-h", card), last = -1;
+    if (!h || reduce) { return null; }
+    return {
+      el: card,
+      progress: function (r) { return 1 + 0.4 * clamp((r.top - vh * 0.3) / (vh * 0.7), 0, 1); },
+      update: function (s) {
+        var v = Math.round(s * 1000) / 1000;
+        if (v !== last) { last = v; h.style.transform = v > 1 ? "scale(" + v + ")" : ""; }
+      }
+    };
+  }
+
   /* js/main.js builds the sections below the first screen after the first paint, then sets SanjidMotion.built and calls start */
   var started = false;
   function start() {
     if (started) { return; }
     started = true;
-    add(process());
+    [process(), contact()].forEach(add);
     wake();
   }
   M.start = start;

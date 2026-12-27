@@ -330,7 +330,7 @@
     function ss(ext) { return ws.map(function (w) { return b + "-" + w + "." + ext + " " + w + "w"; }).join(", "); }
     return '<picture><source type="image/webp" srcset="' + ss("webp") + '" sizes="' + sz + '"><img src="' + b + "-" + big + '.jpg" srcset="' + ss("jpg") + '" sizes="' + sz + '" width="' + big + '" height="' + big + '" alt="' + (decor ? "" : esc(ph.alt)) + '" style="object-position:' + esc(ph.position || "50% 20%") + '" ' + (eager ? 'fetchpriority="high"' : 'loading="lazy"') + ' decoding="async"></picture>';
   }
-  var logoInner = '<span class="logo-t">' + esc(p.short) + "</span>";
+  var logoInner = '<span class="logo-m" aria-hidden="true">' + esc(p.short.charAt(0)) + BB + '</span><span class="logo-t">' + esc(p.short) + "<span>.</span></span>";
 
   function buildMenu() {
     var cur = curFile(), live = cats.filter(function (f) { return f.items.length; });
@@ -378,11 +378,17 @@
     $("#burger").parentNode.insertBefore(themeBtn, $("#burger"));
   }
 
-  /* ---------- home: the film ----------
-     One sticky full-screen stage (js/film.js, drawn by js/scenes.js) behind the hero, the "Selected projects" title and two screens per
-     project: the whole set with the project's title, then a close-up with its results. data-key says which picture belongs to a screen. */
+  /* ---------- home ---------- */
+  /* ---------- home hero ----------
+     Text on the left. On the right the 3D ID card on a lanyard (js/lanyard.js): drag it or click to flip it. It is the only photo on the
+     home page. With reduced motion, data saver, no WebGL or any error, the framed portrait stands in for it (never both).
+     The data strands (js/strands.js) run behind it all; hovering the name shows an annotation frame around it. */
+  var HX = C.hero || {};
+  /* the card's still pictures (captured from the card itself, at twice the slot's size): from 760 px wide, and below */
+  var LY_POSTER = { wide: "assets/id-card-poster.webp", narrow: "assets/id-card-poster-sp.webp" };
   /* the first sign of a visitor: a wheel turn, a pointer move or press, a touch or a key, or a page already scrolled past 50 px
-     (a restored position). The ID card starts then, so the first screen never waits for it */
+     (a restored position). The ID card and the data strands (js/strands.js keeps its own copy) start then, so the first screen
+     never waits for 3D */
   function firstInput(fn) {
     var evs = ["wheel", "pointermove", "pointerdown", "touchstart", "keydown"], opt = { passive: true, capture: true }, done = false;
     function go() {
@@ -397,9 +403,11 @@
     window.addEventListener("scroll", far, opt);
     far();
   }
-  var LYH = page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
+  var LYH =page === "home" && p.photo && p.lanyard && p.lanyard.enabled && lanyardOK() ? p.lanyard : null;
+  var hxGrab = function () {};
   function portraitH() {
-    return '<div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw") + "</div>";
+    return '<div class="hx-float"><div class="hx-card"><div class="hx-frame"><div class="hx-ph">' + photoH("(min-width:1000px) 420px, 84vw", true) +
+      '</div><span class="hx-glare" aria-hidden="true"></span></div><span class="hx-hi" aria-hidden="true">' + esc(HX.hello) + "</span></div></div>";
   }
   /* the figures under the hero, counted from the content (hero.glance keys) */
   function glanceCount(key) {
@@ -412,75 +420,155 @@
   }
   function tabAttr(x) { return x.tab ? ' data-tab="' + esc(x.tab) + '"' : ""; }
   function heroH() {
-    var A = C.about || {};
-    return '<div class="fm-hero" data-key=":0"><div class="wrap fm-in"><h1 class="hero-name">' + esc(p.name) + '</h1><div class="hero-row"><div class="hero-say">' +
+    var H = C.hero || {}, A = C.about || {}, d0 = ((C.education || {}).degrees || [])[0];
+    var edu = [d0 && d0.name, d0 && d0.short, p.location].filter(Boolean);
+    var main = '<div class="hx-main">' + (H.badge ? '<p class="hero-k">' + esc(H.badge) + "</p>" : "") + '<h1 class="hero-name">' + esc(p.name) + "</h1>" +
       (A.lead ? '<p class="hero-lead">' + esc(A.lead) + "</p>" : "") +
-      '</div><div class="hero-cta">' + C.ctas.filter(function (c) { return !c.menuOnly; }).map(function (c) { return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + "</a>"; }).join("") + "</div></div></div></div>";
-  }
-  function filmH(list) {
-    var Wk = C.work, now = "Current";
-    return '<div class="fm-title" data-key=":top"><div class="wrap fm-in"><h2>' + esc(Wk.heading) + "</h2><p>" + esc(Wk.intro) + '</p><a class="btn" href="work.html">' + esc(Wk.wall.home) + "</a></div></div>" +
-      list.map(function (e, i) {
-        var x = e.x, sc = scInfo(e).shots, k = i % 2 ? 1 : 0, c = sc[k], href = "work.html#" + esc(e.f.id) + "/" + esc(x.id), ms = (x.metrics || []).filter(function (m) { return m.v !== now; });
-        return '<article class="fm-ch" id="p-' + esc(x.id) + '" data-v="' + esc(x.visual) + '"><div class="fm-beat fm-a" data-key="' + esc(x.visual) + ':0:1"><div class="wrap fm-in"><div class="fm-t"><h3><a href="' + href + '">' + esc(x.title) + "</a></h3>" +
-          '<p class="fm-sum">' + esc(x.summary || "") + '</p><p class="fm-org">' + logoTile(x.org, "sm") + "<span>" + esc(x.org) + "<br>" + esc(x.period || "") + "</span></p></div></div>" +
-          '<div class="fm-flat" aria-hidden="true">' + quietSvg(vis(x, false)) + "</div></div>" +
-          '<div class="fm-beat fm-b" data-key="' + esc(x.visual) + ":" + (k + 1) + ':-1"><div class="wrap fm-in"><div class="fm-t"><h4>' + esc(c.name) + '</h4><p class="fm-sum">' + esc(c.line) + "</p>" +
-          (ms.length ? '<dl class="fm-ms">' + ms.slice(0, 2).map(function (m) { return "<div><dt>" + esc(m.l) + "</dt><dd>" + esc(m.v) + "</dd></div>"; }).join("") + "</dl>" : "") +
-          '<a class="btn btn--pri" href="' + href + '" aria-label="' + esc(Wk.carousel.open + ": " + x.title) + '">' + esc(Wk.carousel.open) + "</a></div></div></div></article>";
-      }).join("") +
-      '<nav class="fm-rail" aria-label="' + esc(Wk.carousel.label) + '"><div class="wrap">' + list.map(function (e) { return '<a href="#p-' + esc(e.x.id) + '" data-kind="' + esc(e.x.visual) + '"><span>' + esc(e.x.label || e.x.title) + "</span></a>"; }).join("") + "</div></nav>";
-  }
-  /* one screen of a film: the 3D set (kind, shot) on one side, the words on the other. side 1: words left, set right */
-  function beatH(kind, shot, side, room, inner, cls) {
-    return '<div class="fm-beat fm-' + (side > 0 ? "a" : "b") + (cls ? " " + cls : "") + '" data-key="' + kind + ":" + shot + ":" + side + '" data-rm="' + room + '"><div class="wrap fm-in"><div class="fm-t">' + inner + "</div></div></div>";
-  }
-  function chapterH(room, beats) { return '<div class="fm-ch" data-v="' + room + '">' + beats + "</div>"; }
-  function moreH(H, href) { return '<a class="btn" href="' + esc(href) + '">' + esc(H.more) + "</a>"; }
-  /* the end of the first film: my results as solid numerals, then the kinds of work I am open to and the figures at a glance */
-  function numbersH() {
-    var H = C.hero || {}, G = H.glance, O = H.openTo, A = C.about || {};
-    return chapterH("studio", beatH("figures", 0, 1, "studio", "<h2>" + esc(C.impact.heading) + '</h2><dl class="fm-res">' + C.impact.items.map(function (r) {
-      return "<div><dt>" + esc(r.label) + "</dt><dd>" + esc(r.value) + "</dd></div>";
-    }).join("") + "</dl>", "fm-long") + beatH("figures", 1, -1, "studio", "<h2>" + esc(O.heading) + '</h2><ul class="fm-open">' + O.items.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
-      (A.paragraphs || []).map(function (t) { return '<p class="fm-sum">' + esc(t) + "</p>"; }).join("") +
-      '<ul class="fm-gl" aria-label="' + esc(G.heading) + '">' + G.items.map(function (g) { return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + "><b>" + glanceCount(g.key) + "</b> <span>" + esc(g.label) + "</span></a></li>"; }).join("") + "</ul>", "fm-long"));
-  }
-  /* what the 3D sets of the second film are made of: texts, counts and logos, all from js/content.js. Logos become pictures here */
-  var setP = null;
-  function setData() {
-    if (setP) { return setP; }
-    var img = {}, want = [];
-    function ask(src) { if (src && want.indexOf(src) < 0) { want.push(src); } return src; }
-    function mark(spec) { return spec.indexOf("lt:") === 0 ? { text: spec.slice(3) } : { src: ask(spec.indexOf("ic:") === 0 ? spec : iconSrc(spec)), text: "·" }; }
-    function short(o) { return org(o).mono || String(o).replace(/[^A-Z]/g, "").slice(0, 3) || String(o).charAt(0); }
-    var X = C.experience, Ed = C.education, Ce = C.certs, Sk = C.skills, at = 0;
-    Sk.groups.forEach(function (g, i) { if (g.id === (Sk.home || {}).tab) { at = i; } });
-    var d = { img: img, groupAt: at,
-      figures: C.impact.items.map(function (r) { return r.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
-      steps: C.process.steps.map(function (q) { return q.title; }),
-      groups: Sk.groups.map(function (g) { return g.list.map(function (t) { var m = mark(skillMark(t, g.icon)); if (!m.src || m.text === "·") { m.text = m.src ? String(t).charAt(0) : m.text; } return m; }); }),
-      roles: X.items.slice().reverse().map(function (r) { return { year: (/\d{4}/.exec(r.period) || [""])[0], src: ask(org(r.org).logo), text: short(r.org), now: r.current ? "Current" : "" }; }),
-      books: Ed.degrees.map(function (g) { return g.name; }),
-      crests: Ed.degrees.filter(function (g) { return g.logo; }).map(function (g) { return { src: ask(g.logo), text: g.short }; }),
-      certs: Ce.items.map(function (c) { return { title: c.title, by: c.issuer + " · " + c.issued, src: ((Ce.issuers || {})[c.issuer] || []).filter(function (q) { return !/^(ic|lt):/.test(q); }).map(function (q) { return ask(iconSrc(q)); }) }; }) };
-    function picture(src) {
-      function open(url) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { img[src] = i; ok(); }; i.onerror = function () { ok(); }; i.src = url; }); }
-      function svg(t) { if (!/<svg[^>]*\swidth=/.test(t)) { t = t.replace("<svg", '<svg width="256" height="256"'); } return open("data:image/svg+xml;charset=utf-8," + encodeURIComponent(t)); }
-      if (src.indexOf("ic:") === 0) { return svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#14181d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (IC[src.slice(3)] || IC.qa) + "</svg>"); }
-      if (location.protocol === "file:") { return null; } /* a browser does not let a page opened by double-click read its pictures */
-      if (/\.svg$/.test(src)) { return fetch(src).then(function (r) { return r.ok ? r.text().then(svg) : null; }).catch(function () {}); }
-      return open(src);
-    }
-    return (setP = Promise.all(want.map(picture)).then(function () { return d; }));
-  }
-  function sceneWords() { return setData().then(function (d) { return Object.assign({ sets: d }, C.work.scenes); }); }
-  /* the 3D ID card, handed over in the contact section. It drops in on its strap when the section comes on screen */
-  function cardH() {
-    var id = LYH ? '<div class="ly hx-id" id="ly"><div class="ly-view"><div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
+      (A.paragraphs || []).map(function (t) { return '<p class="hero-tag">' + esc(t) + "</p>"; }).join("") +
+      '<div class="hero-cta">' + C.ctas.map(function (c) {
+        return '<a class="btn' + (c.primary ? " btn--pri" : "") + '" href="' + esc(c.href) + '">' + esc(c.label) + (c.primary ? ARROW : "") + "</a>";
+      }).join("") + socialsH("hx-soc") + "</div>" +
+      '<div class="hx-more"><p class="hx-edu">' + edu.map(esc).join('<i aria-hidden="true">·</i>') + "</p>" +
+      (H.chips && H.chips.length ? '<ul class="hx-chips">' + H.chips.map(function (c) {
+        return '<li><a href="' + esc(c.href) + '"' + tabAttr(c) + ">" + esc(c.label) + "</a></li>";
+      }).join("") + "</ul>" : "") + "</div></div>";
+    /* under the hero: the figures at a glance, and the kinds of work open to */
+    var G = H.glance, O = H.openTo;
+    var foot = (G || O) ? '<div class="hx-foot">' +
+      (G ? '<section class="gl" aria-labelledby="gl-h"><h2 class="k" id="gl-h">' + esc(G.heading) + '</h2><ul class="gl-l">' + G.items.map(function (g) {
+        var v = String(glanceCount(g.key));
+        return '<li><a href="' + esc(g.href) + '"' + tabAttr(g) + '><b>' + v + "</b><span>" + esc(g.label) + "</span></a></li>";
+      }).join("") + "</ul></section>" : "") +
+      (O ? '<section class="ot" aria-labelledby="ot-h"><h2 class="k" id="ot-h">' + esc(O.heading) + "</h2>" + tagsH(O.items) + "</section>" : "") + "</div>" : "";
+    /* the card's place: a still picture of the card at rest (its first frame) holds it until the card starts on the visitor's first
+       input; should the picture be missing, a dashed outline the size of the card holds it and the card drops in */
+    var poster = '<picture class="ly-poster"><source media="(max-width:759px)" srcset="' + LY_POSTER.narrow + '"><img src="' + LY_POSTER.wide + '" alt="' + esc(LYH ? LYH.alt : "") + '" fetchpriority="high" decoding="async"></picture>';
+    var id = LYH ? '<div class="ly hx-id ly--poster" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span>' + poster + '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
-    return '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
+    var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
+    /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
+       the hero has grid cells that light up under the cursor instead */
+    var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
+    /* the lit cells light up when the strands are off */
+    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+      '<div class="hx-ov" aria-hidden="true"></div></div>' + foot + "</div></div>";
   }
+  function heroCanvas() {
+    var hx = $("#hx");
+    if (!hx) { return; }
+    var stage = $(".hx-stage", hx), ov = $(".hx-ov", hx), cells = $(".hx-cells", hx), name = $(".hero-name", hx), card = null, frame = null;
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, sel = null, seen = true;
+    hxGrab = function () { card = $(".hx-card", hx); frame = $(".hx-frame", hx); };
+    hxGrab();
+    function sz(w, h) { return Math.round(w) + " × " + Math.round(h) + " px"; }
+    function offRect(el) {
+      var x = 0, y = 0, e = el;
+      while (e && e !== stage) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+      return { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight };
+    }
+    function pos(el, r) { var st = el.style; st.left = r.x.toFixed(1) + "px"; st.top = r.y.toFixed(1) + "px"; st.width = r.w.toFixed(1) + "px"; st.height = r.h.toFixed(1) + "px"; }
+
+    /* hovering the name snaps an annotation frame around it, with its tag and live size */
+    function showSel() {
+      var r = offRect(name);
+      if (!sel) {
+        sel = doc.createElement("div");
+        sel.className = "hx-sel";
+        sel.innerHTML = '<i></i><i></i><i></i><i></i><span class="hx-tag">' + esc(HX.nameTag) + '</span><span class="hx-sz"></span>';
+        ov.appendChild(sel);
+      }
+      pos(sel, r);
+      $(".hx-sz", sel).textContent = sz(r.w, r.h);
+    }
+    function hideSel() { if (sel) { sel.parentNode.removeChild(sel); sel = null; } }
+    if (name && HX.nameTag) {
+      name.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { showSel(); } });
+      name.addEventListener("pointerleave", hideSel);
+    }
+
+    /* without the data strands, the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
+    var cctx = cells && cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
+    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#6fe3a9"; }
+    function sizeCells() {
+      cdpr = Math.min(2, window.devicePixelRatio || 1);
+      cells.width = Math.round(hx.offsetWidth * cdpr);
+      cells.height = Math.round(hx.offsetHeight * cdpr);
+    }
+    function drawCells(t) {
+      craf = 0;
+      var dt = clast ? Math.min(64, t - clast) : 16, any = false, c = accent(), k, v, q;
+      clast = t;
+      cctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
+      cctx.clearRect(0, 0, hx.offsetWidth, hx.offsetHeight);
+      cctx.fillStyle = c;
+      cctx.strokeStyle = c;
+      cctx.lineWidth = 1;
+      for (k in lit) {
+        v = lit[k] -= dt / 1100;
+        if (v <= 0) { delete lit[k]; continue; }
+        any = true;
+        q = k.split(",");
+        cctx.globalAlpha = v * 0.13;
+        cctx.fillRect(q[0] * CS + 1, q[1] * CS + 1, CS - 1, CS - 1);
+        cctx.globalAlpha = v * 0.55;
+        cctx.strokeRect(q[0] * CS + 0.5, q[1] * CS + 0.5, CS, CS);
+      }
+      if (any) { craf = requestAnimationFrame(drawCells); } else { clast = 0; }
+    }
+    var withStrands = hx.classList.contains("hx--strands");
+    function lightAt(x, y) {
+      if (!cctx || !seen || withStrands) { return; }
+      var c0 = Math.floor(x / CS), r0 = Math.floor(y / CS), i, j, v, k;
+      for (i = -2; i <= 2; i++) {
+        for (j = -2; j <= 2; j++) {
+          v = 1 - Math.hypot((c0 + i + 0.5) * CS - x, (r0 + j + 0.5) * CS - y) / (CS * 2.1);
+          k = (c0 + i) + "," + (r0 + j);
+          if (v > 0 && !(lit[k] >= v)) { lit[k] = v; }
+        }
+      }
+      if (!craf) { craf = requestAnimationFrame(drawCells); }
+    }
+    var rx = 0, ry = 0, trx = 0, try2 = 0, traf = 0;
+    function tilt() {
+      traf = 0;
+      if (!card) { return; }
+      rx += (trx - rx) * 0.1;
+      ry += (try2 - ry) * 0.1;
+      card.style.setProperty("--rx", rx.toFixed(2) + "deg");
+      card.style.setProperty("--ry", ry.toFixed(2) + "deg");
+      if (Math.abs(trx - rx) > 0.02 || Math.abs(try2 - ry) > 0.02) { traf = requestAnimationFrame(tilt); }
+    }
+    if (fine && !reduce) {
+      hx.addEventListener("pointermove", function (e) {
+        if (e.pointerType !== "mouse") { return; }
+        var hr = hx.getBoundingClientRect();
+        lightAt(e.clientX - hr.left, e.clientY - hr.top);
+        if (!card) { return; }
+        var r = frame.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1), dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
+        try2 = Math.max(-1, Math.min(1, dx / 1.6)) * 9;
+        trx = -Math.max(-1, Math.min(1, dy / 1.6)) * 7;
+        frame.style.setProperty("--gx", (50 + Math.max(-1, Math.min(1, dx)) * 50).toFixed(1) + "%");
+        frame.style.setProperty("--gy", (50 + Math.max(-1, Math.min(1, dy)) * 50).toFixed(1) + "%");
+        if (!traf) { traf = requestAnimationFrame(tilt); }
+      }, { passive: true });
+      hx.addEventListener("pointerleave", function () { trx = 0; try2 = 0; if (card && !traf) { traf = requestAnimationFrame(tilt); } });
+    }
+
+    /* animation stops off screen (the card pauses itself) */
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) {
+        seen = en[0].isIntersecting;
+        hx.classList.toggle("is-idle", !seen);
+      }).observe(hx);
+    }
+
+    function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
+    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
+    layout();
+  }
+  /* "Worked with": every logo in one row (it scrolls sideways on narrow screens).
+     Each logo leads to the work done there: one project opens its case study, several projects open a small menu,
+     no project but a role opens that role on the Experience page. The destinations are worked out from work.categories and experience.items. */
   function slug(t) { return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
   function clientWork(name) {
     var ps = [], roles = ((C.experience || {}).items || []).filter(function (r) { return r.org === name; });
@@ -551,7 +639,7 @@
     pop.addEventListener("focusout", function (e) { if (open && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== open) { close(false); } });
     window.addEventListener("resize", function () { close(false); });
   }
-  /* ---------- projects: shared by the home film, the work page wall and quick look, and the story ----------
+  /* ---------- projects: shared by the home carousel, the work page wall and quick look, and the story ----------
      close-up areas of each illustration, the project's caption and close-up lines. Everything comes from work.categories. */
   var SC = C.work.showcase || {};
   /* close-up areas of each illustration (x, y, width, height in its 320 × 180 drawing) */
@@ -593,23 +681,58 @@
      With data-live it gets a moving 3D view; otherwise a still picture of the scene, set as a background by one style rule per kind and
      shot, so repeated cards share it. The flat drawing stays underneath and is what shows without WebGL, with data saver or on an error.
      The files load when the first such place comes near the screen. */
+  var stackAt = -1; /* the group of skills shown on the home page */
   var S3W = C.work.scenes, s3 = { ok: null, ctl: null, started: false, css: null, pics: {}, queue: [], io: null };
   function s3OK() { if (s3.ok === null) { s3.ok = !!(S3W && page !== "story" && lanyardOK(true)); } return s3.ok; }
   function s3At(x, shot, live) { return S3W && S3W.describe[x.visual] ? ' data-s3="' + esc(x.visual) + '" data-shot="' + (shot || 0) + '"' + (live ? ' data-live="' + live + '"' : "") : ""; }
   function s3Fail() {
     s3.ok = false;
     root.classList.remove("s3-wait");
-    root.classList.add("no-3d");
     if (s3.ctl) { var c = s3.ctl; s3.ctl = null; c.destroy(); }
     if (s3.css) { s3.css.textContent = ""; }
     s3.pics = {}; s3.queue = [];
     $$(".cs-stage--3d").forEach(function (e) { e.classList.remove("cs-stage--3d"); });
+    $$(".set3").forEach(function (e) { e.parentNode.removeChild(e); });
+    $$(".ax--3d").forEach(function (e) { e.classList.remove("ax--3d"); });
+    if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); }
   }
   function s3Rules() {
     var t = themeNow(), o = "";
     Object.keys(s3.pics).forEach(function (k) { var q = s3.pics[k], u = q[t] || q.dark || q.light, a = k.split(":"); if (u) { o += '[data-s3="' + a[0] + '"][data-shot="' + a[1] + '"]:not([data-live]){background:url(' + u + ') center/cover}[data-s3="' + a[0] + '"][data-shot="' + a[1] + '"]:not([data-live])>svg{opacity:0}'; } });
     if (!s3.css) { s3.css = doc.createElement("style"); doc.head.appendChild(s3.css); }
     s3.css.textContent = o;
+  }
+  /* the objects beside the sections after the projects, and in the headers of the inner pages: a place for one ("" where 3D cannot run,
+     and the section keeps its plain layout) */
+  function setH(kind, cls) { return s3OK() ? '<div class="set3 set3--' + kind + (cls ? " " + cls : "") + '" data-s3="' + kind + '" data-live="set" aria-hidden="true"></div>' : ""; }
+  /* what they are made of: texts, counts and logos, all from js/content.js. Logos become pictures here (a page opened by
+     double-click cannot read them: their letters show instead) */
+  var setP = null;
+  function setData() {
+    if (setP) { return setP; }
+    var img = {}, want = [];
+    function ask(src) { if (src && want.indexOf(src) < 0) { want.push(src); } return src; }
+    function mark(spec) { return spec.indexOf("lt:") === 0 ? { text: spec.slice(3) } : { src: ask(spec.indexOf("ic:") === 0 ? spec : iconSrc(spec)), text: "·" }; }
+    function short(o) { return org(o).mono || String(o).replace(/[^A-Z]/g, "").slice(0, 3) || String(o).charAt(0); }
+    var X = C.experience, Ed = C.education, Ce = C.certs, Sk = C.skills, at = 0;
+    Sk.groups.forEach(function (g, i) { if (g.id === (Sk.home || {}).tab) { at = i; } });
+    var d = { img: img, groupAt: at,
+      figures: C.impact.items.map(function (r) { return r.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
+      steps: C.process.steps.map(function (q) { return q.title; }),
+      groups: Sk.groups.map(function (g) { return g.list.map(function (t) { var m = mark(skillMark(t, g.icon)); if (!m.src || m.text === "·") { m.text = m.src ? String(t).charAt(0) : m.text; } return m; }); }),
+      roles: X.items.slice().reverse().map(function (r) { return { year: (/\d{4}/.exec(r.period) || [""])[0], src: ask(org(r.org).logo), text: short(r.org), now: r.current ? "Current" : "" }; }),
+      books: Ed.degrees.map(function (g) { return g.name; }),
+      crests: Ed.degrees.filter(function (g) { return g.logo; }).map(function (g) { return { src: ask(g.logo), text: g.short }; }),
+      certs: Ce.items.map(function (c) { return { title: c.title, by: c.issuer + " · " + c.issued, src: ((Ce.issuers || {})[c.issuer] || []).filter(function (q) { return !/^(ic|lt):/.test(q); }).map(function (q) { return ask(iconSrc(q)); }) }; }) };
+    function picture(src) {
+      function open(url) { return new Promise(function (ok) { var i = new Image(); i.onload = function () { img[src] = i; ok(); }; i.onerror = function () { ok(); }; i.src = url; }); }
+      function svg(t) { if (!/<svg[^>]*\swidth=/.test(t)) { t = t.replace("<svg", '<svg width="256" height="256"'); } return open("data:image/svg+xml;charset=utf-8," + encodeURIComponent(t)); }
+      if (src.indexOf("ic:") === 0) { return svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#14181d" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (IC[src.slice(3)] || IC.qa) + "</svg>"); }
+      if (location.protocol === "file:") { return null; } /* a browser does not let a page opened by double-click read its pictures */
+      if (/\.svg$/.test(src)) { return fetch(src).then(function (r) { return r.ok ? r.text().then(svg) : null; }).catch(function () {}); }
+      return open(src);
+    }
+    return (setP = Promise.all(want.map(picture)).then(function () { return d; }));
   }
   /* one still at a time, between other work */
   function s3Next() {
@@ -628,24 +751,28 @@
     }).catch(function () { s3.busy = false; s3Fail(); });
   }
   function s3Scan() {
-    if (!s3OK()) { root.classList.add("no-3d"); return; }
+    if (!s3OK()) { return; }
     var els = $$("[data-s3]");
     if (!els.length) { return; }
     if (!s3.started) {
       s3.started = true;
       root.classList.add("s3-wait"); /* holds the flat drawing back, so it does not flash before the scene; back after 6 seconds if the files are slow */
-      s3.io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { s3.io.disconnect(); s3Load(); } }, { rootMargin: "900px 0px" });
+      s3.io = new IntersectionObserver(function (en) { if (!s3.loading && en.some(function (e) { return e.isIntersecting; })) { s3.loading = true; s3.io.disconnect(); s3Load(); } }, { rootMargin: "900px 0px" });
       els.forEach(function (e) { s3.io.observe(e); });
       return;
     }
-    if (!s3.ctl) { return; }
+    if (!s3.ctl) { if (!s3.loading) { els.forEach(function (e) { s3.io.observe(e); }); } return; } /* places built later are watched too */
     s3.ctl.sweep();
     els.forEach(function (e) {
       var kind = e.getAttribute("data-s3"), live = e.getAttribute("data-live"), k;
       if (live) {
         if (e.s3on) { return; }
         e.s3on = true;
-        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", head: live === "head", onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        if (live === "layers") { /* moved by the scroll: js/motion.js */
+          e.s3v = s3.ctl.attach(e, kind, { still: reduce, fixed: true, done: function () { e.closest(".ax").classList.add("ax--3d"); if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); } } });
+          return;
+        }
+        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -657,8 +784,9 @@
   function s3Load() {
     var F = siteFonts(), late = setTimeout(function () { root.classList.remove("s3-wait"); }, 6000);
     Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidScenes ? 0 : need("js/scenes.js"),
-      sceneWords(), fontsReady(["600 84px " + F.sans, "800 expanded 200px " + F.sans, "600 42px " + F.mono])]).then(function (r) {
-      s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: r[2], fonts: F, fail: s3Fail });
+      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif, "800 expanded 200px " + F.wide]), $(".set3,.ax-3d") ? setData() : null]).then(function (all) {
+      s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: Object.assign({ sets: all[3] }, S3W), fonts: F, fail: s3Fail });
+      if (stackAt >= 0) { s3.ctl.pick("skills", stackAt); }
       /* 3D runs: from here a place waits on its plain background until its scene is ready, so flat and 3D never mix. If the first
          scene is still not there after 15 seconds, the flat drawings come back until it is */
       clearTimeout(late);
@@ -670,7 +798,221 @@
   function s3Theme() { if (s3.ctl) { s3.ctl.theme(themeNow()); s3Rules(); s3.queue = s3.busy ? s3.queue.slice(0, 1) : []; s3Scan(); } }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
 
+  /* ---------- home: selected projects (a carousel) ----------
+     One card per project, in the order of work.categories. The track moves on a spring: it follows a drag 1:1 once the drag is clearly
+     sideways (so the page still scrolls), resists past the ends, and on release is thrown to the card nearest where the flick would
+     come to rest, keeping the finger's speed. Arrows, keys and a sideways trackpad swipe drive the same spring, and a moving track can be
+     caught at any moment. It moves on by itself (Play / Pause) until a visitor takes over; never with reduced motion. Words: work.carousel. */
   function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
+  function projectCardsH(list) {
+    var W = C.work.carousel || {}, n = list.length;
+    var slides = list.map(function (e, i) {
+      var x = e.x, now = W.current || "Current", m = (x.metrics || []).filter(function (q) { return q.v !== now; })[0], cur = /present/i.test(x.period || "");
+      return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" data-v="' + esc(x.visual) + '">' +
+        '<div class="pj-viz"' + s3At(x, 0, "card") + ">" + quietSvg(vis(x, false)) + "</div>" +
+        '<p class="pj-top">' + logoTile(x.org, "sm", true) + '' + (cur ? '<span class="now">' + esc(now) + "</span>" : "") + "</p>" +
+        '<div class="pj-b"><p class="pj-type">' + esc(x.type || "") + '<span class="pj-when">' + esc(x.period || "") + "</span></p>" +
+        '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
+        '<p class="pj-sum">' + esc(x.summary || "") + "</p>" +
+        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b> " + esc(m.l) + "</span>" : "<span></span>") +
+        '<span class="pj-go" aria-hidden="true">' + ARROW + "</span></p>" +
+        "</div></article></li>";
+    }).join("");
+    return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
+      '<div class="pj-ctl"><span class="pj-cnt k" aria-hidden="true"></span><span class="pj-bar" aria-hidden="true"><i></i></span>' +
+      (reduce ? "" : '<button class="icon-btn pj-play" type="button" aria-label="' + esc(W.pause || "") + '">' + icon(IC.pause, "i-pause") + icon(IC.play, "i-play") + "</button>") +
+      '<button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<button class="icon-btn pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div>" +
+      '<p class="sr" aria-live="polite"></p></div>';
+  }
+  function projectCarousel(list) {
+    var car = $(".pj-car");
+    if (!car) { return; }
+    var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
+    var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
+    var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
+    var step = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
+
+    /* vw: the width the cards show in (the view less its side padding, which lets shadows and the focus ring show past the edge) */
+    function measure() {
+      var cs = window.getComputedStyle(view), gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+      vw = Math.max(1, view.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+      step = slides[0].offsetWidth + gap;
+      max = Math.max(0, n * step - gap - vw);
+      snaps = [];
+      for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
+      idx = Math.min(idx, snaps.length - 1);
+      car.classList.toggle("is-fit", max <= 1); /* every card shows: no controls needed */
+    }
+    function nearest(pos) {
+      var b = 0;
+      snaps.forEach(function (s, i) { if (Math.abs(s - pos) < Math.abs(snaps[b] - pos)) { b = i; } });
+      return b;
+    }
+    /* the cards that show in full at a position: the first and the one after the last */
+    function inView(pos) {
+      var first = Math.max(0, Math.min(n - 1, Math.ceil(pos / step - 0.12)));
+      return [first, Math.min(n, Math.max(first + 1, Math.floor((pos + vw) / step + 0.12)))];
+    }
+    /* drawn from the live value, every frame: the track, the counter and the position bar */
+    function paint() {
+      track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)";
+      var seen = inView(S.x), first = seen[0], lastV = seen[1];
+      cnt.textContent = (lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
+      var share = Math.min(1, vw / (n * step)), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
+      bar.style.width = (share * 100).toFixed(2) + "%";
+      bar.style.transform = "translateX(" + (at * (1 / share - 1) * 100).toFixed(2) + "%)";
+    }
+    function tick(t) {
+      raf = 0;
+      var dt = last ? Math.min(0.064, (t - last) / 1000) : 1 / 60;
+      last = t;
+      var moving = springStep(S, target, T.k, T.c, dt, 0.25);
+      paint();
+      if (moving) { raf = requestAnimationFrame(tick); } else { last = 0; }
+    }
+    /* to a position; v (px/s) hands over the speed of a flick. With reduced motion the track goes straight there */
+    function go(to, v, response, damping) {
+      target = to;
+      T = springK(response || 0.4, damping || 1);
+      if (typeof v === "number") { S.v = v; }
+      if (reduce) { S.x = to; S.v = 0; paint(); return; }
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    }
+    function say() {
+      var first = inView(snaps[idx])[0], x = list[first].x;
+      live.textContent = fill(SC.live || "{title}", { n: first + 1, total: n, title: x.title });
+    }
+    function goIdx(i, user) {
+      var m = snaps.length;
+      idx = ((i % m) + m) % m;
+      go(snaps[idx]);
+      if (user) { takeOver(); say(); }
+    }
+
+    /* drag: nothing moves until the pointer has gone 10px; a mostly vertical move is left to the page */
+    function rubberIn(pos) {
+      var d = vw;
+      return pos < 0 ? -rubber(-pos, d) : pos > max ? max + rubber(pos - max, d) : pos;
+    }
+    view.addEventListener("pointerdown", function (e) {
+      if ((e.pointerType === "mouse" && e.button !== 0) || max <= 1) { return; }
+      drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, p0: S.x, on: false, hist: [[e.timeStamp, e.clientX]], caught: !!raf };
+      /* touching a moving track catches it where it is, as a scroll view does */
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
+      dragged = false;
+    });
+    view.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) { return; }
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.on) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) { return; }
+        if (Math.abs(dy) > Math.abs(dx)) { release(false); return; }
+        drag.on = true;
+        drag.sx = e.clientX; /* from here on it follows 1:1, without the jump of the threshold */
+        dx = 0;
+        try { view.setPointerCapture(e.pointerId); } catch (er) {}
+        car.classList.add("is-drag");
+        takeOver();
+      }
+      S.x = rubberIn(drag.p0 - dx);
+      S.v = 0;
+      paint();
+      drag.hist.push([e.timeStamp, e.clientX]);
+      if (drag.hist.length > 8) { drag.hist.shift(); }
+    });
+    function release(fling) {
+      var d = drag;
+      drag = null;
+      if (!d) { return; }
+      car.classList.remove("is-drag");
+      if (!d.on) { if (d.caught) { idx = nearest(S.x); go(snaps[idx]); } return; }
+      dragged = true;
+      var h = d.hist, a = h[0], b = h[h.length - 1], now = performance.now(), vx = 0, i;
+      for (i = h.length - 1; i >= 0; i--) { if (b[0] - h[i][0] <= 100) { a = h[i]; } }
+      if (fling && b[0] !== a[0] && now - b[0] < 80) { vx = (b[1] - a[1]) / ((b[0] - a[0]) / 1000); }
+      var vel = -vx, landing = Math.max(0, Math.min(max, S.x + project(vel)));
+      idx = nearest(landing);
+      /* a flick earns a little bounce; a slow release settles without one */
+      go(snaps[idx], vel, 0.4, Math.abs(vel) > 500 ? 0.85 : 1);
+    }
+    view.addEventListener("pointerup", function (e) { if (drag && e.pointerId === drag.id) { release(true); } });
+    view.addEventListener("pointercancel", function (e) { if (drag && e.pointerId === drag.id) { release(false); } });
+    view.addEventListener("lostpointercapture", function (e) { if (drag && drag.on && e.pointerId === drag.id) { release(true); } });
+    /* a drag is not a click on the card under it */
+    view.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+    view.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    /* a sideways trackpad swipe moves the track directly, then it settles on the nearest card */
+    view.addEventListener("wheel", function (e) {
+      if (max <= 1 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) { return; }
+      e.preventDefault();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
+      takeOver();
+      S.x = Math.max(-60, Math.min(max + 60, S.x + e.deltaX));
+      paint();
+      clearTimeout(wheelEnd);
+      wheelEnd = setTimeout(function () { idx = nearest(S.x); go(snaps[idx]); }, 140);
+    }, { passive: false });
+
+    /* keys and buttons */
+    $(".pj-prev", car).addEventListener("click", function () { goIdx(idx - 1, true); });
+    $(".pj-next", car).addEventListener("click", function () { goIdx(idx + 1, true); });
+    car.addEventListener("keydown", function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) { return; }
+      e.preventDefault();
+      goIdx(idx + (e.key === "ArrowRight" ? 1 : -1), true);
+    });
+    /* a card reached with Tab comes fully into view (and the browser's own scrolling of the window is undone) */
+    function gapOf() { return parseFloat(window.getComputedStyle(track).columnGap) || 0; }
+    view.addEventListener("scroll", function () { if (view.scrollLeft) { view.scrollLeft = 0; } });
+    car.addEventListener("focusin", function (e) {
+      var s = e.target.closest && e.target.closest(".pj-s"), i = slides.indexOf(s);
+      if (i < 0) { return; }
+      var left = i * step, right = left + step;
+      if (left < target - 1) { idx = nearest(left); go(snaps[idx]); }
+      else if (right - gapOf() > target + vw + 1) { idx = nearest(Math.min(max, right - gapOf() - vw)); go(snaps[idx]); }
+    });
+
+    /* moving on by itself: held while the pointer or focus is on the carousel, off screen and in hidden tabs; stopped for good once
+       the visitor takes over (Play starts it again) */
+    var auto = !!playB, timer = 0, hold = 0;
+    function plan() {
+      clearTimeout(timer);
+      timer = 0;
+      if (auto && !hold && max > 1) { timer = setTimeout(function () { goIdx(idx + 1); plan(); }, 5200); }
+    }
+    function setAuto(on) {
+      auto = on;
+      if (playB) {
+        car.classList.toggle("is-paused", !on);
+        playB.setAttribute("aria-label", on ? W.pause : W.play);
+      }
+      plan();
+    }
+    function takeOver() { if (auto) { setAuto(false); } }
+    function holdIf(bit, on) { hold = on ? hold | bit : hold & ~bit; plan(); }
+    if (playB) {
+      playB.addEventListener("click", function () { setAuto(!auto); });
+      car.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { holdIf(1, true); } });
+      car.addEventListener("pointerleave", function () { holdIf(1, false); });
+      car.addEventListener("focusin", function (e) { if (e.target !== playB) { holdIf(2, true); } });
+      car.addEventListener("focusout", function (e) { if (!e.relatedTarget || !car.contains(e.relatedTarget)) { holdIf(2, false); } });
+      if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { holdIf(4, !en[en.length - 1].isIntersecting); }).observe(car); }
+      doc.addEventListener("visibilitychange", function () { holdIf(8, doc.hidden); });
+    }
+
+    function layout() {
+      measure();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; }
+      S.x = target = snaps[idx];
+      S.v = 0;
+      paint();
+    }
+    if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(view); } else { window.addEventListener("resize", layout); }
+    layout();
+    setAuto(auto);
+  }
+
   /* ---------- tabs (the technical stack): a row of tabs over one panel ----------
      Arrow keys, Home and End move between tabs (roving tabindex); a pill slides behind the chosen tab. pick(i) shows tab i. */
   function tabsKit(list, vertical, pick) {
@@ -713,20 +1055,22 @@
   var stackKit = null;
   function stackH() {
     var S = C.skills, Hm = S.home || {};
-    return '<div class="stk"><div class="stk-tabs" role="tablist" aria-orientation="vertical" aria-label="' + esc(Hm.label || S.heading) + '">' + S.groups.map(function (g) {
-      return '<button class="stk-t" type="button" role="tab" id="stk-t-' + esc(g.id) + '" data-g="' + esc(g.id) + '" aria-controls="stk-p" aria-selected="false" tabindex="-1">' + esc(g.label) + "</button>";
-    }).join("") + '</div><div class="stk-p" id="stk-p" role="tabpanel" tabindex="0"></div></div>';
+    return '<div class="stk reveal"><div class="stk-tabs" role="tablist" aria-label="' + esc(Hm.label || S.heading) + '"><span class="tab-pill" aria-hidden="true"></span>' + S.groups.map(function (g, i) {
+      return '<button class="stk-t" type="button" role="tab" id="stk-t-' + esc(g.id) + '" data-g="' + esc(g.id) + '" aria-controls="stk-p" aria-selected="false" tabindex="-1">' + esc(g.label) + '<span class="c">' + g.list.length + "</span></button>";
+    }).join("") + '</div><div class="duo duo--r"><div class="stk-p duo-t" id="stk-p" role="tabpanel" tabindex="0"></div>' + setH("skills") + "</div></div>";
   }
   function stack() {
     var el = $("#skills .stk");
     if (!el) { return; }
     var S = C.skills, Hm = S.home || {}, panel = $(".stk-p", el), first = 0;
     S.groups.forEach(function (g, i) { if (g.id === Hm.tab) { first = i; } });
-    stackKit = tabsKit($(".stk-tabs", el), true, function (i) {
+    stackKit = tabsKit($(".stk-tabs", el), false, function (i) {
       var g = S.groups[i];
       panel.setAttribute("aria-labelledby", "stk-t-" + g.id);
-      panel.innerHTML = '<ul class="stk-w">' + g.list.map(function (t) { return "<li>" + fmtItem(t) + "</li>"; }).join("") + "</ul>";
-      if (filmCtl) { filmCtl.pick("skills", i); }
+      panel.innerHTML = tilesH(g.list, g.icon);
+      fadeIn(panel);
+      stackAt = i;
+      if (s3.ctl) { s3.ctl.pick("skills", i); }
     });
     stackKit.show(first);
   }
@@ -741,27 +1085,12 @@
   /* ---------- home: previews of the inner pages (Experience, Education, Certifications) ---------- */
   function experienceH() {
     var X = C.experience, Hm = X.home || {}, seen = {};
-    return '<ol class="fm-list">' + X.items.slice(0, Hm.count || 3).map(function (i) {
+    return '<div class="duo duo--r duo--xp"><ol class="xp duo-t">' + X.items.slice(0, Hm.count || 3).map(function (i) {
       var to = seen[i.org] ? "" : "#x-" + slug(i.org);
       seen[i.org] = 1;
-      return '<li><h3><a href="experience.html' + esc(to) + '">' + esc(i.role) + "</a></h3><p>" + esc(i.org) + '</p><p class="fm-when">' + esc(i.period) + "</p></li>";
-    }).join("") + "</ol>";
-  }
-  function degreesH() {
-    return '<ol class="fm-list">' + C.education.degrees.filter(function (d) { return !d.detailsOnly; }).map(function (d) {
-      return "<li><h3>" + esc(d.name) + "</h3><p>" + esc(d.org) + "</p>" + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + '<p class="fm-when">' + esc(d.period) + "</p></li>";
-    }).join("") + "</ol>";
-  }
-  function studiesH() {
-    var Ed = C.education, Hm = Ed.home || {};
-    return "<h3>" + esc(Hm.projects || Ed.projectsHeading) + '</h3><ul class="fm-list">' + Ed.projects.map(function (x) { return "<li><h4>" + esc(x.title) + "</h4><p>" + esc(x.org) + " · " + esc(x.period) + "</p></li>"; }).join("") +
-      "</ul>" + (Ed.activities || []).map(function (a) { return '<p class="fm-sum"><b>' + esc(a.title) + "</b><br>" + esc(a.role) + "</p>"; }).join("");
-  }
-  function credentialsH() {
-    var Hm = C.certs.home || {}, all = C.certs.items;
-    return '<ul class="fm-list">' + all.slice(0, Hm.count || 4).map(function (c) {
-      return '<li><h4><a href="certifications.html#' + esc(certId(c)) + '">' + esc(c.title) + "</a></h4><p>" + esc(c.issuer) + "</p></li>";
-    }).join("") + '</ul><a class="btn" href="certifications.html">' + esc(fill(Hm.showAll || "Show all ({n})", { n: all.length })) + "</a>";
+      return '<li class="reveal"><a class="xp-c" href="experience.html' + esc(to) + '"><p class="xp-d"><span class="k">' + esc(i.period) + "</span>" +
+        (i.current ? '<span class="now">Current</span>' : "") + "</p>" + '<div class="xp-b"><h3>' + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div>" + logoTile(i.org, "md") + '<span class="xp-a" aria-hidden="true">' + icon(IC.arrow) + "</span></a></li>";
+    }).join("") + "</ol>" + setH("career") + "</div>";
   }
   /* a degree's mark: its school's crest (education.degrees[].logo, a transparent PNG) standing on the card itself, else a tile with
      its short letters. The school's name is written next to it, so the mark is decorative. chip: the education page's timeline,
@@ -773,13 +1102,133 @@
     if (chip) { return d.short ? '<span class="lg lg--lg lg--mono" aria-hidden="true">' + esc(d.short) + "</span>" : ""; }
     return markH(d.short ? "lt:" + d.short : "ic:book");
   }
+  function educationH() {
+    var Ed = C.education, Hm = Ed.home || {};
+    var cards = '<div class="duo">' + setH("degrees") + '<ul class="edg duo-t">' + Ed.degrees.filter(function (d) { return !d.detailsOnly; }).map(function (d) {
+      return '<li class="reveal"><article class="ed">' + crestH(d) + (d.period ? '<p class="k">' + esc(d.period) + "</p>" : "") + "<h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p>" +
+        (d.note ? '<p class="ed-n">' + esc(d.note) + "</p>" : "") + "</article></li>";
+    }).join("") + "</ul></div>";
+    var rows = [];
+    if (Ed.projects && Ed.projects.length) {
+      rows.push('<div><dt class="k">' + esc(Hm.projects || Ed.projectsHeading) + "</dt>" + Ed.projects.map(function (x) { return "<dd><span>" + esc(x.title) + '</span><span class="meta">' + esc(x.org) + " · " + esc(x.period) + "</span></dd>"; }).join("") + "</div>");
+    }
+    if (Ed.activities && Ed.activities.length) {
+      rows.push('<div><dt class="k">' + esc(Hm.activities || Ed.activitiesHeading) + "</dt>" + Ed.activities.map(function (a) { return "<dd><span>" + esc(a.title) + '</span><span class="meta">' + esc(a.role) + "</span></dd>"; }).join("") + "</div>");
+    }
+    return cards + (rows.length ? '<dl class="ed-more reveal">' + rows.join("") + "</dl>" : "");
+  }
   function issuerMarks(issuer) {
     var list = ((C.certs || {}).issuers || {})[issuer] || ["ic:seal"];
     return '<span class="mks">' + list.map(markH).join("") + "</span>";
   }
   function certId(c) { return "c-" + slug(c.title); }
   /* the first certs.home.count certificates; the button under them opens the rest in place (and closes them again) */
+  function credentialsH() {
+    var Hm = C.certs.home || {}, all = C.certs.items, n = Math.min(Hm.count || all.length, all.length);
+    return setH("certs", "set3--wide") + '<ul class="crg" id="crg">' + all.map(function (c, i) {
+      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<div class="cr-b"><h3>' + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + " · " + esc(c.issued) + "</p></div></a></li>";
+    }).join("") + "</ul>" +
+      (n < all.length ? '<div class="cr-more-row"><button class="btn cr-more" type="button" aria-expanded="false" aria-controls="crg">' + esc(fill(Hm.showAll || "Show all ({n})", { n: all.length })) + "</button></div>" : "");
+  }
+  function certsMore() {
+    var b = $("#credentials .cr-more"), Hm = C.certs.home || {};
+    if (!b) { return; }
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("aria-expanded") !== "true", extra = $$("#credentials .cr-x");
+      extra.forEach(function (li, i) {
+        li.hidden = !open;
+        if (open && !reduce && li.animate) { li.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 8) * 40, easing: "cubic-bezier(.2,.75,.2,1)", fill: "backwards" }); }
+      });
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? (Hm.showLess || "Show fewer") : fill(Hm.showAll || "Show all ({n})", { n: C.certs.items.length });
+      if (open && extra[0]) { var a = $("a", extra[0]); if (a) { a.focus({ preventScroll: true }); } }
+      else if (!open) { var sec = $("#credentials"); if (sec && sec.getBoundingClientRect().top < 0) { sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } }
+    });
+  }
 
+  /* ---------- home: the moving sections (Results, About, Process, Explore, Contact) ----------
+     The markup is built here from content.js; js/motion.js moves it. Every block still reads in order with no script at all. */
+  var ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+  /* "How I keep quality high": one labeled item taken apart. Six flat 520 × 320 planes: the data (the first project's drawing) and five
+     see-through layers over it, one per step: the guidelines, the annotation boxes on its three close-up areas, an edge-case flag,
+     self-QA ticks and a report card. axLayers gives them in step order; processH stacks them with step I on top, so the steps read
+     from the top down: I at the top left, II to the right of it and lower, and so on, as the stack comes apart from the top */
+  var AXK = 1.4, AXX = 36, AXY = 34; /* where the 320 × 180 drawing sits on a plane */
+  function axBox(c) { /* a close-up area, trimmed to the drawing, in plane coordinates */
+    var l = Math.max(3, c[0]), t = Math.max(3, c[1]), r = Math.min(317, c[0] + c[2]), b = Math.min(177, c[1] + c[3]);
+    return { x: AXX + l * AXK, y: AXY + t * AXK, w: (r - l) * AXK, h: (b - t) * AXK };
+  }
+  function corners(b, s) { /* the corner marks of an annotation box */
+    var x = n1(b.x), y = n1(b.y), r = n1(b.x + b.w), u = n1(b.y + b.h);
+    return "M" + x + " " + (y + s) + "V" + y + "H" + (x + s) + "M" + (r - s) + " " + y + "H" + r + "V" + (y + s) + "M" + r + " " + (u - s) + "V" + u + "H" + (r - s) + "M" + (x + s) + " " + u + "H" + x + "V" + (u - s);
+  }
+  function axLayers(e) {
+    var x = e.x, sh = scInfo(e).shots, L = (C.process && C.process.layers) || {}, bx = sh.map(function (s) { return axBox(s.crop); });
+    var plane = function (cls) { return '<rect class="ax-pl' + (cls ? " " + cls : "") + '" x=".5" y=".5" width="519" height="319" rx="10"/>'; };
+    var svg = function (inner) { return '<svg viewBox="0 0 520 320" focusable="false">' + inner + "</svg>"; };
+    var o = [], s = "", i, y;
+    /* guidelines: a ruled sheet with a few rule boxes, labeled SoT (see-through, as it lies over the data) */
+    s = plane("ax-pl--glass ax-pl--sheet") + '<text class="ax-sot" x="40" y="62">SoT</text><path class="ax-rule" d="M40 76H480"/>';
+    for (i = 0; i < 8; i++) {
+      y = 100 + i * 24;
+      s += (i % 2 ? "" : '<rect class="ax-cb" x="40" y="' + (y - 9) + '" width="12" height="12" rx="3"/>' + (i < 5 ? '<path class="ax-cbk" d="M43 ' + (y - 3) + "l2.6 2.6 4.6-5.2" + '"/>' : "")) +
+        '<path class="ax-rule" d="M' + (i % 2 ? 64 : 64) + " " + y + "H" + [440, 380, 470, 300, 420, 360, 460, 330][i] + '"/>';
+    }
+    o.push(svg(s));
+    /* the data: the project's drawing, the same one the project steps use */
+    o.push(svg(plane("ax-pl--data") + vis(x, false).replace(/^<svg [^>]*>/, '<svg x="' + AXX + '" y="' + AXY + '" width="' + 320 * AXK + '" height="' + 180 * AXK + '" viewBox="0 0 320 180">')));
+    /* annotation: corner-mark boxes with their tags, in the project's data colour */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b, k) {
+      var tw = sh[k].name.length * 6.2 + 14, ty = b.y > 22 ? b.y - 19 : b.y + 4, tx = Math.min(b.x, 516 - tw);
+      s += '<rect class="ax-bx" x="' + n1(b.x) + '" y="' + n1(b.y) + '" width="' + n1(b.w) + '" height="' + n1(b.h) + '" rx="3"/><path class="ax-bc" d="' + corners(b, 12) + '"/>' +
+        '<rect class="ax-tg" x="' + n1(tx) + '" y="' + n1(ty) + '" width="' + n1(tw) + '" height="15" rx="3"/><text class="ax-tgt" x="' + n1(tx + 7) + '" y="' + n1(ty + 10.6) + '">' + esc(sh[k].name) + "</text>";
+    });
+    o.push(svg(s));
+    /* edge cases: a dashed box and a small "?" flag on the second area */
+    var b2 = bx[1], fx = Math.min(b2.x + b2.w - 2, 494), fy = Math.max(b2.y - 30, 8);
+    o.push(svg(plane("ax-pl--glass") + '<rect class="ax-dash" x="' + n1(b2.x - 6) + '" y="' + n1(b2.y - 6) + '" width="' + n1(b2.w + 12) + '" height="' + n1(b2.h + 12) + '" rx="5"/>' +
+      '<path class="ax-pole" d="M' + n1(fx) + " " + n1(b2.y - 4) + "V" + n1(fy) + '"/><path class="ax-flag" d="M' + n1(fx) + " " + n1(fy) + "h22l-5 7 5 7h-22z" + '"/><text class="ax-q" x="' + n1(fx + 8.5) + '" y="' + n1(fy + 10.6) + '">?</text>'));
+    /* self-QA: a mint tick at the corner of every box */
+    s = plane("ax-pl--glass");
+    bx.forEach(function (b) {
+      var cx = n1(Math.min(b.x + b.w, 508)), cy = n1(Math.max(b.y + b.h, 12));
+      s += '<circle class="ax-ok" cx="' + cx + '" cy="' + cy + '" r="9"/><path class="ax-okc" d="M' + n1(cx - 4) + " " + cy + "l2.8 2.8 5.2-5.6" + '"/>';
+    });
+    o.push(svg(s));
+    /* report: a small card with three labeled bars and no numbers */
+    s = plane("ax-pl--glass") + '<rect class="ax-card" x="318" y="206" width="180" height="96" rx="9"/>';
+    (L.report || []).slice(0, 3).forEach(function (t, k) {
+      var yy = 230 + k * 26;
+      s += '<text class="ax-rt" x="332" y="' + yy + '">' + esc(t) + '</text><rect class="ax-rb" x="332" y="' + (yy + 5) + '" width="152" height="4" rx="2"/><rect class="ax-rf" x="332" y="' + (yy + 5) + '" width="' + [128, 96, 146][k] + '" height="4" rx="2"/>';
+    });
+    o.push(svg(s));
+    return o;
+  }
+  function processH(P, first) {
+    var L = P.layers || {}, steps = P.steps || [], made = first ? axLayers(first) : [];
+    /* layer l, bottom to top: 0 the data, then the steps from V up to I; step n sits on layer 5 - n (js/motion.js opens the gaps in
+       step order, from the top down). Sides: I on the left, II on the right, and so on in turn; the data's label on the right */
+    var layers = made.length ? [made[1], made[5], made[4], made[3], made[2], made[0]] : [];
+    var stepOf = [-1, 4, 3, 2, 1, 0], top = layers.length - 1;
+    function sideOf(n) { return n < 0 || n % 2 ? "r" : "l"; }
+    var stack = layers.map(function (svg, l) {
+      var n = stepOf[l];
+      return '<div class="ax-layer" data-l="' + l + '" style="--l:' + l + '">' + svg + '<span class="ax-pin ax-pin--' + sideOf(n) + '"></span>' +
+        (n >= 0 && steps[n] ? '<span class="ax-tag">' + ROMAN[n] + "</span>" : "") + "</div>";
+    }).join("");
+    var lines = layers.map(function (svg, l) { return stepOf[l] >= 0 && !steps[stepOf[l]] ? "" : '<span class="ax-ln" data-l="' + l + '"><i></i></span>'; }).join("");
+    return '<div class="ax-stage"><div class="wrap ax-in"><header class="ax-head">' + "<h2>" + esc(P.heading) + "</h2></header>" +
+      (L.describe ? '<p class="sr">' + esc(L.describe) + "</p>" : "") +
+      (layers.length ? '<div class="ax-view" aria-hidden="true"><div class="ax-fit"><div class="ax-stack" style="--c:' + (first && (first.x.data || [])[0] ? flColour(first.x.data[0]) : "var(--ac)") + '">' + stack + "</div>" + (s3OK() ? '<div class="ax-3d" data-s3="layers" data-live="layers"></div>' : "") + "</div></div>" : "") +
+      '<ol class="ax-steps">' + steps.map(function (s, n) {
+        return '<li class="ax-co" data-l="' + (top - n) + '" data-side="' + sideOf(n) + '"><span class="ax-num" aria-hidden="true">' + ROMAN[n] + "</span><h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p></li>";
+      }).join("") + "</ol>" +
+      (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="0" data-side="r" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
+      (layers.length ? '<div class="ax-lines" aria-hidden="true">' + lines + "</div>" : "") +
+      '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
+      (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
+  }
   /* scripts loaded on demand (each once), the site's fonts and waiting for them */
   var needs = {};
   function need(src) {
@@ -787,7 +1236,7 @@
   }
   function siteFonts() {
     var cs = window.getComputedStyle(root);
-    return { serif: cs.getPropertyValue("--serif").trim(), sans: cs.getPropertyValue("--sans").trim(), mono: cs.getPropertyValue("--mono").trim() };
+    return { serif: cs.getPropertyValue("--serif").trim(), sans: cs.getPropertyValue("--sans").trim(), mono: cs.getPropertyValue("--mono").trim(), wide: '"Mona Sans",' + cs.getPropertyValue("--sans").trim() };
   }
   function fontsReady(list) {
     if (!doc.fonts || !doc.fonts.load) { return Promise.resolve(); }
@@ -813,8 +1262,15 @@
   function lanyard() {
     var st = $("#ly"), LY = p.lanyard;
     if (!st || !LY) { return; }
-    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false;
+    var box = $(".ly-3d", st), btn = $(".ly-flip", st), ctl = null, loading = null, dead = false, poster = $(".ly-poster", st);
     st.classList.add("ly--on"); /* keeps room for the hint and button, so nothing moves when the card appears */
+    function dropPoster() {
+      if (poster && poster.parentNode) { poster.parentNode.removeChild(poster); }
+      poster = null;
+    }
+    /* no picture: the dashed outline holds the place and the card drops in, as it did before the pictures existed */
+    var pimg = poster && $("img", poster);
+    if (pimg) { pimg.addEventListener("error", function () { st.classList.remove("ly--poster"); dropPoster(); }); }
     var F = siteFonts();
     function load() {
       return loading || (loading = Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js")]));
@@ -827,12 +1283,14 @@
     function fallback() {
       if (dead) { return; }
       dead = true;
+      dropPoster();
       if (ctl) { var c = ctl; ctl = null; try { c.destroy(); } catch (e) {} }
       var fig = st.parentNode;
       if (!fig) { return; }
       fig.classList.remove("hx-fig--ly");
       st.insertAdjacentHTML("afterend", p.photo ? portraitH() : "");
       fig.removeChild(st);
+      hxGrab();
     }
     function go() {
       load().then(function () {
@@ -843,12 +1301,15 @@
         var S = LY.settings || {};
         var art = window.SanjidLanyard.art({ photo: r[0], name: LY.front.name, title: LY.front.title, wordmark: LY.back.wordmark, rows: LY.back.rows,
           band: LY.band.colors, bandText: LY.band.text, cardColor: S.cardColor, fonts: F }, S.cornerRadius);
-        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }), {
+        /* over the picture the card starts at rest (no drop), so its first frame is the picture itself */
+        var still = !!(poster && pimg && pimg.complete && pimg.naturalWidth);
+        ctl = window.SanjidLanyard.mount(box, Object.assign({}, S, { frontImage: art.front, backImage: art.back, strapImage: art.strap }, still ? { intro: false } : {}), {
           onReady: function () {
             if (dead) { return; }
             box.setAttribute("role", "img");
             box.setAttribute("aria-label", LY.alt);
             st.classList.add("is-3d");
+            dropPoster(); /* in the same task as the card's first frame */
           },
           onFlip: function (back) { btn.setAttribute("aria-pressed", back ? "true" : "false"); },
           onError: fallback
@@ -875,58 +1336,61 @@
   function flColour(id) { return "var(--fl-" + id + ")"; }
 
   /* ---------- home: the sections in order (the ids are in index.html) ----------
-     film one: hero, projects, results and kinds of work · worked with · label one yourself · film two: quality layers, skills,
-     experience, education, certifications · contact. Everything below the logos is built in its own task after the first paint
-     (see the end of this file), so the hero shows sooner. */
+     hero · worked with · projects · label one yourself (with the results) · how I keep quality high (the stack)
+     · technical stack · experience · education · certifications · contact. The previews link
+     on to their full pages. The hero and the logo strip are built at once; every section below them is built in its own task after
+     the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the stack and
+     the contact heading. */
   var later = []; /* home: the building steps for after the first paint */
   if (page === "home") {
-    var allP = [], fm = $("#film");
-    cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     put("hero", heroH());
-    put("projects", filmH(allP));
-    put("numbers", numbersH());
-    var filmO = { ok: !!C.work.scenes && lanyardOK(true), reduce: reduce, theme: themeNow, load: function () {
-      var F = siteFonts();
-      return Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.LANYARD_PHOTO ? 0 : need("assets/lanyard-photo.js"), window.SanjidScenes ? 0 : need("js/scenes.js"), fontsReady(["600 84px " + F.sans, "800 expanded 200px " + F.sans, "600 42px " + F.mono]), sceneWords()]).then(function (all) {
-        return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok({ photo: i, words: all[4], fonts: F, tag: C.hero.nameTag }); }; i.onerror = no; i.src = window.LANYARD_PHOTO; });
-      });
-    } };
-    var film1 = window.SanjidFilm ? window.SanjidFilm(fm, filmO) : null, film2 = null;
-    var filmCtl = film1 ? { theme: function () { film1.theme(); if (film2) { film2.theme(); } }, pick: film1.pick } : null;
+    heroCanvas();
+    lanyard();
     put("worked", clientsH());
     clients();
 
+    var allP = [], Wk = C.work;
+    cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     later.push(function () {
-      /* three labeling jobs for the visitor (js/tryit.js) */
+      if (allP.length) {
+        put("projects", wrap(secHead(Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
+          projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
+        projectCarousel(allP);
+        s3Scan();
+      }
+      /* three labeling jobs for the visitor (js/tryit.js), then my own figures */
       var TI = C.tryit;
-      put("impact", wrap(secHead(TI.heading, TI.intro) + '<div class="ty" id="tryit"></div>'), "sec room");
+      put("impact", wrap(secHead(TI.heading, TI.intro) + '<div class="ty" id="tryit"></div><div class="rs duo">' + setH("figures") + '<div class="duo-t"><h3>' + esc(C.impact.heading) + '</h3><dl>' + C.impact.items.map(function (s) {
+        return '<div class="rs-col"><dt>' + esc(s.label) + "</dt><dd>" + esc(s.value) + "</dd></div>";
+      }).join("") + "</dl></div></div>"), "sec");
       if (window.SanjidTry) { window.SanjidTry($("#tryit"), TI); }
     });
     var P = C.process, K = C.contact;
     later.push(function () {
-      /* the second film: how I keep quality high, skills, experience, education and certifications, each with its own 3D set */
-      var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {}, Pl = P.layers || {};
-      function h2(t) { return "<h2>" + esc(t) + "</h2>"; }
-      put("process", chapterH("context", beatH("layers", 0, 1, "context", h2(P.heading) + '<p class="fm-sum fm-hint" aria-hidden="true">' + esc(Pl.hint) + "</p>") +
-        beatH("layers", 1, -1, "context", '<ol class="fm-list fm-list--sm">' + P.steps.map(function (q) { return "<li><h3>" + esc(q.title) + "</h3><p>" + esc(q.text) + "</p></li>"; }).join("") + "</ol>", "fm-long")));
-      put("skills", chapterH("voice", beatH("skills", 0, 1, "voice", h2(SkH.heading) + stackH() + moreH(SkH, "skills.html"), "fm-long fm-tight")));
-      put("experience", chapterH("video", beatH("career", 0, -1, "video", h2(XH.heading) + experienceH() + moreH(XH, "experience.html"), "fm-long fm-tight")));
-      put("education", chapterH("transcript", beatH("degrees", 0, 1, "transcript", h2(EdH.heading) + degreesH(), "fm-long") + beatH("degrees", 1, -1, "transcript", studiesH() + moreH(EdH, "education.html"), "fm-long")));
-      put("credentials", chapterH("dataset", beatH("certs", 0, 1, "dataset", h2(CeH.heading) + credentialsH(), "fm-long")));
-      film2 = window.SanjidFilm ? window.SanjidFilm($("#film2"), filmO) : null;
+      /* How I keep quality high: a pinned stage (its height is set in css from the first paint) */
+      put("process", processH(P, allP[0]), "ax" + (reduce ? " ax--still" : ""));
+    });
+    later.push(function () {
+      /* the technical stack (tabs of skill tiles), then previews of the experience, education and certifications pages */
+      var SkH = C.skills.home || {}, XH = C.experience.home || {}, EdH = C.education.home || {}, CeH = C.certs.home || {};
+      put("skills", wrap(secHead(SkH.heading, null, { label: SkH.more, href: "skills.html" }) + stackH()), "sec");
       stack();
+      put("experience", wrap(secHead(XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
+      put("education", wrap(secHead(EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
+      put("credentials", wrap(secHead(CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
+      certsMore();
+      s3Scan();
 
       var btns = [];
       if (K.email) { btns.push('<a class="btn btn--pri" href="mailto:' + esc(K.email) + '">Email me' + ARROW + "</a>"); }
       if (K.linkedin) { btns.push('<a class="btn" href="' + esc(K.linkedin) + '" target="_blank" rel="noopener noreferrer">LinkedIn' + NE + "</a>"); }
       if (K.github) { btns.push('<a class="btn" href="' + esc(K.github) + '" target="_blank" rel="noopener noreferrer">GitHub' + NE + "</a>"); }
       var gmt = /GMT\s*([+-]\d{1,2})(?::?(\d{2}))?/.exec(K.note || "");
-      put("contact", wrap('<div class="contact"><div class="ct-l"><h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
+      put("contact", wrap('<div class="contact"><div><h2 class="ct-h">' + accent(K.heading) + '</h2><p class="sub">' + esc(K.intro) + "</p>" +
         (K.email ? '<button class="mail" type="button" data-mail="' + esc(K.email) + '" aria-label="Copy email address ' + esc(K.email) + '"><span class="mail-a">' + esc(K.email) + '</span><span class="mail-b">Copy</span></button><span class="sr" id="copied" aria-live="polite"></span>' : "") +
         '<div class="ct-btns">' + btns.join("") + "</div>" +
         (K.note ? '<p class="ct-note"><span class="k">' + esc(K.note) + "</span>" + (gmt ? '<span class="k" id="lt"></span>' : "") + "</p>" : "") +
-        "</div>" + cardH() + "</div>"), "sec room");
-      lanyard();
+        "</div></div>"), "sec");
       if (gmt) {
         var off = (parseInt(gmt[1], 10) + (gmt[2] ? (gmt[1].charAt(0) === "-" ? -1 : 1) * parseInt(gmt[2], 10) / 60 : 0)) * 36e5;
         var lt = $("#lt"), tick = function () { var d = new Date(Date.now() + off); lt.innerHTML = "Local time <b>" + pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + "</b>"; };
@@ -945,9 +1409,8 @@
   }
 
   /* ---------- inner pages ---------- */
-  function pHead(t, sub, extra, kind, set) { /* kind: the room whose colour the page takes; set: the 3D set behind the heading */
-    if (kind) { doc.body.setAttribute("data-room", kind); }
-    return '<header class="phead' + (kind ? " phead--3d" : "") + '">' + (kind ? '<div class="ph-viz" aria-hidden="true" data-s3="' + set + '" data-shot="0" data-live="head"></div>' : "") + '<h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
+  function pHead(t, sub, extra, set) {
+    return '<header class="phead">' + (set ? setH(set) : "") + '<h1 class="ptitle">' + accent(t) + "</h1>" + (sub ? '<p class="plead">' + esc(sub) + "</p>" : "") + (extra || "") + "</header>";
   }
   function filtersH(list, label) {
     return '<div class="filters" role="group" aria-label="' + esc(label) + '">' + list.map(function (f, n) {
@@ -1629,7 +2092,7 @@
 
   if (page === "education") {
     var Ed = C.education;
-    put("pg", '<div class="wrap page">' + pHead(Ed.heading, Ed.tagline, "", "transcript", "degrees") + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
+    put("pg", '<div class="wrap page">' + pHead(Ed.heading, Ed.tagline, "", "degrees") + '<h2 class="sr">Degrees</h2><ol class="tl">' + Ed.degrees.map(function (d) {
       return '<li class="tl-i reveal"><div class="tl-d">' + (d.period ? '<span class="k">' + esc(d.period) + "</span>" : "") + '</div><div class="tl-c"><div class="tl-h">' + crestH(d, true) + "<div><h3>" + esc(d.name) + '</h3><p class="meta">' + esc(d.org) + "</p></div></div>" +
         (d.grade ? '<span class="tag gpa">' + esc(d.grade) + "</span>" : "") + (d.note ? "<p>" + esc(d.note) + "</p>" : "") + "</div></li>";
     }).join("") + '</ol><h2 class="sech">' + esc(Ed.projectsHeading) + '</h2><div class="egrid">' + Ed.projects.map(function (x) {
@@ -1652,7 +2115,7 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead(X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "", "video", "career") +
+    put("pg", '<div class="wrap page">' + pHead(X.heading, X.tagline, X.note ? '<p class="meta pnote">' + esc(X.note) + ' <a href="' + esc(X.noteLink.href) + '">' + esc(X.noteLink.label) + "</a>.</p>" : "", "career") +
       filtersH(X.filters, "Filter roles") + '<h2 class="sr">Roles</h2><ol class="tl" id="xlist"></ol></div>');
     drawX("all");
     bindFilters(drawX);
@@ -1679,14 +2142,14 @@
       }).join("");
       swapIn(box);
     };
-    put("pg", '<div class="wrap page">' + pHead(S.heading, S.tagline, "", "voice", "skills") + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
+    put("pg", '<div class="wrap page">' + pHead(S.heading, S.tagline, "", "skills") + filtersH(sf, "Filter skills") + '<h2 class="sr">Skill groups</h2><div class="sgrid" id="slist"></div></div>');
     drawS("all");
     bindFilters(drawS);
   }
 
   if (page === "certs") {
     var Ce = C.certs;
-    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline, "", "dataset", "certs") + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
+    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline, "", "certs") + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
       var sk = c.skills || [];
       return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + (c.length ? " · " + esc(c.length) : "") + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
         (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || "Skills covered") + "</span>" + tagsH(sk) : "") +
@@ -1910,13 +2373,12 @@
   /* ---------- theme: light or dark. The page's head sets it before anything is drawn (from a saved choice, else the device's
      setting); the button switches it and saves the choice, and until a visitor chooses, the site follows the device. The story page
      is always dark. The switch cross-fades (a view transition) where the browser can, with no movement. ---------- */
-  var THEME_BG = { dark: "#101216", light: "#e9ebee" }, themeMeta = $('meta[name="theme-color"]');
+  var THEME_BG = { dark: "#07080a", light: "#f2f5f4" }, themeMeta = $('meta[name="theme-color"]');
   function themeNow() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
   function applyTheme(t) {
     root.setAttribute("data-theme", t);
     if (themeMeta) { themeMeta.setAttribute("content", THEME_BG[t]); }
     s3Theme();
-    if (filmCtl) { filmCtl.theme(); }
     if (themeBtn) {
       var to = t === "light" ? "dark" : "light", L = C.theme || {};
       themeBtn.setAttribute("aria-label", to === "dark" ? L.toDark || "Switch to dark theme" : L.toLight || "Switch to light theme");
@@ -1963,7 +2425,7 @@
   /* ---------- light that follows the cursor across project, education and certificate cards ---------- */
   if (window.matchMedia("(hover: hover)").matches) {
     doc.addEventListener("pointermove", function (e) {
-      var el = e.target.closest && e.target.closest(".card,.cert");
+      var el = e.target.closest && e.target.closest(".pj,.card,.cert,.ed,.cr,.xp-c");
       if (!el) { return; }
       var r = el.getBoundingClientRect();
       el.style.setProperty("--mx", (e.clientX - r.left) + "px");
@@ -1973,24 +2435,7 @@
 
   /* ---------- nav state, reveal-on-scroll, deep links ---------- */
   var navEl = $("#nav");
-  if (doc.body.getAttribute("data-room")) { s3Scan(); } /* the 3D set behind the heading of an inner page */
-  var rooms = page === "home" ? $$("main [data-room]") : [];
-  /* the bar goes frosted once the page has moved, in the colour of the room under it */
-  /* the bar takes the colour of the room under it; over the films js/film.js does this */
-  if (window.IntersectionObserver) {
-    var under = [], roomSeen = new IntersectionObserver(function (es) {
-      es.forEach(function (e) { under = under.filter(function (q) { return q !== e.target; }); if (e.isIntersecting) { under.push(e.target); } });
-      var q = under[under.length - 1];
-      if (q) { navEl.setAttribute("data-room", q.getAttribute("data-room")); } else { navEl.removeAttribute("data-room"); }
-    }, { rootMargin: "0px 0px -95% 0px" });
-    $$("main section[data-room]").forEach(function (q) { roomSeen.observe(q); });
-  }
-  function onScroll() {
-    var h = navEl.offsetHeight / 2, on = "";
-    navEl.classList.toggle("scrolled", window.pageYOffset > 8);
-    rooms.forEach(function (e) { var r = e.getBoundingClientRect(); if (r.top <= h && r.bottom > h) { on = e.getAttribute("data-room"); } });
-    if (on !== (navEl.getAttribute("data-room") || "")) { if (on) { navEl.setAttribute("data-room", on); } else { navEl.removeAttribute("data-room"); } }
-  }
+  function onScroll() { navEl.classList.toggle("scrolled", window.pageYOffset > 8); }
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
   /* reveal-on-scroll and deep links need every section: on home they wait for the later building steps */
@@ -2016,18 +2461,22 @@
   if (location.hash) { window.addEventListener("load", function () { setTimeout(function () { root.style.scrollBehavior = ""; }, 400); }); }
 
   /* home: one task per building step, the first after the hero has been painted (or after 100 ms if no frame comes, as in a
-     background tab); then the reveals and deep links */
+     background tab); then the reveals and deep links; then js/motion.js is told that the sections are there */
   if (later.length) {
     var li = 0, going = false;
     var stepLater = function () {
       later[li++]();
       if (li < later.length) { setTimeout(stepLater, 0); return; }
       settle();
+      var M = window.SanjidMotion = window.SanjidMotion || {};
+      M.built = true;
+      if (M.start) { M.start(); }
     };
     var goLater = function () { if (!going) { going = true; setTimeout(stepLater, 0); } };
     requestAnimationFrame(goLater);
     setTimeout(goLater, 100);
   } else {
     settle();
+    s3Scan();
   }
 })();
