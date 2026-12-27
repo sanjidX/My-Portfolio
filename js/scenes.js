@@ -306,7 +306,7 @@
     var ph = K.group(0, 0.42, 0, K.mesh(rbox(0.035, 0.5, 0.035, 0.015, 1), K.ivory), K.mesh(new T.SphereGeometry(0.085, 24, 16), K.ivory, 0, 0.3, 0)); tl.add(ph);
 
     return { add: G, still: 3.6,
-      shots: [[0.3, 0.85, 0.1, 13.2, 0, 0.4], [0.75, 0.95, -1, 6.9, -0.36, 0.3], [-3, 1.75, 1.7, 4.2, -0.3, 0.1], [2.75, 0.3, 2.2, 5.6, 0.3, 0.62]],
+      shots: [[0.45, 0.7, 0.1, 13.8, 0, 0.4], [0.75, 0.95, -1, 6.9, -0.36, 0.3], [-3, 1.75, 1.7, 4.2, -0.3, 0.1], [2.75, 0.3, 2.2, 5.6, 0.3, 0.62]],
       tick: function (t) {
         var c = t % 9, b = sm(seg(c, 2.1, 2.45)) * (1 - sm(seg(c, 6.2, 6.8))), on = settle(seg(c, 2.35, 3.05)) * (1 - sm(seg(c, 6.4, 6.8)));
         /* distance driven: slower while braking, the same at the start and end of every loop (whole road lengths) */
@@ -549,7 +549,7 @@
     A.add(K.mesh(new T.TorusGeometry(0.84, 0.035, 10, 80), K.black, 0, 0, 0.1, true));
     var arc = new T.TorusGeometry(0.84, 0.042, 12, 160, PI * 2), arcM = K.mesh(arc, K.lit(MINT, 0.9), 0, 0, 0.105, true), full = arc.index.count; arcM.rotation.z = PI / 2; arcM.scale.x = -1; arcM.material.side = T.DoubleSide; A.add(arcM);
     return { add: G, still: 5.2,
-      shots: [[0.2, 1.8, 0, 13.6, 0, 0.26], [1.6, 1.1, 0.5, 6.8, -0.14, 0.46], [0.5, 1.0, 0.7, 4.7, 0.05, 0.55], [2.3, 2.75, -1.2, 5.4, -0.26, 0.1]],
+      shots: [[0.3, 1.62, 0, 14, 0, 0.26], [1.6, 1.1, 0.5, 6.8, -0.14, 0.46], [0.5, 1.0, 0.7, 4.7, 0.05, 0.55], [2.3, 2.75, -1.2, 5.4, -0.26, 0.1]],
       tick: function (t) {
         var c = t % 10, out = 1 - sm(seg(c, 9.2, 9.9));
         ch.forEach(function (q, k) {
@@ -596,7 +596,7 @@
       }
       return g;
     }
-    order.forEach(function (k, n) { var g = tile(k), cx = n % 4, cz = Math.floor(n / 4); g.userData.p = [-0.75 + (cx - 1.5) * 1.18, 0.385, 0.1 + (cz - 1.5) * 0.9]; g.userData.at = rnd(n + 2) * 0.55; G.add(g); tiles.push(g); });
+    order.forEach(function (k, n) { var g = tile(k), cx = n % 4, cz = Math.floor(n / 4); g.userData.p = [-0.75 + (cx - 1.5) * 1.18, 0.385, 0.1 + (cz - 1.5) * 0.9]; g.userData.at = rnd(n + 2) * 0.55; g.userData.stay = (cx + cz) % 2 === 0; G.add(g); tiles.push(g); });
     /* the scan bar that checks the composite */
     var bar = K.group(0, 0.62, 0.1, K.mesh(rbox(0.05, 0.05, 3.7, 0.02, 1), K.lit(MINT, 1.3), 0, 0, 0, true)), sheet = new T.Mesh(new T.PlaneGeometry(0.5, 3.6), new T.MeshBasicMaterial({ color: MINT, transparent: true, opacity: 0.1, depthWrite: false, side: T.DoubleSide })); sheet.rotation.y = PI / 2; sheet.position.y = -0.18; sheet.rotation.order = "YXZ"; bar.add(sheet);
     [-1, 1].forEach(function (s) { bar.add(K.mesh(rbox(0.26, 0.4, 0.14, 0.05), K.alu, 0, -0.1, s * 1.9)); }); G.add(bar);
@@ -607,11 +607,11 @@
     G.add(st);
     var lab = K.tag(W.weekly, K.mint, INK, 0.36); lab.position.set(3.05, 0.2, 1.78); lab.rotation.x = -0.3; G.add(lab);
     return { add: G, still: 3.05,
-      shots: [[0.35, 0.55, 0.25, 13.2, 0, 0.62], [-1.2, 0.5, 0.2, 7, -0.16, 0.72], [-0.7, 0.45, 0.3, 4.4, 0, 0.82], [2.7, 0.65, 1.5, 6, 0.2, 0.42]],
+      shots: [[0.5, 0.35, 0.4, 13.8, 0, 0.62], [-1.2, 0.5, 0.2, 7, -0.16, 0.72], [-0.7, 0.45, 0.3, 4.4, 0, 0.82], [2.7, 0.65, 1.5, 6, 0.2, 0.42]],
       tick: function (t) {
         var c = t % 9;
         tiles.forEach(function (g) {
-          var p = g.userData.p, a = g.userData.at, down = settle(seg(c, a * 5, a * 5 + 1.25)), up = Math.pow(seg(c, 7.7 + a * 0.6, 8.5 + a * 0.9), 2), h = Math.max(1 - down, up), m = g.userData.mask;
+          var p = g.userData.p, a = g.userData.at, down = settle(seg(c, a * 5, a * 5 + 1.25)), up = Math.pow(seg(c, 7.7 + a * 0.6, 8.5 + a * 0.9), 2), h = g.userData.stay ? 0 : Math.max(1 - down, up), m = g.userData.mask; /* every other tile stays, so the tray is never empty */
           g.position.set(p[0], p[1] + Math.max(-0.02, h) * 2.3, p[2]); g.rotation.set(h * 0.35, 0, h * 0.5 * (a > 0.28 ? 1 : -1)); g.scale.setScalar(1 - 0.75 * sm(seg(h, 0.45, 1)));
           if (m) { var on = settle(seg(c, 4.1 + (p[0] + 3) * 0.34, 4.7 + (p[0] + 3) * 0.34)); if (t === 3.05) { on = 1; } m.scale.set(1, Math.max(0.001, on), 1); m.visible = on > 0.01; }
         });
@@ -630,6 +630,9 @@
     var K = null, env = null, sets = {}, views = [], th = o.theme === "light" ? "light" : "dark", dead = false, raf = 0, last = 0, clock = 0, cost = 0, dprMax = 2, half = false, tickN = 0;
     var cam = new T.PerspectiveCamera(24, 16 / 9, 0.5, 70), look = new T.Vector3(), bufW = 0, bufH = 0;
     renderer.setPixelRatio(1);
+    /* the full size at once: growing the canvas later, while shaders compile, stops the page for half a second */
+    bufW = (window.devicePixelRatio || 1) > 1.25 ? 1760 : 1280; bufH = bufW * 9 / 16;
+    renderer.setSize(bufW, bufH, false);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.shadowMap.enabled = true;

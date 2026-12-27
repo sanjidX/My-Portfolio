@@ -701,8 +701,7 @@
   /* one still at a time, between other work */
   function s3Next() {
     var k = s3.queue[0], t = themeNow(), a, c;
-    if (!k) { root.classList.remove("s3-wait"); return; }
-    if (!s3.ctl || s3.busy) { return; }
+    if (!k || !s3.ctl || s3.busy) { return; }
     s3.busy = true;
     a = k.split(":");
     s3.ctl.ready(a[0]).then(function () {
@@ -721,7 +720,7 @@
     if (!els.length) { return; }
     if (!s3.started) {
       s3.started = true;
-      root.classList.add("s3-wait"); /* holds the flat drawing back for a moment, so it does not flash before the scene */
+      root.classList.add("s3-wait"); /* holds the flat drawing back, so it does not flash before the scene; back after 6 seconds if the files are slow */
       s3.io = new IntersectionObserver(function (en) { if (en.some(function (e) { return e.isIntersecting; })) { s3.io.disconnect(); s3Load(); } }, { rootMargin: "900px 0px" });
       els.forEach(function (e) { s3.io.observe(e); });
       return;
@@ -747,8 +746,12 @@
     Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidScenes ? 0 : need("js/scenes.js"),
       fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif])]).then(function () {
       s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: S3W, fonts: F, fail: s3Fail });
-      if ($("[data-s3][data-live]")) { clearTimeout(late); setTimeout(function () { root.classList.remove("s3-wait"); }, 2500); }
+      /* 3D runs: from here a place waits on its plain background until its scene is ready, so flat and 3D never mix. If the first
+         scene is still not there after 15 seconds, the flat drawings come back until it is */
+      clearTimeout(late);
+      root.classList.add("s3-wait");
       s3Scan();
+      setTimeout(function () { if (!$(".s3.is-on") && !Object.keys(s3.pics).some(function (k) { return s3.pics[k].dark || s3.pics[k].light; })) { root.classList.remove("s3-wait"); } }, 15000);
     }).catch(s3Fail);
   }
   function s3Theme() { if (s3.ctl) { s3.ctl.theme(themeNow()); s3Rules(); s3.queue = s3.busy ? s3.queue.slice(0, 1) : []; s3Scan(); } }
