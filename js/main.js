@@ -449,7 +449,7 @@
     /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
        the hero has grid cells that light up under the cursor instead */
     var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
-    /* the lit cells are there either way: they light up when the strands are off, which includes the light theme */
+    /* the lit cells light up when the strands are off */
     return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
       '<div class="hx-ov" aria-hidden="true"></div></div>' + foot + "</div></div>";
   }
@@ -517,7 +517,7 @@
     }
     var withStrands = hx.classList.contains("hx--strands");
     function lightAt(x, y) {
-      if (!cctx || !seen || (withStrands && root.getAttribute("data-theme") !== "light")) { return; }
+      if (!cctx || !seen || withStrands) { return; }
       var c0 = Math.floor(x / CS), r0 = Math.floor(y / CS), i, j, v, k;
       for (i = -2; i <= 2; i++) {
         for (j = -2; j <= 2; j++) {
@@ -732,7 +732,7 @@
       if (live) {
         if (e.s3on) { return; }
         e.s3on = true;
-        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        s3.ctl.attach(e, kind, { still: reduce, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -762,21 +762,19 @@
      sideways (so the page still scrolls), resists past the ends, and on release is thrown to the card nearest where the flick would
      come to rest, keeping the finger's speed. Arrows, keys and a sideways trackpad swipe drive the same spring, and a moving track can be
      caught at any moment. It moves on by itself (Play / Pause) until a visitor takes over; never with reduced motion. Words: work.carousel. */
-  function pjColour(x) { var d = (x.data || [])[0]; return d ? flColour(d) : "var(--ac)"; }
   function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
   function projectCardsH(list) {
     var W = C.work.carousel || {}, n = list.length;
     var slides = list.map(function (e, i) {
-      var x = e.x, m = (x.metrics || [])[0], tg = x.tags || [], cur = /present/i.test(x.period || "");
-      return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" style="--c:' + pjColour(x) + '">' +
-        '<div class="pj-viz"' + s3At(x, 0, "lean") + ">" + quietSvg(vis(x, false)) + "</div>" +
-        '<div class="pj-b"><p class="pj-meta">' + logoTile(x.org, "sm", true) + '<span class="pj-when"><span class="k">' + esc(x.period || "") + "</span>" + (cur ? '<span class="now">' + esc(W.current || "Current") + "</span>" : "") + "</span></p>" +
-        '<p class="pj-type k">' + esc(x.type || "") + "</p>" +
+      var x = e.x, now = W.current || "Current", m = (x.metrics || []).filter(function (q) { return q.v !== now; })[0], cur = /present/i.test(x.period || "");
+      return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" data-v="' + esc(x.visual) + '">' +
+        '<div class="pj-viz"' + s3At(x, 0, "card") + ">" + quietSvg(vis(x, false)) + "</div>" +
+        '<p class="pj-top">' + logoTile(x.org, "sm", true) + '' + (cur ? '<span class="now">' + esc(now) + "</span>" : "") + "</p>" +
+        '<div class="pj-b"><p class="pj-type">' + esc(x.type || "") + '<span class="pj-when">' + esc(x.period || "") + "</span></p>" +
         '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
         '<p class="pj-sum">' + esc(x.summary || "") + "</p>" +
-        '<ul class="tags pj-tags">' + tg.slice(0, 3).map(function (t) { return '<li class="tag">' + fmtItem(t) + "</li>"; }).join("") +
-        (tg.length > 3 ? '<li class="tag tag--more">' + esc(fill(W.more, { n: tg.length - 3 })) + "</li>" : "") + "</ul>" +
-        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b>" + esc(m.l) + "</span>" : "<span></span>") + '<span class="pj-go" aria-hidden="true">' + esc(W.open || "") + ARROW + "</span></p>" +
+        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b> " + esc(m.l) + "</span>" : "<span></span>") +
+        '<span class="pj-go" aria-hidden="true">' + ARROW + "</span></p>" +
         "</div></article></li>";
     }).join("");
     return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
@@ -792,14 +790,13 @@
     var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
     var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
     var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
-    var step = 1, per = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
+    var step = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
 
     /* vw: the width the cards show in (the view less its side padding, which lets shadows and the focus ring show past the edge) */
     function measure() {
       var cs = window.getComputedStyle(view), gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
       vw = Math.max(1, view.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
       step = slides[0].offsetWidth + gap;
-      per = Math.max(1, Math.floor((vw + gap + 2) / step));
       max = Math.max(0, n * step - gap - vw);
       snaps = [];
       for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
@@ -811,12 +808,17 @@
       snaps.forEach(function (s, i) { if (Math.abs(s - pos) < Math.abs(snaps[b] - pos)) { b = i; } });
       return b;
     }
+    /* the cards that show in full at a position: the first and the one after the last */
+    function inView(pos) {
+      var first = Math.max(0, Math.min(n - 1, Math.ceil(pos / step - 0.12)));
+      return [first, Math.min(n, Math.max(first + 1, Math.floor((pos + vw) / step + 0.12)))];
+    }
     /* drawn from the live value, every frame: the track, the counter and the position bar */
     function paint() {
       track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)";
-      var first = Math.max(0, Math.min(n - 1, Math.round(S.x / step))), lastV = Math.min(n, first + per);
-      cnt.textContent = (per > 1 && lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
-      var share = Math.min(1, per / n), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
+      var seen = inView(S.x), first = seen[0], lastV = seen[1];
+      cnt.textContent = (lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
+      var share = Math.min(1, vw / (n * step)), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
       bar.style.width = (share * 100).toFixed(2) + "%";
       bar.style.transform = "translateX(" + (at * (1 / share - 1) * 100).toFixed(2) + "%)";
     }
@@ -837,7 +839,7 @@
       if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
     }
     function say() {
-      var first = Math.max(0, Math.min(n - 1, Math.round(snaps[idx] / step))), x = list[first].x;
+      var first = inView(snaps[idx])[0], x = list[first].x;
       live.textContent = fill(SC.live || "{title}", { n: first + 1, total: n, title: x.title });
     }
     function goIdx(i, user) {
@@ -2327,7 +2329,7 @@
   /* ---------- theme: light or dark. The page's head sets it before anything is drawn (from a saved choice, else the device's
      setting); the button switches it and saves the choice, and until a visitor chooses, the site follows the device. The story page
      is always dark. The switch cross-fades (a view transition) where the browser can, with no movement. ---------- */
-  var THEME_BG = { dark: "#07080a", light: "#f3f1ea" }, themeMeta = $('meta[name="theme-color"]');
+  var THEME_BG = { dark: "#07080a", light: "#f2f5f4" }, themeMeta = $('meta[name="theme-color"]');
   function themeNow() { return root.getAttribute("data-theme") === "light" ? "light" : "dark"; }
   function applyTheme(t) {
     root.setAttribute("data-theme", t);

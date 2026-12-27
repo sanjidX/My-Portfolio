@@ -9,6 +9,7 @@
    down the whole page behind the sections and gather again into the email button in Contact, where the card around it lights up.
    The trail is laid out in page coordinates and only the stretch on screen is drawn, so it scrolls with the page. Its strength
    follows the visitor: full at the top and at Contact, faint while a section fills the screen, a little brighter between sections.
+   In the light theme the same strands are drawn as coloured ink on the page instead of light (the colours: --st1 to --st3 in css/style.css).
    Settings: strands in js/content.js. Plain WebGL, no libraries. With reduced motion or data saver the strands are drawn still and
    redrawn only when the strength or layout changes; without WebGL the same still shapes are drawn on a 2D canvas. */
 (function () {
@@ -61,7 +62,8 @@
       if (c.charAt(0) === "#") { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16) / 255; }); }
       return c.match(/[\d.]+/g).slice(0, 3).map(function (n) { return n / 255; });
     }
-    PAL = [colour("--ac", "#6fe3a9"), colour("--ac2", "#53d0c4"), colour("--glow2", "#708aff")]; /* mint, teal, indigo */
+    light = root.getAttribute("data-theme") === "light";
+    PAL = [colour("--st1", "#6fe3a9"), colour("--st2", "#53d0c4"), colour("--st3", "#708aff")]; /* mint, teal, indigo */
     TEXT = colour("--tx", "#f2efe7");
   }
 
@@ -214,7 +216,7 @@
     var mid = sy + H * 0.5, cx = trailX(mid), sp = Math.max(trailSpread(mid), T.sp * 0.4), b = smoothstep(sy / (0.8 * H)), c = T.card;
     var bx = { x: cx - sp, y: H * 0.28, w: sp * 2, h: H * 0.44 };
     L = { floor: null, box: { x: lerp(c.x, bx.x, b), y: lerp(c.y - sy, bx.y, b), w: lerp(c.w, bx.w, b), h: lerp(c.h, bx.h, b) } };
-    link(!light && T.y1 - sy > -80 && T.y1 - sy < H + 80);
+    link(T.y1 - sy > -80 && T.y1 - sy < H + 80);
   }
   /* the contact card lights up its email button while the trail's end is on screen */
   function link(on) {
@@ -447,10 +449,13 @@
     "s+=(texture2D(tex,uv+vec2(px.x,0.0))+texture2D(tex,uv-vec2(px.x,0.0))+texture2D(tex,uv+vec2(0.0,px.y))+texture2D(tex,uv-vec2(0.0,px.y)))*2.0;" +
     "s+=texture2D(tex,uv-px)+texture2D(tex,uv+px)+texture2D(tex,uv+vec2(px.x,-px.y))+texture2D(tex,uv+vec2(-px.x,px.y));gl_FragColor=s/16.0;}";
   /* the halo widens as the strands grow vague: it mixes in the next, wider bloom level */
-  var OUT_FS = "precision mediump float;uniform mediump sampler2D tex;uniform mediump sampler2D halo;uniform mediump sampler2D halo2;uniform float amount,wider;varying vec2 uv;" +
+  var OUT_FS = "precision mediump float;uniform mediump sampler2D tex;uniform mediump sampler2D halo;uniform mediump sampler2D halo2;uniform float amount,wider,ink;varying vec2 uv;" +
     "void main(){vec3 x=texture2D(tex,uv).rgb+mix(texture2D(halo,uv).rgb,texture2D(halo2,uv).rgb*1.6,wider)*amount;vec3 c=pow(1.0-exp(-1.25*x),vec3(1.0/2.2));" +
     "c=clamp(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0,0.0,1.0);" +
-    "float a=max(c.r,max(c.g,c.b));gl_FragColor=vec4(min(c,vec3(a)),a);}";
+    "float a=max(c.r,max(c.g,c.b));" +
+    /* light theme: the same picture as coloured ink. Where a strand shines on the dark page it covers more on the light one */
+    "if(ink>0.0){float q=min(1.0,a*1.1)*ink;gl_FragColor=vec4(pow(c/max(a,0.001),vec3(2.4))*0.8*q,q);return;}" +
+    "gl_FragColor=vec4(min(c,vec3(a)),a);}";
 
   function program(vs, fs, attribs) {
     var p = gl.createProgram(), u = {}, i, n;
@@ -540,7 +545,7 @@
     gl.clear(gl.COLOR_BUFFER_BIT);
     if (count < 4 || k <= 0.001) { if (G.bloom) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.clear(gl.COLOR_BUFFER_BIT); } return; }
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.blendFunc(gl.ONE, light && !G.bloom ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE);
     gl.useProgram(Ln.p);
     gl.bindBuffer(gl.ARRAY_BUFFER, G.lines);
     gl.bufferData(gl.ARRAY_BUFFER, verts.subarray(0, count * FLOATS), gl.DYNAMIC_DRAW);
@@ -555,7 +560,7 @@
     /* the wide glow: gain × k, and up to 1.5× wider; the bright core: gain × k², so the crisp threads go first */
     gl.uniform1f(Ln.u.scale, 5 * (1 + 0.5 * v) * wid); gl.uniform1f(Ln.u.gain, 0.035 * k); gl.uniform1f(Ln.u.white, 0); gl.uniform1f(Ln.u.soft, 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
-    gl.uniform1f(Ln.u.scale, 1.2 * wid); gl.uniform1f(Ln.u.gain, 0.75 * k * k); gl.uniform1f(Ln.u.white, 0.14 * k); gl.uniform1f(Ln.u.soft, 1 - 0.55 * v);
+    gl.uniform1f(Ln.u.scale, 1.2 * wid); gl.uniform1f(Ln.u.gain, 0.75 * k * k); gl.uniform1f(Ln.u.white, light ? 0 : 0.14 * k); gl.uniform1f(Ln.u.soft, 1 - 0.55 * v);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
     if (!G.bloom) { return; }
 
@@ -576,6 +581,7 @@
     gl.uniform1i(G.out.u.halo2, 2);
     gl.uniform1f(G.out.u.amount, 0.12 * (1 - 0.5 * v)); /* bloom: a larger radius, a lower strength */
     gl.uniform1f(G.out.u.wider, v);
+    gl.uniform1f(G.out.u.ink, light ? 0.4 + 0.6 * k : 0); /* ink steps back further than light does where it passes behind text */
     pass(G.out, G.scene, null);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -590,7 +596,7 @@
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, W, H);
     if (k <= 0.001 || (TRAIL && Y1 - Y0 < 2)) { return; }
-    c.globalCompositeOperation = "lighter";
+    c.globalCompositeOperation = light ? "source-over" : "lighter";
     strands.forEach(function (s) {
       var al = shown01(s);
       if (al < 0.01) { return; }
@@ -635,7 +641,7 @@
   function moving() { return woke && !still && !!gl; }
   /* the strands freeze while another 3D scene is on screen and they are at the floor; on the story page they stop once faded out */
   function frozen() { return (others > 0 && low()) || (STORY && k <= 0.001); }
-  function active() { return moving() && built && !light && !doc.hidden && !frozen(); }
+  function active() { return moving() && built && !doc.hidden && !frozen(); }
   function frame(now) {
     raf = 0;
     if (!active()) { return; }
@@ -706,7 +712,7 @@
     var wasFrozen = frozen();
     scrollAt = performance.now();
     setScroll();
-    if (!built || light) { return; }
+    if (!built) { return; }
     if (!moving()) {
       /* the trail scrolls with the page, so a still trail is drawn again at every scroll (once a frame) */
       if (TRAIL) { if (!stillPend) { stillPend = requestAnimationFrame(function () { stillPend = 0; drawStill(); }); } return; }
@@ -772,13 +778,8 @@
     layout();
     if (L) { var w = wander(0); A.x = w.x; A.y = w.y; }
 
-    /* the strands are light added to a dark page (additive blending and bloom), so in the light theme they rest and hide */
-    new MutationObserver(function () {
-      light = root.getAttribute("data-theme") === "light";
-      canvas.style.display = light ? "none" : "";
-      if (hx) { hx.classList.toggle("has-strands", shown && !light); }
-      if (light) { halt(); link(false); } else { layout(); kick(); }
-    }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+    /* on the dark page the strands are light, on the light page coloured ink: new colours, then drawn again at once */
+    new MutationObserver(function () { readColours(); if (gl && moving() && built && W && H) { anchors(); step(0, performance.now()); render(build(true)); } else { drawStill(); } kick(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 
     /* the anchors move when the page reflows (fonts, the work page's views, the ID card dropping in) */
     var pend = 0;
@@ -819,20 +820,10 @@
   }
 
   /* ---------- start: one still frame after the page has loaded and gone idle (on home, sooner if the ID card is up), so the strands never
-     delay the page; they start to move on the first input (see firstInput). In the light theme they wait for the dark one ---------- */
-  var started = false, watch = null, waitDark = null;
+     delay the page; they start to move on the first input (see firstInput). ---------- */
+  var started = false, watch = null;
   function begin() {
     if (started) { return; }
-    /* a page opened in the light theme starts them once the dark theme is chosen */
-    if (root.getAttribute("data-theme") === "light") {
-      if (!waitDark) {
-        waitDark = new MutationObserver(function () {
-          if (root.getAttribute("data-theme") !== "light") { waitDark.disconnect(); waitDark = null; begin(); }
-        });
-        waitDark.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-      }
-      return;
-    }
     started = true;
     if (watch) { watch.disconnect(); }
     init();

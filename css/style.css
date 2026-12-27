@@ -21,7 +21,7 @@
   --ln:rgba(255,255,255,.075); --ln2:rgba(255,255,255,.14);
   --tx:#f2efe7; --mu:#aeaca3; --fa:#8d8b83;
   --ac:#6fe3a9; --ac2:#53d0c4; --ac-ink:#04170e; --acs:rgba(111,227,169,.09);
-  --l2:#f2b65e; --l3:#ab9dff; --l4:#ff7d8c;           /* annotation label colours */
+  --l2:#f2b65e; --l3:#ab9dff; --l4:#ff7d8c; --l5:#7db4ff; /* annotation label colours */
   --fl-video:var(--l3); --fl-audio:var(--ac); --fl-text:var(--l2); --fl-image:var(--l4); /* the data colours: projects and the quality stack */
   /* depth and light */
   --surf:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.006) 55%),var(--sf); /* raised surface */
@@ -31,6 +31,9 @@
   --glow:rgba(111,227,169,.2); --glow2:rgba(112,138,255,.11); --spot:rgba(242,239,231,.08);
   --pri-bg:linear-gradient(180deg,#fffdf7,#e3ded0); --pri-tx:#0d0e10;  /* primary buttons */
   --grid:rgba(255,255,255,.045);
+  --aur:color-mix(in srgb,var(--dq) 20%,transparent);  /* the light at the top of the page */
+  --st1:#6fe3a9; --st2:#53d0c4; --st3:#708aff;         /* the data strands */
+  --cv:#0b0e11;                                         /* the ground of a project card, where its words stand */
   --serif:"Instrument Serif","Iowan Old Style",Georgia,serif;
   --sans:"Geist",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -44,19 +47,25 @@
   color-scheme:dark;
   transition:--dq .9s var(--ease),--dq2 .9s var(--ease);
 }
+/* the light theme is the dark one turned over: its near-black is the ink here, the page is the same cool grey made light, and the
+   mint, teal, violet and amber keep their hue (deeper where they are words, as they are where they are light or fill) */
 :root[data-theme=light]{
-  --bg:#f3f1ea; --bg2:#ece9e0; --sf:#fffdf9; --sf2:#f6f4ed;
-  --ln:rgba(30,26,18,.09); --ln2:rgba(30,26,18,.17);
-  --tx:#15130e; --mu:#4f4d45; --fa:#66645b;
-  --ac:#0a6e47; --ac2:#0b6e69; --ac-ink:#ffffff; --acs:rgba(10,110,71,.07);
-  --l2:#935600; --l3:#5a4fd4; --l4:#c42d47;
-  --surf:linear-gradient(180deg,#ffffff,#fdfbf6);
-  --edge:rgba(255,255,255,.9);
-  --rim:linear-gradient(180deg,#ffffff,rgba(30,26,18,.1) 40%,color-mix(in srgb,var(--ac) 36%,transparent));
-  --shadow:0 2px 6px rgba(60,50,30,.05),0 34px 70px -40px rgba(60,50,30,.38);
-  --glow:rgba(10,110,71,.15); --glow2:rgba(80,90,200,.07); --spot:rgba(10,110,71,.07);
-  --pri-bg:linear-gradient(180deg,#2b291f,#111008); --pri-tx:#fffdf6;
-  --grid:rgba(20,20,18,.06);
+  --bg:#f2f5f4; --bg2:#e7ecea; --sf:#ffffff; --sf2:#f0f4f2;
+  --ln:rgba(8,20,16,.1); --ln2:rgba(8,20,16,.18);
+  --tx:#090c0e; --mu:#454c4a; --fa:#5e6663;
+  --ac:#04734a; --ac2:#08706e; --ac-ink:#ffffff; --acs:rgba(47,206,138,.15);
+  --l2:#8f5200; --l3:#5443d6; --l4:#c2264a; --l5:#1b5fc4;
+  --surf:linear-gradient(180deg,#ffffff,#fafcfb);
+  /* the white top edge, and under it the shadow that lifts a surface off the page (the dark theme does this with light) */
+  --edge:#fff,0 1px 2px rgba(8,28,20,.05),0 10px 26px -16px rgba(8,28,20,.22);
+  --rim:linear-gradient(180deg,#ffffff,rgba(8,20,16,.1) 40%,color-mix(in srgb,#2fce8a 60%,transparent));
+  --shadow:0 2px 6px rgba(8,28,20,.05),0 36px 70px -36px rgba(8,40,28,.36);
+  --glow:rgba(47,206,138,.34); --glow2:rgba(112,138,255,.2); --spot:rgba(47,206,138,.12);
+  --aur:rgba(63,220,149,.36);
+  --st1:#0fc47c; --st2:#06a8a0; --st3:#5a86f7;
+  --cv:#ffffff;
+  --pri-bg:linear-gradient(180deg,#1b2023,#07080a); --pri-tx:#f6faf8;
+  --grid:rgba(8,20,16,.06);
   color-scheme:light;
 }
 
@@ -79,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* soft light behind the top of every page (it ends well above the logo strip) */
 .aurora{position:absolute;left:0;right:0;top:0;z-index:-1;height:580px;overflow:hidden;pointer-events:none}
 .aurora i{position:absolute;display:block}
-.aurora i:nth-child(1){right:-200px;top:-300px;width:980px;height:660px;background:radial-gradient(closest-side,color-mix(in srgb,var(--dq) 20%,transparent),transparent)}
+.aurora i:nth-child(1){right:-200px;top:-300px;width:980px;height:660px;background:radial-gradient(closest-side,var(--aur),transparent)}
 .aurora i:nth-child(2){left:-300px;top:-240px;width:820px;height:560px;background:radial-gradient(closest-side,var(--glow2),transparent)}
 .aurora i:nth-child(3){display:none}
 
@@ -212,7 +221,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* 5 · HOME -------------------------------------------------------------- */
 /* hero (js/main.js): text on the left, the 3D ID card on a lanyard on the right. Its accent is --dq: mint and teal. */
 #hero{--ac:var(--dq);--ac2:var(--dq2);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d10;position:relative}
-:root[data-theme=light] #hero{--glow:color-mix(in srgb,var(--ac) 16%,transparent);--acs:color-mix(in srgb,var(--ac) 8%,transparent);--ac-ink:#fff}
+:root[data-theme=light] #hero{--glow:rgba(47,206,138,.42);--acs:rgba(47,206,138,.15);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
 /* a fine grid; with the data strands off, the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
 .hx::before,.hx-cells{-webkit-mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%);mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%)}
@@ -226,10 +235,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hx--strands.has-strands .hx-main::before{opacity:1}
 /* home: the trail ends in the email button. The contact card lets it show through faintly, and the button lights up while the
    trail's end is on screen (strands.js sets .is-linked) */
-:root:not([data-theme=light]) .strands.is-on~main .contact{background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(color-mix(in srgb,var(--sf) 84%,transparent),color-mix(in srgb,var(--sf) 84%,transparent)) padding-box,var(--rim) border-box}
+.strands.is-on~main .contact{background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(color-mix(in srgb,var(--sf) 84%,transparent),color-mix(in srgb,var(--sf) 84%,transparent)) padding-box,var(--rim) border-box}
 .contact .mail{transition:border-color .25s,box-shadow .6s var(--ease)}
 .contact.is-linked .mail{border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 0 0 4px var(--acs),0 0 36px -10px var(--ac)}
-@media(prefers-reduced-transparency:reduce){:root:not([data-theme=light]) .strands.is-on~main .contact{background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(var(--sf),var(--sf)) padding-box,var(--rim) border-box}}
+@media(prefers-reduced-transparency:reduce){.strands.is-on~main .contact{background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(var(--sf),var(--sf)) padding-box,var(--rim) border-box}}
 /* the trail passes behind the section headings: a halo in the page colour keeps their small text clear */
 .strands.is-on~main .shead h2{text-shadow:0 0 14px var(--bg),0 0 6px var(--bg)}
 .strands.is-on~main .shead .sub{width:fit-content;background:color-mix(in srgb,var(--bg) 74%,transparent);box-shadow:0 0 14px 10px color-mix(in srgb,var(--bg) 74%,transparent)}
@@ -439,46 +448,47 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .rs-col dt{max-width:24ch;color:var(--mu);font-size:.95rem;line-height:1.45}
 .rs-col dd{margin:0;font:400 clamp(2.4rem,4.2vw,3.5rem)/1 var(--serif);letter-spacing:-.025em}
 @media(min-width:900px){.rs dl{grid-template-columns:repeat(4,minmax(0,1fr))}}
-/* selected projects: a carousel. js/main.js moves the track on a spring and follows a drag 1:1; the cards run past the page's edge
-   into the side margins while they slide. Three cards on desktop, two on tablets, one and a bit on phones. */
-.pj-car{position:relative}
-.pj-view{margin:-16px calc(var(--gut) * -1) 0;padding:16px var(--gut) 26px;overflow:hidden;touch-action:pan-y}
+/* selected projects: a carousel. js/main.js moves the track on a spring and follows a drag 1:1. The row starts on the page's left
+   edge and runs to both edges of the screen. A card is one tall picture: the 3D scene fills it, lit in the project's colour (--c),
+   and the words stand on the scene's floor */
+.pj-car{position:relative;--side:max(var(--gut),calc((100vw - var(--wrap)) / 2 + var(--gut)))}
+.pj-view{margin:-20px calc(var(--side) * -1) -44px;padding:20px var(--side) 88px;overflow:hidden;touch-action:pan-y}
 @media(hover:hover) and (pointer:fine){.pj-view{cursor:grab}.pj-car.is-drag .pj-view{cursor:grabbing}}
 .pj-car.is-drag{-webkit-user-select:none;user-select:none}
-.pj-track{display:flex;column-gap:18px}
-.pj-s{flex:0 0 calc((100% - 36px) / 3);min-width:0;display:flex}
-@media(max-width:999px){.pj-s{flex-basis:calc((100% - 18px) / 2)}}
-@media(max-width:639px){.pj-track{column-gap:12px}.pj-s{flex-basis:86%}}
-.pj{position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;overflow:hidden;border:1px solid var(--ln);border-radius:var(--r-lg);background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);transition:border-color .3s,box-shadow .4s var(--ease),transform .12s ease-out}
-@media(hover:hover){.pj:hover{border-color:color-mix(in srgb,var(--c) 45%,var(--ln2));box-shadow:inset 0 1px 0 var(--edge),var(--shadow),0 24px 50px -36px var(--c)}}
-.pj-car:not(.is-drag) .pj:active{transform:scale(.985)}
-.pj-viz{position:relative;aspect-ratio:16/9;overflow:hidden;border-bottom:1px solid var(--ln);background:var(--bg2)}
-.pj-viz svg{width:100%;height:100%}
-.pj-b{display:flex;flex:1;flex-direction:column;padding:18px 20px 20px}
-.pj-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px}
-.pj-when{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px 8px;text-align:right}
-.pj-when .k{font-size:.8rem}
-.pj-type{margin-top:16px;color:var(--c)}
-.pj-t{margin-top:8px;font:400 clamp(1.4rem,2vw,1.62rem)/1.14 var(--serif);letter-spacing:-.012em}
+.pj-track{display:flex;column-gap:20px}
+.pj-s{flex:0 0 calc((100% - 40px) / 2.62);min-width:0;display:flex}
+@media(max-width:999px){.pj-s{flex-basis:calc((100% - 20px) / 1.72)}}
+@media(max-width:639px){.pj-track{column-gap:14px}.pj-s{flex-basis:88%}}
+.pj{--c:var(--ac);position:relative;isolation:isolate;display:flex;flex-direction:column;width:100%;height:clamp(500px,70svh,590px);overflow:hidden;border-radius:28px;background:radial-gradient(90% 46% at 62% 30%,color-mix(in srgb,var(--c) 22%,transparent),transparent) var(--cv);box-shadow:0 0 0 1px var(--ln),var(--shadow);transition:box-shadow .5s var(--ease),transform .5s var(--ease)}
+.pj[data-v=video]{--c:var(--l3)}.pj[data-v=transcript]{--c:var(--l2)}.pj[data-v=context]{--c:var(--l4)}.pj[data-v=voice]{--c:var(--ac2)}.pj[data-v=dataset]{--c:var(--l5)}
+@media(max-width:639px){.pj{height:clamp(470px,68svh,540px);border-radius:24px}}
+@media(hover:hover){.pj:hover{transform:translateY(-6px);box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent),var(--shadow),0 40px 80px -44px var(--c)}}
+.pj-car:not(.is-drag) .pj:active{transform:scale(.985);transition-duration:.12s}
+.pj-viz{position:absolute!important;inset:0;z-index:-2}
+.pj-viz>svg{position:absolute;left:0;top:76px;width:100%;height:auto}
+/* the floor deepens into the card's ground under the words */
+.pj::before{content:"";position:absolute;inset:36% 0 0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--cv) 78%,transparent) 34%,var(--cv) 62%)}
+.pj-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 20px 0 22px}
+.pj-top .lg--wide{width:auto;padding:0 11px}
+.pj-top .lg--wide img{width:auto;max-width:none;height:17px}
+.pj-when{color:var(--mu);font-size:.84rem;font-weight:400;font-variant-numeric:tabular-nums}
+.pj-b{display:flex;flex-direction:column;margin-top:auto;padding:0 24px 24px}
+.pj-type{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 14px;color:var(--c);font-size:.88rem;font-weight:500}
+.pj-t{margin-top:8px;font:400 clamp(1.75rem,2.35vw,2.15rem)/1.06 var(--serif);letter-spacing:-.018em;text-wrap:balance}
 /* the whole card is the link to the case study */
 .pj-a{color:inherit}
 .pj-a::after{content:"";position:absolute;inset:0;z-index:1}
 .pj-a:focus-visible{outline:none}
-.pj:has(.pj-a:focus-visible){outline:2px solid var(--ac);outline-offset:3px}
-.pj-sum{margin-top:10px;color:var(--mu);font-size:.93rem;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
-.pj-tags{margin-top:16px}
-.pj-tags .tag{padding:5px 10px;font-size:.76rem}
-.tag--more{border-style:dashed;color:var(--fa)}
-.pj-f{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:16px;border-top:1px solid var(--ln)}
-.pj-tags+.pj-f{margin-top:auto}
-.pj-b>.pj-tags{margin-bottom:18px}
-.pj-m{display:flex;align-items:baseline;gap:7px;min-width:0;color:var(--mu);font-size:.8rem;line-height:1.3}
-.pj-m b{font:400 1.45rem/1 var(--serif);color:var(--tx);white-space:nowrap}
-.pj-go{display:inline-flex;align-items:center;gap:7px;flex:none;color:var(--tx);font-size:.82rem;font-weight:500}
-.pj-go .arr{color:var(--c);transition:transform .3s var(--ease)}
-@media(hover:hover){.pj:hover .pj-go .arr{transform:translateX(3px)}}
+.pj:has(.pj-a:focus-visible){outline:2px solid var(--ac);outline-offset:4px}
+.pj-sum{margin-top:12px;color:var(--mu);font-size:.96rem;line-height:1.5;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.pj-f{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:20px}
+.pj-m{min-width:0;padding-bottom:4px;color:var(--mu);font-size:.9rem;line-height:1.3}
+.pj-m b{margin-right:4px;font:400 1.9rem/1 var(--serif);letter-spacing:-.015em;color:var(--tx);white-space:nowrap}
+.pj-go{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--tx) 9%,transparent);color:var(--tx);transition:background-color .3s,color .3s}
+.pj-go .arr{transition:transform .3s var(--ease)}
+@media(hover:hover){.pj:hover .pj-go{background:var(--tx);color:var(--bg)}.pj:hover .pj-go .arr{transform:translateX(2px)}}
 /* the controls: where you are, a bar that shows the share in view, Play / Pause and the arrows */
-.pj-ctl{display:flex;align-items:center;gap:8px;margin-top:4px}
+.pj-ctl{position:relative;display:flex;align-items:center;gap:8px;margin-top:4px}
 .pj-cnt{min-width:7.5em;color:var(--mu);font-variant-numeric:tabular-nums}
 .pj-bar{position:relative;flex:1;height:3px;margin-right:8px;overflow:hidden;border-radius:3px;background:var(--ln)}
 .pj-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--ac2),var(--ac));box-shadow:0 0 10px -2px var(--ac)}

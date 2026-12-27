@@ -36,7 +36,7 @@ strands: {
 - **Softer or stronger background:** `fade.floor` (0 makes them disappear, 1 means no fade). **Slower or faster fade:** `fade.home` and `fade.pages`.
 - **Change how many:** `strands`. `desktop` applies from 1000 px wide, `phone` below that. **Smoothness:** `points` is the number of points along each strand; more costs more speed.
 
-**In the light theme they are off:** they are light added to a dark page, so they rest and hide there and start again when the dark theme is chosen. The hero's grid cells light up under the pointer instead.
+**In the light theme they are ink:** the same strands, drawn as coloured ink on the page instead of light, and fainter behind text. Their colours are `--st1` to `--st3` in `css/style.css`, set once per theme.
 
 They start still: after the page has loaded, one still frame is drawn, and they begin to move on the visitor's first input (see "What starts when" below).
 
@@ -78,13 +78,13 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 
 - **Where:** moving on the home page cards (they lean towards the pointer) and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
 - **Words on the objects:** `work.scenes` in `js/content.js`. The numbers there ("100%", "1,000+ a week") repeat facts from the projects, so change both.
-- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`).
+- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`). Each scene is lit in its own colour (`TINT`, next to it); the card's `--c` in `css/style.css` (`.pj[data-v=…]`) is the matching colour for words. `CARD` holds how each scene is framed in the tall cards.
 - **Without 3D:** the flat drawings in `js/main.js` stay underneath and show when WebGL is missing, with data saver on, or if anything fails. A new `visual` without a scene also keeps its flat drawing. With reduced motion the scenes stand still.
 - **Speed:** all scenes share one WebGL canvas and the three.js inside `js/lanyard.js`. They load only when a project comes near the screen, draw only while visible, and lower their quality on slow devices.
 
 ## Selected projects: the carousel (home page)
 
-Every project in `work.categories` becomes a card, in the order written: its drawing, company logo, period (with a Current badge when the period ends in "Present"), type, title (a link to its case study), summary, the first three `tags` (and "+N more"), and its first `metrics` entry. Add, remove or reorder projects and the cards follow. Three cards show at a time on wide screens, two on tablets, and one with the next peeking in on phones.
+Every project in `work.categories` becomes a card, in the order written. The card is one tall picture: the project's 3D scene fills it, lit in the project's own colour, and the words stand on the scene's floor: company logo, a Current badge when the period ends in "Present", type, period, title (a link to its case study), summary and the first `metrics` entry (one that only says "Current" is skipped, because the badge says it). Tags show on the case study. Add, remove or reorder projects and the cards follow. The row runs to both edges of the screen, so part of the next card always shows.
 
 - **Moving it:** drag or swipe it (it follows the finger and resists past the ends; a flick throws it to the card where the flick would come to rest), use the arrow buttons or the arrow keys, or swipe sideways on a trackpad. A moving track can be caught at any moment.
 - **By itself:** it moves on every 5.2 seconds until the visitor takes over, and holds while the pointer or focus is on it, off screen and in hidden tabs. The Play/Pause button starts and stops it. Never with reduced motion.

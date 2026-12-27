@@ -19,9 +19,11 @@
   var T = null, doc = document, PI = Math.PI;
   var MINT = 0x6fe3a9, AMBER = 0xf2b65e, VIOLET = 0xab9dff, RED = 0xff5568, IVORY = 0xf0ece1, INK = "#0b0d10";
   var THEMES = {
-    dark: { bg: 0x090c0f, floor: 0x0d1114, env: 0.85, hemi: 0.22, key: 520, rim: 2.6, mint: 40 },
-    light: { bg: 0xe6e2d8, floor: 0xc4c0b6, env: 0.72, hemi: 0.5, key: 430, rim: 1, mint: 4 }
+    dark: { bg: 0x0a0d10, floor: 0x0c1013, env: 0.85, hemi: 0.2, key: 500, rim: 2.4, tint: 110, pool: 0.2 },
+    light: { bg: 0xf7faf9, floor: 0xc3c6c5, env: 0.74, hemi: 0.68, key: 450, rim: 1, tint: 22, pool: 0.52 }
   };
+  /* each scene is lit in its own colour; the same colours are --c on the cards (css/style.css, .pj[data-v]) */
+  var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff };
 
   /* ---------- numbers ---------- */
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -160,6 +162,7 @@
       return g;
     };
     var glowT = tex(128, 128, function (x) { var g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.25, "rgba(255,255,255,.42)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+    K.poolT = tex(256, 256, function (x) { var g = x.createRadialGradient(128, 128, 0, 128, 128, 128); for (var i = 0; i <= 10; i++) { g.addColorStop(i / 10, "rgba(255,255,255," + (Math.pow(1 - i / 10, 1.8)).toFixed(3) + ")"); } x.fillStyle = g; x.fillRect(0, 0, 256, 256); });
     K.glow = function (c, s, a) {
       var e = new T.Sprite(new T.SpriteMaterial({ map: glowT, color: c, opacity: a, transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
       e.scale.setScalar(s);
@@ -184,6 +187,12 @@
     };
     return K;
   }
+
+  /* how each scene stands in a tall card: [target x, y, z, distance, turn, tilt, lift] */
+  var CARD = {
+    video: [-0.35, 0.6, 0.3, 19, -0.34, 0.5, 0.16], noise: [0, 1.5, 0.2, 17.6, 0.1, 0.32, 0.15], transcript: [0.1, 1.5, 0.7, 20.5, 0.06, 0.34, 0.165],
+    context: [0, 1.85, 0.1, 20.5, 0, 0.16, 0.17], voice: [0.1, 1.75, 0, 20, 0.12, 0.32, 0.17], dataset: [0.45, 0.45, 0.5, 20, 0.1, 0.72, 0.19]
+  };
 
   /* one softbox room, seen only in reflections */
   function studioEnv(renderer) {
@@ -631,7 +640,7 @@
     var cam = new T.PerspectiveCamera(24, 16 / 9, 0.5, 70), look = new T.Vector3(), bufW = 0, bufH = 0;
     renderer.setPixelRatio(1);
     /* the full size at once: growing the canvas later, while shaders compile, stops the page for half a second */
-    bufW = (window.devicePixelRatio || 1) > 1.25 ? 1760 : 1280; bufH = bufW * 9 / 16;
+    bufW = (window.devicePixelRatio || 1) > 1.25 ? 1760 : 1280; bufH = (window.devicePixelRatio || 1) > 1.25 ? 1240 : 720;
     renderer.setSize(bufW, bufH, false);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.NeutralToneMapping;
@@ -643,13 +652,15 @@
 
     function set(kind) {
       if (sets[kind]) { return sets[kind]; }
-      var s = new T.Scene(), d = S[kind](K), key = new T.SpotLight(0xfffaf2, 1, 0, 0.5, 0.95, 2), rim = new T.DirectionalLight(0xcfe4ff, 1), mint = new T.PointLight(MINT, 1, 14, 2), hemi = new T.HemisphereLight(0xffffff, 0x3a4038, 1), floor;
+      var s = new T.Scene(), d = S[kind](K), key = new T.SpotLight(0xfffaf2, 1, 0, 0.5, 0.95, 2), rim = new T.DirectionalLight(0xcfe4ff, 1), tint = new T.PointLight(TINT[kind], 1, 16, 2), hemi = new T.HemisphereLight(0xffffff, 0x3a4038, 1), floor;
       key.position.set(-6.8, 10.2, 4.6); key.target.position.set(0.2, 0.4, 0); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.camera.near = 5; key.shadow.camera.far = 24; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 5;
-      rim.position.set(5, 5, -8); mint.position.set(4.6, 2.6, -3.6);
+      rim.position.set(5, 5, -8); tint.position.set(1.6, 3.4, -4.6);
       floor = new T.Mesh(new T.CircleGeometry(45, 64), new T.MeshStandardMaterial({ roughness: 0.9, metalness: 0, envMapIntensity: 0.3 })); floor.rotation.x = -PI / 2; floor.receiveShadow = true;
-      s.add(key, key.target, rim, mint, hemi, floor, d.add);
+      /* a pool of the scene's colour on the floor behind the object */
+      var pool = new T.Mesh(new T.PlaneGeometry(26, 20), new T.MeshBasicMaterial({ map: K.poolT, color: TINT[kind], transparent: true, depthWrite: false, toneMapped: false })); pool.rotation.x = -PI / 2; pool.position.set(0.8, 0.004, -4.2);
+      s.add(key, key.target, rim, tint, hemi, floor, pool, d.add);
       s.environment = env.texture; s.background = new T.Color(); s.fog = new T.Fog(0, 14, 27);
-      sets[kind] = { s: s, d: d, key: key, rim: rim, mint: mint, hemi: hemi, floor: floor, th: "" };
+      sets[kind] = { s: s, d: d, key: key, rim: rim, tint: tint, pool: pool, hemi: hemi, floor: floor, th: "" };
       return sets[kind];
     }
     /* prepares a scene ahead of its first picture, so that nothing stutters: built in a quiet moment, its shaders compiled in the
@@ -679,14 +690,16 @@
       var c = THEMES[th];
       q.th = th;
       q.s.background.set(c.bg); q.s.fog.color.set(c.bg); q.floor.material.color.set(c.floor); q.s.environmentIntensity = c.env;
-      q.key.intensity = c.key; q.rim.intensity = c.rim; q.mint.intensity = c.mint; q.hemi.intensity = c.hemi;
+      q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.pool.material.opacity = c.pool; q.pool.material.blending = th === "light" ? T.NormalBlending : T.AdditiveBlending; q.pool.material.needsUpdate = true; q.hemi.intensity = c.hemi;
     }
-    function aim(shot, asp, yaw, pitch, zoom) {
-      var a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * Math.max(1, 1.7 / asp) * (zoom || 1);
+    function aim(shot, asp, yaw, pitch, zoom, w, h) {
+      /* a card's framing (seventh number): the object is lifted by that share of the height, which leaves room for the words */
+      var up = shot[6] || 0, a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * (up ? Math.max(0.86, 0.77 / asp) : Math.max(1, 1.7 / asp)) * (zoom || 1), fov = up ? 30 : 24;
       look.set(shot[0], shot[1], shot[2]);
       cam.position.set(look.x + Math.sin(a) * Math.cos(b) * r, look.y + Math.sin(b) * r, look.z + Math.cos(a) * Math.cos(b) * r);
       cam.lookAt(look);
-      if (cam.aspect !== asp) { cam.aspect = asp; cam.updateProjectionMatrix(); }
+      if (up) { cam.setViewOffset(w, h, 0, h * up, w, h); } else if (cam.view && cam.view.enabled) { cam.clearViewOffset(); }
+      if (cam.aspect !== asp || cam.fov !== fov) { cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     /* draws into the lower left of the shared canvas (which only ever grows) and copies that part out */
     function draw(kind, shot, w, h, t, yaw, pitch, zoom, out) {
@@ -694,7 +707,7 @@
       dress(q);
       if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); renderer.setSize(bufW, bufH, false); }
       q.d.tick(t);
-      aim(q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom);
+      aim(shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
       q.s.fog.near = cam.position.length() + 1.5; q.s.fog.far = q.s.fog.near + 13;
       renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
       renderer.render(q.s, cam);
@@ -712,7 +725,7 @@
     /* a living view. drag: turn it by hand (the case study); otherwise it leans towards the pointer */
     function attach(host, kind, opt) {
       if (dead || !S[kind]) { return; }
-      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: false }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, still: !!(opt && opt.still) };
+      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: false }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still) };
       c.className = "s3"; c.setAttribute("aria-hidden", "true");
       host.appendChild(c);
       v.io = new IntersectionObserver(function (en) { v.seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: "80px" });
@@ -742,7 +755,7 @@
       k = v.still ? 1 : 1 - Math.exp(-dt * 7);
       v.yaw += (v.ty - v.yaw) * k; v.pitch += (v.tp - v.pitch) * k;
       if (v.t < 0) { v.t = sets[v.kind].d.still; } else if (!v.still) { v.t += dt; }
-      draw(v.kind, 0, v.w, v.h, v.t, v.yaw + (v.still ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x);
+      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x);
       if (!v.drawn) { v.drawn = true; if (!v.c.classList.contains("is-on")) { v.c.classList.add("is-on"); } }
     }
     function frame(now) {
