@@ -60,10 +60,17 @@ The home page is one long column on one grid (the bar, the hero and every sectio
 
 ## Results in numbers (home page)
 
-Every entry of `impact.items` is a square tile: a field of a hundred 3D blocks (`figures` in `js/scenes.js`) over the number. All the results are in view at once.
+Every entry of `impact.items` is a tile: a 3D chart (`figures` in `js/scenes.js`) over the number. Each chart is drawn to the scale of `value`, so changing the number changes the chart. All the results are in view at once.
 
-- When the tiles come on screen every number rolls into place, all of them within about a second and a half. After that they roll again in turn, one every `impact.every` seconds; pointing at a tile rolls it at once and sends a wave through its blocks (`results` in `js/cards.js`). Nothing rolls with reduced motion.
-- **`shape`:** how the field moves: `ring`, `cards`, `wave` or `wall`. **`piece`** says what one block stands for, a hundredth of `value`; keep the two in step.
+| `shape` | Chart | Scale |
+| --- | --- | --- |
+| `steps` | stepped bars climbing to a line at 100% | one step for every 10% |
+| `ring` | a gauge that closes at 100%, a hundred beads around it | 0 to 100% |
+| `spiral` | a stair that winds up from 0; the tags are the thousands | one step for every 100 (60 steps at most) |
+| `dots` | a round field with a sweeping arm; each ring on it holds that many thousand | one dot for every 10 (600 dots at most) |
+
+- When the tiles come on screen every number rolls into place, all of them within about a second and a half. After that they roll again in turn, one every `impact.every` seconds; pointing at a tile rolls it at once and sends a wave along its chart (`results` in `js/cards.js`). Nothing rolls with reduced motion.
+- **`piece`** says what one piece of the chart stands for. **`fact`** is one more figure from the same project, `["what", "how much"]`; leave it out if there is none. Only use figures that are true of the project: there is no trend line or bell curve here because there are no weekly numbers behind the results.
 
 ## The skill cubes and the robot
 
@@ -118,7 +125,7 @@ Six more 3D objects stand beside the sections after the projects. They are also 
 
 | Object | Where | Made from |
 | --- | --- | --- |
-| `figures`: a field of a hundred blocks for each result | Results in numbers | `impact.items` |
+| `figures`: a chart for each result, to the scale of its number | Results in numbers | `impact.items` |
 | `layers`: plates of glass over one labeled item | How I keep quality high | `process.steps` |
 | `skills`: a wall of cubes that stick together, turns over with the tabs and can be taken apart | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
 | `career`: a staircase with one bar per year, the current one on top. Pointing at a bar lists that year's roles; clicking opens their details | Roles; the experience page | `experience.items` (a role stands on the year it started, or on its own `year`); words in `experience.chart` |

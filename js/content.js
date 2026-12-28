@@ -152,18 +152,19 @@ window.PORTFOLIO = {
   /* the controls under a 3D scene (js/boxlab.js): the box lab and the case studies. drawing: the switch between the studio look and an
      ink drawing; the choice is remembered */
   viewer: { drawing: "Drawing", play: "Play", pause: "Pause", prev: "Previous step", next: "Next step", scrub: "Moment in the scene", at: "{step}, {n} of {total}", whole: "Whole scene", closeup: "Close-up {n}: {name}", steps: "Steps" },
-  /* the results (home, after the projects): a square tile for each, a field of a hundred blocks over the number. shape is how the field
-     moves: ring (a dome), cards (stairs), wave (the bars of a recording) or wall (a skyline). piece says what one block stands for: a
-     hundredth of value. every: seconds from one number rolling to the next */
+  /* the results (home, after the projects): a tile for each, a chart over the number. The chart is drawn to the scale of value. shape:
+     steps (ten steps of 10%), ring (a gauge that closes at 100%), spiral (one step for every hundred) or dots (one dot for every ten).
+     piece explains the chart. fact: one more figure from the same project, [what, how much]. every: seconds from one number rolling to
+     the next */
   impact: {
     heading: "Results in numbers",
-    intro: "A hundred blocks to each result. Together they stand for the whole number.",
+    intro: "Each chart is drawn to scale, from zero up to the result.",
     every: 1.4, /* seconds from one number rolling to the next */
     items: [
-      { value: "100%", label: "accuracy on Bengali audio transcription", shape: "ring", piece: "One block is 1%" },
-      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "cards", piece: "One block is 1%" },
-      { value: "4,000+", label: "Bengali audio segments transcribed", shape: "wave", piece: "One block is 40 segments" },
-      { value: "3,700+", label: "content items reviewed for toxicity and risk", shape: "wall", piece: "One block is 37 items" }
+      { value: "100%", label: "accuracy on Bengali audio transcription", shape: "steps", piece: "Each step is 10%", fact: ["Formatting compliance", "98–100%"] },
+      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "ring", piece: "Each bead is one evaluation", fact: ["Criteria per recording", "4"] },
+      { value: "4,000+", label: "Bengali audio segments transcribed", shape: "spiral", piece: "Each step is 100 segments", fact: ["Extra evaluation tasks", "180"] },
+      { value: "3,700+", label: "content items reviewed for toxicity and risk", shape: "dots", piece: "Each dot is 10 items", fact: ["Guideline accuracy", "Near-complete"] }
     ]
   },
   /* the bio in the home hero */

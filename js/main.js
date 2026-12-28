@@ -1459,13 +1459,17 @@
         projectCarousel(allP);
         s3Scan();
       }
-      /* the results: four square tiles, a field of blocks (js/scenes.js, figures) over a number that rolls (js/cards.js) */
+      /* the results: four tiles, a chart to the scale of the number (js/scenes.js, figures) over the number, which rolls (js/cards.js) */
       var IM = C.impact;
       put("impact", wrap(secHead(IM.heading, s3OK() ? IM.intro : "") + '<ul class="rz">' + IM.items.map(function (s, i) {
         return '<li class="rz-t">' + (s3OK() ? '<div class="rz-v" data-s3="figures" data-live="part" data-part="' + i + '" aria-hidden="true"></div>' : "") +
-          '<p class="rz-n"><span class="sr">' + esc(s.value) + '</span><span class="rz-r" aria-hidden="true">' + esc(s.value) + '</span></p><p class="rz-l">' + esc(s.label) + "</p>" + (s3OK() && s.piece ? '<p class="rz-p">' + esc(s.piece) + "</p>" : "") + "</li>";
+          '<p class="rz-n"><span class="sr">' + esc(s.value) + '</span><span class="rz-r" aria-hidden="true">' + esc(s.value) + '</span></p><p class="rz-l">' + esc(s.label) + "</p>" + (s3OK() && s.piece ? '<p class="rz-p rz-p--' + esc(s.shape) + '">' + esc(s.piece) + "</p>" : "") +
+          (s.fact ? '<dl class="rz-f"><dt>' + esc(s.fact[0]) + "</dt><dd>" + esc(s.fact[1]) + "</dd></dl>" : "") + "</li>";
       }).join("") + "</ul>"), "sec");
-      if (window.SanjidCards) { window.SanjidCards.results($(".rz"), { every: (IM.every || 1.4) * 1000, roll: function (i) { var d = s3.ctl && s3.ctl.scene("figures"); if (d) { d.roll(i); } } }); }
+      if (window.SanjidCards) { window.SanjidCards.results($(".rz"), { every: (IM.every || 1.4) * 1000, roll: function (i, build) {
+        var d = s3.ctl && s3.ctl.scene("figures");
+        if (d) { d.roll(i, build); } else if (build && s3.ctl) { s3.ctl.ready("figures").then(function () { d = s3.ctl && s3.ctl.scene("figures"); if (d) { d.roll(i, true); } }); }
+      } }); }
       s3Scan();
     });
     var P = C.process, K = C.contact;

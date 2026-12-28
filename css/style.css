@@ -382,24 +382,30 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .cl-pop span{grid-column:1;color:var(--mu);font-size:.78rem}
 .cl-pop i{grid-column:2;grid-row:1/3;font-style:normal;color:var(--ac)}
 @media(max-width:999px){.cl{width:158px}}
-/* results in numbers: four square tiles, all in view at once. In each a field of blocks (js/scenes.js, figures) and the number, whose signs
-   roll like the wheels of a counter (js/cards.js) */
+/* results in numbers: four tiles, all in view at once. In each a chart (js/scenes.js, figures) and the number, whose signs roll like the
+   wheels of a counter (js/cards.js); under it what one piece of the chart stands for, and one more figure from the same project */
 .rz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.rz-t{--c:var(--ac);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:392px;padding:24px;overflow:hidden;border-radius:26px;background:radial-gradient(90% 60% at 50% 8%,color-mix(in srgb,var(--c) 17%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--tx) 5%,transparent),transparent 50%),color-mix(in srgb,var(--cv) 84%,transparent);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--edge),var(--shadow);transition:transform .5s var(--spring),box-shadow .4s}
+.rz-t{--c:var(--ac);position:relative;isolation:isolate;display:flex;flex-direction:column;padding:24px;overflow:hidden;border-radius:26px;background:radial-gradient(90% 60% at 50% 8%,color-mix(in srgb,var(--c) 17%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--tx) 5%,transparent),transparent 50%),color-mix(in srgb,var(--cv) 84%,transparent);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--edge),var(--shadow);transition:transform .5s var(--spring),box-shadow .4s}
 .rz-t:nth-child(2){--c:var(--ac2)}.rz-t:nth-child(3){--c:var(--l2)}.rz-t:nth-child(4){--c:var(--l4)}
 @media(hover:hover){.rz-t:hover{transform:translateY(-6px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 44%,transparent),inset 0 1px 0 var(--edge),var(--shadow)}}
-.rz-v{flex:1;min-height:170px;margin:-16px -16px 6px}
+.rz-v{flex:1;min-height:228px;margin:-24px -24px 4px;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
 .rz-n{color:var(--tx);font:500 clamp(2.7rem,4.5vw,3.9rem)/1 var(--sans);letter-spacing:-.058em;font-variant-numeric:tabular-nums lining-nums}
-.rz-r{display:flex;height:1.16em;margin:-.08em 0 -.08em -.04em;line-height:1.16;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.rz-r{display:flex;height:1.16em;margin:-.08em 0 -.08em -.04em;line-height:1.16;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 95%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 95%,transparent)}
 .rz-c{display:block;height:1.16em;overflow:hidden;padding-right:.06em;margin-right:-.06em}
 .rz-c>span{display:block;will-change:transform}
 .rz-c i{display:block;height:1.16em;font-style:normal}
 .rz-c--s{color:var(--c)}
 .rz-l{margin-top:12px;color:var(--mu);font-size:.96rem;line-height:1.42}
-.rz-p{margin-top:10px;color:var(--c);font-size:.84rem;font-weight:500;line-height:1.35}
-@media(min-width:1000px){.rz-l{min-height:2.84em}}
+.rz-p{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--tx);font-size:.86rem;line-height:1.35}
+.rz-p::before{content:"";flex:none;width:7px;height:13px;border-radius:2px;background:var(--c)}
+.rz-p--ring::before,.rz-p--dots::before{width:9px;height:9px;border-radius:50%}
+.rz-p--spiral::before{width:12px;height:12px;border-radius:0 12px 0 2px}
+.rz-f{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid var(--ln);font-size:.84rem;line-height:1.35}
+.rz-f dt{color:var(--mu)}
+.rz-f dd{margin:0;white-space:nowrap;color:var(--tx);font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+@media(min-width:640px){.rz-l{min-height:2.84em}}
 @media(max-width:999px){.rz{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:639px){.rz{gap:10px}.rz-t{min-height:0;padding:16px 14px 18px;border-radius:20px}.rz-v{min-height:0;height:118px;flex:none;margin:-8px -8px 4px}.rz-n{font-size:clamp(2.1rem,11vw,2.9rem)}.rz-l{margin-top:8px;font-size:.86rem;line-height:1.36}.rz-p{margin-top:auto;padding-top:8px;font-size:.78rem}}
+@media(max-width:639px){.rz{gap:10px}.rz-t{padding:16px 14px 18px;border-radius:20px}.rz-v{min-height:0;height:146px;flex:none;margin:-16px -14px 4px}.rz-n{font-size:clamp(2.1rem,11vw,2.9rem)}.rz-l{margin-top:8px;font-size:.86rem;line-height:1.36}.rz-p{margin-top:auto;padding-top:8px;font-size:.78rem;gap:6px}.rz-f{display:block;margin-top:10px;padding-top:9px;font-size:.78rem}.rz-f dd{text-align:left}}
 /* selected projects: a carousel of 3D modules. js/main.js moves the track on a spring and builds the cards, js/cards.js makes them
    playable. The scene fills the card; the words stand over its right side (under it on narrow screens), and the scene is framed in the
    part they leave open (.pj-free). The next card shows at the edge of the screen */

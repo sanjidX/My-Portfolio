@@ -97,8 +97,8 @@
   }
 
   /* the results: every number rolls into place as soon as the tiles are on screen, all four within a second and a half. After that they roll
-     again in turn, one every o.every milliseconds, for as long as they are on screen; pointing at a tile rolls it at once. o.roll(i) sends
-     the wave through the blocks above number i. A number is one strip of signs per place: the old sign leaves at the top while the new one
+     again in turn, one every o.every milliseconds, for as long as they are on screen; pointing at a tile rolls it at once. o.roll(i, build)
+     sends a wave through the chart above number i (build: it fills up from 0). A number is one strip of signs per place: the old sign leaves at the top while the new one
      comes from below, digits by way of the ones before them */
   function results(el, o) {
     var tiles = $$(".rz-t", el), seen = false, timer = 0, at = 0, first = true;
@@ -109,9 +109,9 @@
         return '<span class="rz-c' + (ch === "%" || ch === "+" ? " rz-c--s" : "") + '"><span>' + s.map(function (q) { return "<i>" + esc(q) + "</i>"; }).join("") + "</span></span>";
       }).join("");
     });
-    function roll(i) {
+    function roll(i, build) {
       if (reduce) { return; }
-      o.roll(i);
+      o.roll(i, build);
       $$(".rz-c>span", tiles[i]).forEach(function (s, k) {
         s.getAnimations().forEach(function (a) { a.cancel(); });
         s.animate([{ transform: "none" }, { transform: "translateY(" + -100 * (s.children.length - 1) / s.children.length + "%)" }], { duration: 820 + k * 60, delay: k * 35, easing: "cubic-bezier(.3,.05,.12,1)" });
@@ -124,7 +124,7 @@
       var s = en[en.length - 1].isIntersecting;
       if (s === seen) { return; }
       seen = s; at = 0;
-      if (s) { tiles.forEach(function (t, i) { setTimeout(function () { roll(i); }, i * 110); }); timer = setTimeout(plan, 1300); } else { clearTimeout(timer); }
+      if (s) { tiles.forEach(function (t, i) { setTimeout(function () { roll(i, true); }, i * 110); }); timer = setTimeout(plan, 1300); } else { clearTimeout(timer); }
     }, { threshold: 0.25 }).observe(el);
   }
 

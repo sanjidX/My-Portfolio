@@ -757,58 +757,151 @@
     return out;
   }
 
-  /* the results: a square field of a hundred square blocks for each of them, a hundredth of the figure to a block. One scene serves all the
-     tiles: part(n) says which one is drawn next. Each field has a surface of its own that never quite rests, by shape (impact.items in
-     content.js): ring (a dome, ripples from the middle), cards (stairs, a sweep from corner to corner), wave (the bars of a recording),
-     wall (a skyline, read by a scan line). roll(n) sends its wave through field n, as its number rolls over */
+  /* the results: a chart for each of them, every one drawn to the scale of its own number (impact.items in content.js: value, shape).
+       steps    ten steps of 10%, climbing to the line at 100%
+       ring     a gauge that closes at 100%, with a hundred beads around it
+       spiral   a stair that winds up from 0, one step for every hundred
+       dots     a round field, one dot for every ten; the rings on it are the thousands, and an arm sweeps over it
+     One scene serves all the tiles: part(n) says which chart is drawn next. roll(n, build) sends a wave along the scale of chart n, as its
+     number rolls over; with build it fills up from 0 */
   S.figures = function (K) {
-    var L = K.words.sets.figures, G = new T.Group(), COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], N = 10, GAP = 0.46, i, j, at = 0;
-    var ringM = K.lit(COL[0], 0.9), tone = new T.Color(COL[0]), dum = new T.Object3D(), ca = new T.Color(), base = new T.Color(0x20282d);
-    var blockM = new T.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.18 }), blocks = new T.InstancedMesh(rbox(0.415, 2.4, 0.415, 0.075, 3), blockM, N * N);
-    /* a block is a long rod that slides up out of the plate: what is still inside the plate is not drawn */
-    blockM.onBeforeCompile = function (s) {
-      s.vertexShader = s.vertexShader.replace("void main() {", "varying float vUp;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvUp = (instanceMatrix * vec4(transformed, 1.0)).y;");
-      s.fragmentShader = s.fragmentShader.replace("void main() {", "varying float vUp;\nvoid main() {\nif (vUp < 0.3) discard;");
+    var L = K.words.sets.figures, G = new T.Group(), COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], SH = ["steps", "ring", "spiral", "dots"], at = 0, tone = new T.Color(COL[0]), dum = new T.Object3D(), ca = new T.Color(), off = new T.Color(0x2b3439);
+    var deck = K.phys(0x12171b, 0.3, 0.5, { clearcoat: 1, clearcoatRoughness: 0.12 }), pale = K.lit(0xf6f3ea, 0.55), rule = K.lit(0xf6f3ea, 0.55); /* rule: lines that stand against the page, so they follow the theme */
+    function num(v) { return parseFloat(String(v).replace(/[^\d.]/g, "")) || 0; }
+    function kilo(n) { return n / 1000 + "k"; }
+    /* many bodies of one kind. floor: rods that slide up out of the base; what is still inside it (below floor) is not drawn */
+    function many(geo, n, floor) {
+      var m = new T.MeshPhysicalMaterial({ roughness: 0.28, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.15 }), q = new T.InstancedMesh(geo, m, n);
+      if (floor) { cut(m, floor, true); }
+      q.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3), 3); q.castShadow = q.receiveShadow = true; q.frustumCulled = false;
+      return q;
+    }
+    function cut(m, floor, inst) {
+      m.onBeforeCompile = function (s) {
+        s.vertexShader = s.vertexShader.replace("void main() {", "varying float vUp;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvUp = (" + (inst ? "instanceMatrix" : "modelMatrix") + " * vec4(transformed, 1.0)).y;");
+        s.fragmentShader = s.fragmentShader.replace("void main() {", "varying float vUp;\nvoid main() {\nif (vUp < " + floor.toFixed(3) + ") discard;");
+      };
+      m.customProgramCacheKey = function () { return "cut" + floor + inst; };
+    }
+    function put(q, i, c, k, glow) { dum.updateMatrix(); q.setMatrixAt(i, dum.matrix); ca.set(c).multiplyScalar(k); if (glow > 0) { ca.addScalar(glow); } q.setColorAt(i, ca); }
+    function sent(q) { q.instanceMatrix.needsUpdate = q.instanceColor.needsUpdate = true; }
+    function near(s, x, z) { return s.p.k * Math.exp(-(Math.pow(x - s.p.x, 2) + Math.pow(z - s.p.z, 2)) * 1.6); }
+    /* how far the place u (0 to 1) on a scale has filled, and the wave that passes it. s.a: seconds since the roll began */
+    function full(s, u) { return s.build ? sm(seg(s.a, 0.05 + u * 0.95, 0.4 + u * 0.95)) : 1; }
+    function wave(s, u) { return s.a < 3 ? Math.exp(-Math.pow((s.a - 0.2 - u * 0.95) * 5.5, 2)) : 0; }
+
+    var MAKE = {
+      steps: function (g, q, c) {
+        var H = 2.7, B = 0.3, n = 10, pct = Math.min(100, num(q.v)) / 100, i, bars = many(rbox(0.43, 3.1, 1.0, 0.1, 3), n, B), edge = K.lit(c, 0.9), dash = [], top = K.tag("100%", pale, INK, 0.46);
+        g.add(K.mesh(rbox(5.7, B, 1.62, 0.14, 4), deck, 0, B / 2, 0), K.mesh(rbox(5.73, 0.035, 1.65, 0.016, 2), edge, 0, 0.16, 0, true), bars);
+        /* the scale: a post with a notch every 10%, and the line at 100% */
+        g.add(K.mesh(new T.CylinderGeometry(0.03, 0.03, H, 16), K.steel, -2.68, B + H / 2, -0.62));
+        for (i = 1; i <= n; i++) { g.add(K.mesh(rbox(i % 5 ? 0.13 : 0.24, 0.035, 0.035, 0.012, 1), rule, -2.68 + (i % 5 ? 0.065 : 0.12), B + H * i / n, -0.62, true)); }
+        for (i = 0; i < 15; i++) { dash.push(K.mesh(new T.CapsuleGeometry(0.026, 0.17, 4, 10).rotateZ(PI / 2), rule, -2.42 + i * 0.36, B + H, -0.62, true)); g.add(dash[i]); }
+        top.position.set(-2.1, B + H + 0.36, -0.62); g.add(top);
+        return { tilt: 0.3, room: [[-2.9, 0, 0.8], [2.9, 0, 0.8], [-2.9, 3.6, -0.62], [2.9, 3.15, -0.62], [2.9, 0, -0.8]], y: 0.5, sway: 0.09, tick: function (s) {
+          for (i = 0; i < n; i++) {
+            var u = (i + 1) / n, on = u <= pct + 0.001, f = full(s, i / n), w = wave(s, i / n), x = -2.16 + i * 0.49, e = near(s, x, 0), h = Math.max(0.05, u * H * f + (i < n - 1 ? 0.13 * w * f + 0.1 * e : 0));
+            dum.rotation.set(0, 0, 0); dum.scale.setScalar(1); dum.position.set(x, B + h - 1.55, 0); put(bars, i, on && f > 0.02 ? c : off, on && f > 0.02 ? 0.34 + 0.66 * u : 1, 0.16 * w * f + 0.08 * e);
+          }
+          sent(bars);
+          var hit = wave(s, 1); edge.emissiveIntensity = 0.75 + 0.8 * hit; top.scale.setScalar(1 + 0.16 * hit); dash.forEach(function (d, k) { d.scale.y = d.scale.z = 1 + 1.1 * wave(s, 1 - (14 - k) * 0.02); });
+        } };
+      },
+      ring: function (g, q, c) {
+        var R = 1.62, r = 0.27, Y = 2.62, n = 100, pct = Math.min(100, num(q.v)) / 100, i, uA = { value: 6.3 }, uW = { value: -9 }, m = K.phys(c, 0.26, 0.05, { clearcoat: 1, clearcoatRoughness: 0.1 }), C = K.group(0, Y, 0), beads = many(new T.SphereGeometry(0.056, 16, 12), n), tag = K.tag("100%", pale, INK, 0.5), tick = K.group(0, 0, 0.2), cap;
+        m.onBeforeCompile = function (s) {
+          s.uniforms.uA = uA; s.uniforms.uW = uW;
+          s.vertexShader = s.vertexShader.replace("void main() {", "varying vec2 vP;\nvoid main() {\nvP = position.xy;");
+          s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec2 vP;\nuniform float uA;\nuniform float uW;\nvoid main() {\nfloat turn = atan(vP.x, vP.y); if (turn < 0.0) turn += 6.2831853;\nif (turn > uA) discard;")
+            .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.9 * exp(-pow((turn - uW) * 2.4, 2.0)));");
+        };
+        m.customProgramCacheKey = function () { return "gauge"; };
+        cap = K.mesh(new T.SphereGeometry(r, 32, 20), K.phys(c, 0.26, 0.05, { clearcoat: 1 }), 0, R, 0);
+        C.add(K.mesh(new T.TorusGeometry(R, r * 0.8, 24, 120), deck), K.mesh(new T.TorusGeometry(R, r, 32, 160), m), cap, beads);
+        /* the seal in the middle */
+        C.add(K.mesh(new T.CylinderGeometry(0.92, 0.92, 0.2, 64).rotateX(PI / 2), deck, 0, 0, 0), K.mesh(new T.TorusGeometry(0.92, 0.03, 12, 80), K.lit(c, 0.8), 0, 0, 0.06, true));
+        var a = K.mesh(new T.CapsuleGeometry(0.1, 0.36, 8, 20), pale, -0.27, -0.12, 0), b = K.mesh(new T.CapsuleGeometry(0.1, 0.84, 8, 20), pale, 0.16, 0.06, 0); a.rotation.z = 0.78; b.rotation.z = -0.68; tick.add(a, b); C.add(tick);
+        tag.position.set(0, R, 0.42); C.add(tag);
+        g.add(C, K.mesh(new T.CylinderGeometry(0.09, 0.13, 0.42, 24), K.steel, 0, 0.42, 0), K.mesh(rbox(2.3, 0.26, 1.3, 0.12, 4), deck, 0, 0.13, 0), K.mesh(rbox(2.33, 0.035, 1.33, 0.016, 2), K.lit(c, 0.9), 0, 0.14, 0, true));
+        return { tilt: 0.12, room: [[-2.2, 2.6, 0], [2.2, 2.6, 0], [0, 4.85, 0], [-1.2, 0, 0.7], [1.2, 0, 0.7]], y: 0.3, sway: 0.16, tick: function (s) {
+          var go = s.build ? sm(seg(s.a, 0.05, 1.25)) : 1, w = 0, v = go * pct;
+          uA.value = v > 0.999 ? 6.3 : v * PI * 2; uW.value = s.a < 1.6 ? sm(seg(s.a, 0.05, 1.25)) * 6.8 - 0.3 : -9;
+          cap.position.set(Math.sin(v * PI * 2) * R, Math.cos(v * PI * 2) * R, 0); cap.visible = v < 0.999 && v > 0.004;
+          for (i = 0; i < n; i++) {
+            var u = i / n, on = u < v, k = u * PI * 2; w = wave(s, u);
+            dum.position.set(Math.sin(k) * 2.13, Math.cos(k) * 2.13, 0); dum.rotation.set(0, 0, 0); dum.scale.setScalar(1 + 0.8 * w); put(beads, i, on ? c : off, 1, 0.3 * w);
+          }
+          sent(beads);
+          var end = s.build ? seg(s.a, 1.1, 1.5) : 1, pop = s.a < 3 ? 0.22 * Math.exp(-Math.pow((s.a - 1.35) * 5, 2)) : 0; tag.scale.setScalar(Math.max(0.001, sm(end)) + pop); tick.scale.setScalar(Math.max(0.001, sm(end)) + pop);
+        } };
+      },
+      spiral: function (g, q, c) {
+        var N = num(q.v), n = Math.max(4, Math.min(60, Math.round(N / 100))), H = 2.75, B = 0.28, R1 = 0.72, R2 = 2.05, span = PI * 11 / 6, da = span / n, from = PI * 0.72, i, sh = new T.Shape(), geo, bars, tags = [], edge = K.lit(c, 0.9), gm = new T.MeshPhysicalMaterial({ color: c, transparent: true, opacity: 0.3, roughness: 0.2, depthWrite: false }), ghost;
+        sh.absarc(0, 0, R2, 0.012, da - 0.012, false); sh.absarc(0, 0, R1, da - 0.03, 0.03, true); sh.closePath();
+        geo = new T.ExtrudeGeometry(sh, { depth: 3.2, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.035, bevelSegments: 2, curveSegments: 5 }); geo.rotateX(-PI / 2); geo.translate(0, -3.235, 0);
+        bars = many(geo, n, B);
+        g.add(K.mesh(new T.CylinderGeometry(2.36, 2.42, B, 96), deck, 0, B / 2, 0), K.mesh(new T.TorusGeometry(2.4, 0.02, 10, 120).rotateX(PI / 2), edge, 0, 0.15, 0, true), bars);
+        /* one more step, only in outline of light: the + */
+        cut(gm, B, false); ghost = new T.Mesh(geo, gm); ghost.rotation.y = from + span; g.add(ghost);
+        for (i = 1; i <= Math.floor(n / 10); i++) {
+          var l = K.tag(kilo(i * 1000), pale, INK, 0.5), k = from + (i * 10 - 0.5) * da; l.position.set(Math.cos(k) * 1.42, B + H * i * 10 / n + 0.36, -Math.sin(k) * 1.42); l.userData.u = i * 10 / n; g.add(l); tags.push(l);
+        }
+        return { tilt: 0.46, room: [[-2.45, 0, 0.4], [2.45, 0, 0.4], [0, 0, 2.4], [-0.6, 3.75, -1.4], [1.7, 3, -0.6], [0, 0, -2.4]], y: 0, sway: 0.14, tick: function (s, t) {
+          for (i = 0; i < n; i++) {
+            var u = (i + 1) / n, f = full(s, i / n), w = wave(s, i / n), k = from + i * da, e = near(s, Math.cos(k) * 1.5, -Math.sin(k) * 1.5), mark = (i + 1) % 10 === 0;
+            dum.rotation.set(0, k, 0); dum.scale.setScalar(1); dum.position.set(0, B + Math.max(0.04, u * H * f + 0.16 * w * f + 0.12 * e), 0); put(bars, i, f > 0.02 ? c : off, f > 0.02 ? (mark ? 1.15 : 0.32 + 0.6 * u) : 1, 0.16 * w * f + 0.06 * e);
+          }
+          sent(bars);
+          edge.emissiveIntensity = 0.75 + 0.8 * wave(s, 1); ghost.visible = full(s, 1) > 0.9; ghost.position.y = B + H * (n + 1) / n; gm.opacity = 0.2 + 0.16 * Math.sin(t * 2.4);
+          tags.forEach(function (l) { l.scale.setScalar(Math.max(0.001, full(s, l.userData.u)) + 0.16 * wave(s, l.userData.u)); l.rotation.y = -g.rotation.y; });
+        } };
+      },
+      dots: function (g, q, c) {
+        var N = num(q.v), n = Math.max(10, Math.min(600, Math.round(N / 10))), R = 2.42, B = 0.24, i, dots = many(new T.SphereGeometry(0.083, 14, 10), n), pos = [], edge = K.lit(c, 0.9), arm = new T.Group(), line = K.lit(c, 1.6), tags = [];
+        for (i = 0; i < n; i++) { var r = R * Math.sqrt((i + 0.5) / n), a = i * 2.39996; pos.push([Math.cos(a) * r, Math.sin(a) * r, Math.atan2(Math.sin(a), Math.cos(a))]); }
+        g.add(K.mesh(new T.CylinderGeometry(2.72, 2.78, B, 96), deck, 0, B / 2, 0), K.mesh(new T.TorusGeometry(2.76, 0.022, 10, 120).rotateX(PI / 2), edge, 0, 0.13, 0, true), dots);
+        /* the dots fill the field evenly from the middle, so the ring of 1,000 has exactly that many inside it */
+        for (i = 1; i * 1000 < N; i++) {
+          var rr1 = R * Math.sqrt(i * 1000 / N), l = K.tag(kilo(i * 1000), pale, INK, 0.36); g.add(K.mesh(new T.TorusGeometry(rr1, 0.014, 8, 100).rotateX(PI / 2), pale, 0, B + 0.012, 0, true));
+          var la = [2.5, 1.45, 0.4][(i - 1) % 3]; l.position.set(Math.cos(la) * rr1, B + 0.42, Math.sin(la) * rr1); g.add(l); tags.push(l);
+        }
+        arm.add(K.mesh(rbox(2.6, 0.05, 0.05, 0.02, 1), line, 1.3, 0, 0, true), K.mesh(new T.CylinderGeometry(0.11, 0.13, 0.5, 24), K.steel, 0, -0.18, 0), K.mesh(new T.SphereGeometry(0.11, 20, 14), line, 2.6, 0, 0, true)); arm.position.y = B + 0.5; g.add(arm);
+        return { tilt: 0.66, room: [[-2.8, 0, 0], [2.8, 0, 0], [0, 0, 2.8], [0, 0.2, -2.8]], y: 0, sway: 0, tick: function (s, t) {
+          var way = sm(seg(s.a, 0, 1.25)) * PI * 2, ang = t * 0.8 + way, start = s.t0 * 0.8, two = PI * 2;
+          for (i = 0; i < n; i++) {
+            var d = pos[i], past = (((ang - d[2]) % two) + two) % two, first = (((d[2] - start) % two) + two) % two, on = !s.build || s.a > 1.25 || first < ang - start, lift = on ? Math.exp(-past * 2.4) : 0, e = near(s, d[0], d[1]);
+            dum.position.set(d[0], B + 0.09 + 0.34 * lift + 0.45 * e, d[1]); dum.rotation.set(0, 0, 0); dum.scale.setScalar(1 + 0.3 * lift); put(dots, i, on ? c : off, on ? 0.62 + 0.38 * Math.exp(-past * 0.7) : 1, 0.22 * lift);
+          }
+          sent(dots); arm.rotation.y = -ang;
+        } };
+      }
     };
-    blocks.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * N * 3), 3); blocks.castShadow = blocks.receiveShadow = true; blocks.frustumCulled = false;
-    G.add(K.mesh(rbox(5.0, 0.36, 5.0, 0.17, 4), K.phys(0x12171b, 0.3, 0.5, { clearcoat: 1, clearcoatRoughness: 0.12 }), 0, 0.18, 0), K.mesh(rbox(5.03, 0.035, 5.03, 0.016, 2), ringM, 0, 0.2, 0, true), blocks);
-    G.rotation.y = PI / 4;
-    var st = L.map(function (q, n) { return { go: false, t0: -9, last: 0, p: { on: false, k: 0, x: 0, z: 0 }, f: ["ring", "cards", "wave", "wall"].indexOf(q.shape) >= 0 ? q.shape : ["ring", "cards", "wave", "wall"][n % 4] }; });
-    /* the rest height of block (x, z), both from -1 to 1, and when the wave of a roll reaches it (0 to 1) */
-    var F = {
-      ring: function (x, z, t) { var d = Math.hypot(x, z); return [0.62 * Math.exp(-d * d * 1.5) + 0.07 * Math.sin(d * 6 - t * 1.6), d / 1.42]; },
-      cards: function (x, z, t) { var d = (x + z + 2) / 4; return [0.08 + 0.5 * d + 0.05 * Math.sin(d * 9 - t * 1.5), d]; },
-      wave: function (x, z, t) { var e = Math.cos(z * 1.45); return [0.05 + 0.6 * e * Math.abs(Math.sin(x * 5.1 + 0.5) * 0.6 + Math.sin(x * 11 + t * 1.3) * 0.4), (x + 1) / 2]; },
-      wall: function (x, z, t, n) { var s = (t * 0.22) % 1.5 * 2 - 1.3; return [0.04 + 0.52 * Math.pow(rnd(n + 3), 1.6) + 0.22 * Math.exp(-Math.pow((z - s) * 5, 2)), (z + 1) / 2]; }
-    };
-    var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.8), hp = new T.Vector3();
-    return { add: G, still: 3, turn: 0, tilt: 0.6, edge: 0.97, tone: tone, hit: [],
-      part: function (n) { at = Math.min(n, L.length - 1); tone.set(COL[at % COL.length]); },
-      roll: function (n) { if (st[n]) { st[n].go = true; } },
+    var st = L.map(function (q, n) {
+      var kind = SH.indexOf(q.shape) >= 0 ? q.shape : SH[n % 4], g = new T.Group(), d = MAKE[kind](g, q, COL[n % 4]);
+      G.add(g);
+      return { g: g, d: d, go: 0, build: false, a: 9, t0: -9, last: 0, p: { on: false, k: 0, x: 0, z: 0 } };
+    });
+    var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.8), hp = new T.Vector3(), me;
+    return (me = { add: G, still: 3, turn: 0, tilt: 0.4, edge: 0.86, tone: tone, hit: [],
+      part: function (n) { at = Math.min(n, L.length - 1); tone.set(COL[at % 4]); me.tilt = st[at].d.tilt; st.forEach(function (s, i) { s.g.visible = i === at; }); },
+      theme: function (light) { rule.color.set(light ? 0x1d2a26 : 0xf6f3ea); rule.emissive.set(light ? 0x000000 : 0xf6f3ea); },
+      view: function () { return at + 1; }, /* every chart has a framing of its own */
+      roll: function (n, build) { if (st[n]) { st[n].go = build ? 2 : 1; } },
       over: function (ray, n) {
-        var p = st[n || 0].p, was = p.on;
+        var s = st[n || 0], p = s.p, was = p.on;
         p.on = !!ray.ray.intersectPlane(plane, hp);
-        if (p.on) { G.worldToLocal(hp); p.on = Math.abs(hp.x) < 3 && Math.abs(hp.z) < 3; p.x = hp.x; p.z = hp.z; }
+        if (p.on) { s.g.worldToLocal(hp); p.on = Math.abs(hp.x) < 3 && Math.abs(hp.z) < 3; p.x = hp.x; p.z = hp.z; }
         return p.on || was;
       },
-      room: function () { var o = []; [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { o.push(new T.Vector3(x * 2.5, 0, z * 2.5), new T.Vector3(x * 2.1, 1.25, z * 2.1)); }); }); return o; },
+      room: function () { return st[at].d.room.map(function (v) { return new T.Vector3(v[0], v[1], v[2]).applyAxisAngle(new T.Vector3(0, 1, 0), st[at].d.y); }); },
       tick: function (t) {
-        var s = st[at], f = F[s.f], n = 0, x, z, q, h, w, a, e, y, dt = Math.min(0.1, Math.max(0, t - s.last)), c = COL[at % COL.length];
-        s.last = t; if (s.go) { s.go = false; s.t0 = t; } a = t - s.t0;
+        var s = st[at], dt = Math.min(0.1, Math.max(0, t - s.last));
+        s.last = t; if (s.go) { s.build = s.go === 2; s.go = 0; s.t0 = t; } s.a = t - s.t0;
         s.p.k += ((s.p.on ? 1 : 0) - s.p.k) * (1 - Math.exp(-dt * 8));
-        ringM.color.set(c); ringM.emissive.set(c); ringM.emissiveIntensity = 0.75 + 0.9 * Math.exp(-a * 2.4);
-        for (i = 0; i < N; i++) {
-          for (j = 0; j < N; j++) {
-            x = (i - 4.5) / 4.5; z = (j - 4.5) / 4.5; q = f(x, z, t, n);
-            w = a < 3 ? Math.exp(-Math.pow((a - 0.08 - q[1] * 0.62) * 5.2, 2)) : 0;
-            e = s.p.k * Math.exp(-(Math.pow(x * 2.07 - s.p.x, 2) + Math.pow(z * 2.07 - s.p.z, 2)) * 1.5);
-            h = 0.13 + Math.max(0, q[0]) + 0.62 * w + 0.5 * e; y = c01(0.12 + h * 0.95 + 0.4 * w);
-            dum.position.set((i - 4.5) * GAP, 0.36 + h - 1.2, (j - 4.5) * GAP); dum.updateMatrix(); blocks.setMatrixAt(n, dum.matrix);
-            ca.set(c); ca.lerp(base, 1 - y); if (w > 0.4) { ca.addScalar((w - 0.4) * 0.35); } blocks.setColorAt(n, ca); n++;
-          }
-        }
-        blocks.instanceMatrix.needsUpdate = blocks.instanceColor.needsUpdate = true;
-      } };
+        s.g.rotation.y = s.d.y + Math.sin(t * 0.5) * s.d.sway;
+        s.d.tick(s, t);
+      } });
   };
 
   /* how I keep quality high: one labeled item, and the five steps lying over it as plates of glass. mode([0 to 1, ...]) opens the gap
@@ -1238,6 +1331,7 @@
       if (q.th === th) { return; }
       var c = THEMES[th];
       q.th = th;
+      if (q.d.theme) { q.d.theme(th === "light"); }
       if (q.open) { q.floor.material.color.set(th === "light" ? 0x0a1c16 : 0x000000); q.floor.material.opacity = th === "light" ? 0.26 : 0.55; } else { q.bg.set(c.bg); q.s.fog.color.set(c.bg); q.floor.material.color.set(c.floor); } q.s.environmentIntensity = c.env;
       q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.pool.material.opacity = q.open ? (th === "light" ? 0.2 : 0.26) : c.pool; q.pool.material.blending = th === "light" || q.open ? T.NormalBlending : T.AdditiveBlending; q.pool.material.needsUpdate = true; q.hemi.intensity = c.hemi;
     }
@@ -1311,7 +1405,7 @@
     }
     /* an object that grows (the box lab) is seen from between two such places */
     function stand(q, asp) {
-      if (!q.d.mix) { return fit(q, asp); }
+      if (!q.d.mix) { return fit(q, asp, q.d.view && q.d.view()); }
       var a = fit(q, asp, 0), b = fit(q, asp, 1), k = q.d.mix();
       return a.map(function (v, i) { return i < 7 ? lerp(v, b[i], k) : v; });
     }
