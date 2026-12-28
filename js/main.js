@@ -21,6 +21,8 @@
     var m = /^(.*\s)(\S+)$/.exec(String(t));
     return m ? esc(m[1]) + '<span class="acc">' + esc(m[2]) + "</span>" : esc(t);
   }
+  /* the part of the address after #, decoded; a broken one (a stray % in a shared link) counts as none instead of stopping the page */
+  function hashText() { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ""; } }
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
   function put(id, html, cls) { var e = doc.getElementById(id); if (e) { e.innerHTML = html; if (cls) { e.className = cls; } } }
   function wrap(html) { return '<div class="wrap">' + html + "</div>"; }
@@ -661,10 +663,13 @@
   /* the objects beside the sections after the projects, and in the headers of the inner pages: a place for one ("" where 3D cannot run,
      and the section keeps its plain layout) */
   function setH(kind, cls) { return s3OK() ? '<div class="set3 set3--' + kind + (cls ? " " + cls : "") + '" data-s3="' + kind + '" data-live="set" aria-hidden="true"></div>' : ""; }
-  /* the roles by year, oldest year first (experience.items; a role's own "year" comes before the year it started) */
+  /* the roles by year, oldest year first (experience.items). A role stands in the year it started, or in its own "year",
+     or in every year of its "years" */
   function careerYears() {
     var by = {};
-    C.experience.items.forEach(function (i) { var y = i.year || (/\d{4}/.exec(i.period) || [""])[0]; if (y) { (by[y] = by[y] || []).push(i); } });
+    C.experience.items.forEach(function (i) {
+      (i.years || [i.year || (/\d{4}/.exec(i.period) || [""])[0]]).forEach(function (y) { if (y) { (by[y] = by[y] || []).push(i); } });
+    });
     return Object.keys(by).sort().map(function (y) { return { year: y, roles: by[y] }; });
   }
   /* the chart of years: the 3D staircase with a link over every bar. Pointing at a bar (or reaching it with the keyboard, or a first tap)
@@ -1243,7 +1248,7 @@
         if (e.target.closest(".cert-b") || i !== at) { pick(i); }
       });
     });
-    function hash() { var i = cards.indexOf(doc.getElementById(decodeURIComponent(location.hash.slice(1)))); if (i >= 0 && i !== at) { pick(i, true); } }
+    function hash() { var i = cards.indexOf(doc.getElementById(hashText())); if (i >= 0 && i !== at) { pick(i, true); } }
     window.addEventListener("hashchange", hash); hash();
   }
 
@@ -2119,7 +2124,7 @@
     if (!wc.length) { wc = cats; }
     /* w: the wall shows for work.html and for a field link (#annotation), never for a project link (#annotation/dashcam) */
     var state = function () {
-      var raw = decodeURIComponent(location.hash.replace("#", "")), h = raw.split("/"), f = wc[0], i = 0, known = !raw;
+      var raw = hashText(), h = raw.split("/"), f = wc[0], i = 0, known = !raw;
       wc.forEach(function (c) { if (c.id === h[0]) { f = c; known = true; } });
       f.items.forEach(function (it, k) { if (it.id === h[1]) { i = k; } });
       return { f: f, i: i, w: known && !h[1] && hasWall(f) };
@@ -2198,7 +2203,7 @@
     });
     /* a hash that names no field (such as #main from "Skip to content") leaves the page as it is */
     window.addEventListener("hashchange", function () {
-      var h0 = decodeURIComponent(location.hash.replace("#", "")).split("/")[0];
+      var h0 = hashText().split("/")[0];
       if (h0 && !wc.some(function (c) { return c.id === h0; })) { return; }
       show(true);
     });
@@ -2219,14 +2224,14 @@
 
   if (page === "experience") {
     var X = C.experience;
-    var yearOf = function (i) { return (careerYears().filter(function (y) { return y.roles.indexOf(i) >= 0; })[0] || {}).year || ""; };
+    var yearsOf = function (i) { return careerYears().filter(function (y) { return y.roles.indexOf(i) >= 0; }).map(function (y) { return "y-" + y.year; }).join(" "); };
     var drawX = function (g) {
       var box = $("#xlist");
       var seenOrg = {};
       box.innerHTML = X.items.filter(function (i) { return g === "all" || i.group === g; }).map(function (i) {
         var aid = seenOrg[i.org] ? "" : ' id="x-' + esc(slug(i.org)) + '"';
         seenOrg[i.org] = 1;
-        return '<li class="tl-i"' + aid + ' data-r="r-' + esc(slug(i.role)) + '" data-y="y-' + esc(yearOf(i)) + '"><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
+        return '<li class="tl-i"' + aid + ' data-r="r-' + esc(slug(i.role)) + '" data-y="' + esc(yearsOf(i)) + '"><div class="tl-d"><span class="k">' + esc(i.period) + "</span>" + (i.current ? '<span class="now">Current</span>' : "") + '</div><article class="tl-c"><div class="tl-h">' + logoTile(i.org, "md") +
           "<div><h3>" + esc(i.role) + '</h3><p class="meta">' + esc(i.org) + " · " + esc(i.place) + "</p></div></div>" + ptsH(i.points) + tagsH(i.tags) + "</article></li>";
       }).join("");
       swapIn(box);
@@ -2238,7 +2243,7 @@
     /* experience.html#x-<organisation> (from a logo on the home page), #r-<role> or #y-<year> (from the chart of years): scroll there
        and light it up briefly; a year lights up all of its roles */
     var xTarget = function () {
-      var h = location.hash.slice(1), find = function () { return $$(".tl-i").filter(function (o) { return h && (o.id === h || o.getAttribute("data-r") === h || o.getAttribute("data-y") === h); }); }, xt;
+      var h = location.hash.slice(1), find = function () { return $$(".tl-i").filter(function (o) { return h && (o.id === h || o.getAttribute("data-r") === h || (o.getAttribute("data-y") || "").split(" ").indexOf(h) >= 0); }); }, xt;
       if (!/^[xry]-[a-z0-9-]+$/.test(h)) { return; }
       xt = find();
       if (!xt.length && $(".fbtn[data-g=all]")) { $(".fbtn[data-g=all]").click(); xt = find(); } /* hidden by a filter */
@@ -2575,7 +2580,7 @@
     $$(".reveal").forEach(reveal);
   }
   if (location.hash.length > 1 && page !== "work") {
-    var target = doc.getElementById(decodeURIComponent(location.hash.slice(1)));
+    var target = doc.getElementById(hashText());
     if (target) { requestAnimationFrame(function () { target.scrollIntoView(); }); }
   }
   }

@@ -496,7 +496,7 @@ window.PORTFOLIO = {
       { group: "ai", current: true, role: "Data Annotation Analyst", org: "Rooya Bangladesh", place: "Full-time · Bangladesh", period: "Sep 2026 – Present",
         points: ["Annotate dashcam footage of moving vehicles, tagging safety-critical events (harsh braking, acceleration, cornering) within an AI Operations team.", "Review road-view and driver-facing footage and analyze how each AI-captured event relates to what is visible.", "Assign the correct driver to captured events to keep records accurate and attributable."],
         tags: ["Video annotation", "Driver behavior analysis", "Event tagging"] },
-      { group: "data", role: "Junior Executive", org: "Aman Graphics & Designs Limited", place: "Dhaka, Bangladesh", period: "Sep 2025 – Aug 2026",
+      { group: "data", role: "Junior Executive", org: "Aman Graphics & Designs Limited", place: "Dhaka, Bangladesh", period: "Sep 2025 – Aug 2026", years: ["2025", "2026"], /* shown on both bars of the chart of years */
         points: ["Performed daily QA and data validation on export-related records for accuracy, legitimacy and compliance in cash incentive claims (Commercial, RMG section).", "Resolved audit observations through targeted data verification, improving submission approval rates.", "Cross-verified multi-source datasets (bank records, internal documents, submissions) across 20+ weekly assignments under strict SOP compliance.", "Worked with 3–5 internal stakeholders to resolve data inconsistencies and reduce rework."],
         tags: ["Data validation", "Compliance", "Auditing", "SOP"] },
       { group: "data", role: "Research Intern", org: "DataKothon Research Lab", place: "Remote", period: "May 2024 – Aug 2025", year: "2025",

@@ -1,0 +1,14 @@
+# secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+.vercel/
+.claude/
+
+# documents with private details: never publish a CV here
+*.pdf
+*.docx
+
+# audit notes stay on this computer while the repository is public
+security/

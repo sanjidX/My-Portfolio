@@ -197,6 +197,15 @@ It has no list of its own. Everything in the scene follows `js/content.js`:
 
 Reduced motion shows one still frame for each scene and cross-fades them as you scroll. Without WebGL, with data saver or if the 3D fails for any reason, the page shows a drawn (SVG) still robot in three poses instead; the words, the chapter rail and every link work the same either way. On a slow device the 3D lowers its own quality (first the glow, then the shadows, then the sharpness).
 
+## Security headers
+
+`vercel.json` tells browsers to run only this site's own scripts and not to show the site inside other sites. Two things to know:
+
+- The two short inline scripts in the HTML files are allowed by fingerprint. If you edit one, the browser console prints a new `sha256-...` value: replace the old one in `vercel.json`.
+- Analytics, a form service or an embedded video will be blocked until its address is added to `Content-Security-Policy` there.
+
+**A job across several years:** in `js/content.js`, add `years: ["2025", "2026"]` to a role and it stands on each of those bars in the chart of years.
+
 ## A real robot model (later)
 
 The robot is built in code, in one function: `makeRobot()` in `js/story.js`. Nothing else in the file knows how it looks, so a real model can replace that one function. It must return the same object:

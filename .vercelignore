@@ -1,0 +1,7 @@
+# files the website does not need
+CNAME
+README.md
+security
+.claude
+*.pdf
+*.docx
