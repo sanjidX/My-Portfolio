@@ -446,18 +446,16 @@
     var id = LYH ? '<div class="ly hx-id ly--poster" id="ly"><div class="ly-view"><span class="ly-ph" aria-hidden="true"></span>' + poster + '<div class="ly-3d"></div></div><div class="ly-ui"><span class="ly-hint k">' +
       esc(LYH.hint) + '</span><button class="btn ly-flip" type="button" aria-pressed="false">' + esc(LYH.flipLabel) + "</button></div></div>" : (p.photo ? portraitH() : "");
     var fig = '<div class="hx-fig' + (LYH ? " hx-fig--ly" : "") + '">' + id + "</div>";
-    /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js); with them off on home,
-       the hero has grid cells that light up under the cursor instead */
+    /* the data strands (strands in content.js) are one fixed layer behind the whole page (js/strands.js) */
     var strands = !!(C.strands && C.strands.enabled && (C.strands.pages || []).indexOf("home") >= 0);
-    /* the lit cells light up when the strands are off */
-    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><canvas class="hx-cells" aria-hidden="true"></canvas><div class="hx-shell"><div class="hx-stage">' + main + fig +
+    return '<div class="hx' + (strands ? " hx--strands" : "") + '" id="hx"><div class="hx-shell"><div class="hx-stage">' + main + fig +
       '<div class="hx-ov" aria-hidden="true"></div></div>' + foot + "</div></div>";
   }
   function heroCanvas() {
     var hx = $("#hx");
     if (!hx) { return; }
-    var stage = $(".hx-stage", hx), ov = $(".hx-ov", hx), cells = $(".hx-cells", hx), name = $(".hero-name", hx), card = null, frame = null;
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, sel = null, seen = true;
+    var stage = $(".hx-stage", hx), ov = $(".hx-ov", hx), name = $(".hero-name", hx), card = null, frame = null;
+    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches, sel = null;
     hxGrab = function () { card = $(".hx-card", hx); frame = $(".hx-frame", hx); };
     hxGrab();
     function sz(w, h) { return Math.round(w) + " × " + Math.round(h) + " px"; }
@@ -486,48 +484,7 @@
       name.addEventListener("pointerleave", hideSel);
     }
 
-    /* without the data strands, the grid lights up near the cursor and fades; the framed portrait (when it stands in for the card) tilts toward the mouse */
-    var cctx = cells && cells.getContext && cells.getContext("2d"), lit = {}, craf = 0, clast = 0, CS = 44, cdpr = 1;
-    function accent() { return window.getComputedStyle(hx).getPropertyValue("--ac").trim() || "#6fe3a9"; }
-    function sizeCells() {
-      cdpr = Math.min(2, window.devicePixelRatio || 1);
-      cells.width = Math.round(hx.offsetWidth * cdpr);
-      cells.height = Math.round(hx.offsetHeight * cdpr);
-    }
-    function drawCells(t) {
-      craf = 0;
-      var dt = clast ? Math.min(64, t - clast) : 16, any = false, c = accent(), k, v, q;
-      clast = t;
-      cctx.setTransform(cdpr, 0, 0, cdpr, 0, 0);
-      cctx.clearRect(0, 0, hx.offsetWidth, hx.offsetHeight);
-      cctx.fillStyle = c;
-      cctx.strokeStyle = c;
-      cctx.lineWidth = 1;
-      for (k in lit) {
-        v = lit[k] -= dt / 1100;
-        if (v <= 0) { delete lit[k]; continue; }
-        any = true;
-        q = k.split(",");
-        cctx.globalAlpha = v * 0.13;
-        cctx.fillRect(q[0] * CS + 1, q[1] * CS + 1, CS - 1, CS - 1);
-        cctx.globalAlpha = v * 0.55;
-        cctx.strokeRect(q[0] * CS + 0.5, q[1] * CS + 0.5, CS, CS);
-      }
-      if (any) { craf = requestAnimationFrame(drawCells); } else { clast = 0; }
-    }
-    var withStrands = hx.classList.contains("hx--strands");
-    function lightAt(x, y) {
-      if (!cctx || !seen || withStrands) { return; }
-      var c0 = Math.floor(x / CS), r0 = Math.floor(y / CS), i, j, v, k;
-      for (i = -2; i <= 2; i++) {
-        for (j = -2; j <= 2; j++) {
-          v = 1 - Math.hypot((c0 + i + 0.5) * CS - x, (r0 + j + 0.5) * CS - y) / (CS * 2.1);
-          k = (c0 + i) + "," + (r0 + j);
-          if (v > 0 && !(lit[k] >= v)) { lit[k] = v; }
-        }
-      }
-      if (!craf) { craf = requestAnimationFrame(drawCells); }
-    }
+    /* the framed portrait (when it stands in for the card) tilts toward the mouse */
     var rx = 0, ry = 0, trx = 0, try2 = 0, traf = 0;
     function tilt() {
       traf = 0;
@@ -541,8 +498,6 @@
     if (fine && !reduce) {
       hx.addEventListener("pointermove", function (e) {
         if (e.pointerType !== "mouse") { return; }
-        var hr = hx.getBoundingClientRect();
-        lightAt(e.clientX - hr.left, e.clientY - hr.top);
         if (!card) { return; }
         var r = frame.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / Math.max(r.width, 1), dy = (e.clientY - (r.top + r.height / 2)) / Math.max(r.height, 1);
         try2 = Math.max(-1, Math.min(1, dx / 1.6)) * 9;
@@ -557,12 +512,11 @@
     /* animation stops off screen (the card pauses itself) */
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) {
-        seen = en[0].isIntersecting;
-        hx.classList.toggle("is-idle", !seen);
+        hx.classList.toggle("is-idle", !en[0].isIntersecting);
       }).observe(hx);
     }
 
-    function layout() { if (cctx) { sizeCells(); } if (sel) { showSel(); } }
+    function layout() { if (sel) { showSel(); } }
     if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(hx); } else { window.addEventListener("resize", layout); }
     layout();
   }
@@ -846,9 +800,10 @@
   function s3Load() {
     var F = siteFonts(), late = setTimeout(function () { root.classList.remove("s3-wait"); }, 6000);
     Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidScenes ? 0 : need("js/scenes.js"),
-      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif, "800 expanded 200px " + F.wide]), $(".set3,.ax-3d") ? setData() : null]).then(function (all) {
+      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif, "800 expanded 200px " + F.wide]), $(".set3,.ax-3d,.cgrid") ? setData() : null]).then(function (all) {
       s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: Object.assign({ sets: all[3] }, S3W), fonts: F, fail: s3Fail });
       if (stackAt >= 0) { s3.ctl.pick("skills", stackAt); }
+      if (certAt >= 0) { s3.ctl.pick("certs", certAt); }
       /* 3D runs: from here a place waits on its plain background until its scene is ready, so flat and 3D never mix. If the first
          scene is still not there after 15 seconds, the flat drawings come back until it is */
       clearTimeout(late);
@@ -865,7 +820,8 @@
      all of its details in tabs. One card is in front; the next one shows at the edge, and only the one in front moves and can be used.
      The track moves on a spring: it follows a drag 1:1 once the drag is clearly sideways (so the page still scrolls), resists past the ends,
      and on release is thrown to the card nearest where the flick would come to rest, keeping the finger's speed. A drag on a scene turns
-     the scene instead. The names under the cards, the arrows, the arrow keys and a sideways trackpad swipe drive the same spring. */
+     the scene instead. The glass control that floats beside the cards (arrows and one mark per project),
+     the arrow keys and a sideways trackpad swipe drive the same spring. */
   function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
   function projectCardsH(list) {
     var W = C.work.carousel || {}, n = list.length;
@@ -890,23 +846,24 @@
         "</div></article></li>";
     }).join("");
     return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
-      '<div class="pj-ctl"><button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
-      '<div class="pj-names">' + list.map(function (e, i) { return '<button type="button" data-i="' + i + '" data-v="' + esc(e.x.visual) + '" title="' + esc(e.x.title) + '"><span>' + esc(e.x.label || e.x.title) + "</span></button>"; }).join("") + "</div>" +
-      '<button class="icon-btn pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div>" +
+      '<div class="pj-rail"><div class="pj-dock" role="group" aria-label="' + esc(W.choose || W.label || "") + '"><button class="pj-arr pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<div class="pj-dots">' + list.map(function (e, i) { return '<button type="button" data-i="' + i + '" data-v="' + esc(e.x.visual) + '" aria-label="' + esc(e.x.title) + '"><i></i><span aria-hidden="true">' + esc(e.x.label || e.x.title) + "</span></button>"; }).join("") + "</div>" +
+      '<span class="pj-count" aria-hidden="true"></span><button class="pj-arr pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div></div>" +
       '<p class="sr" aria-live="polite"></p></div>';
   }
   function projectCarousel(list) {
     var car = $(".pj-car");
     if (!car) { return; }
     var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
-    var names = $$(".pj-names button", car), live = $$("[aria-live]", car).pop(), front = -1, PL = C.work.play || {};
+    var names = $$(".pj-dots button", car), count = $(".pj-count", car), live = $$("[aria-live]", car).pop(), front = -1, PL = C.work.play || {};
     var mods = slides.map(function (s, i) { var x = list[i].x; return window.SanjidCards ? window.SanjidCards.play($(".pj", s), { visual: x.visual, play: PL[x.visual], words: PL, shots: scInfo(list[i]).shots }) : { active: function () {} }; });
     /* the card in front is the one in use: the others rest, and cannot be reached with Tab */
     function setFront() {
       if (idx === front) { return; }
       front = idx;
       slides.forEach(function (s, i) { var on = i === idx; s.classList.toggle("is-front", on); $(".pj", s).inert = !on; mods[i].active(on); });
-      names.forEach(function (b, i) { if (i === idx) { b.setAttribute("aria-current", "true"); if (b.parentNode.scrollWidth > b.parentNode.clientWidth) { b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" }); } } else { b.removeAttribute("aria-current"); } });
+      names.forEach(function (b, i) { if (i === idx) { b.setAttribute("aria-current", "true"); } else { b.removeAttribute("aria-current"); } });
+      count.textContent = (idx + 1) + "/" + n;
     }
     var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
     var step = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
@@ -916,10 +873,10 @@
       var cs = window.getComputedStyle(view), gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
       vw = Math.max(1, view.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
       step = slides[0].offsetWidth + gap;
-      max = Math.max(0, n * step - gap - vw);
+      /* every card, the last one too, comes to rest at the left edge, so the control beside it always has its place */
+      max = (n - 1) * step;
       snaps = [];
-      for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
-      idx = Math.min(idx, snaps.length - 1);
+      for (var k = 0; k < n; k++) { snaps.push(k * step); }
     }
     function nearest(pos) {
       var b = 0;
@@ -947,9 +904,9 @@
       live.textContent = fill(SC.live || "{title}", { n: idx + 1, total: n, title: list[idx].x.title });
     }
     function goIdx(i, user) {
-      var m = snaps.length;
+      var m = snaps.length, was = idx;
       idx = ((i % m) + m) % m;
-      go(snaps[idx]);
+      go(snaps[idx], undefined, Math.abs(idx - was) > 1 ? 0.7 : 0.52); /* a longer way takes a little longer */
       if (user) { say(); }
     }
 
@@ -1149,15 +1106,87 @@
     return '<span class="mks">' + list.map(markH).join("") + "</span>";
   }
   function certId(c) { return "c-" + slug(c.title); }
-  /* the first certs.home.count certificates; the button under them opens the rest in place (and closes them again) */
+  /* the card of a certificate, flat: what shows until its 3D twin is ready (js/scenes.js, certs) and where 3D cannot run */
+  function certCardH(c) { return '<div class="pc" aria-hidden="true">' + issuerMarks(c.issuer) + "<b>" + esc(c.title) + "</b><span>" + esc(c.issuer) + " · " + esc(c.issued) + "</span></div>"; }
+  /* the place of the card. There is one for the page: it moves to whichever certificate is chosen */
+  var certAt = -1;
+  function certStage() {
+    var d = doc.createElement("div");
+    d.className = "crv";
+    d.innerHTML = '<div class="crv-c"></div>';
+    if (s3OK()) { d.classList.add("set3"); d.setAttribute("data-s3", "certs"); d.setAttribute("data-live", "drag"); }
+    return { el: d, show: function (i) { certAt = i; $(".crv-c", d).innerHTML = certCardH(C.certs.items[i]); if (s3.ctl) { s3.ctl.pick("certs", i); } } };
+  }
+  function certMoreH(c) { /* what the certificate covers, and the link to the credential */
+    var sk = c.skills || [], Hm = C.certs.home || {};
+    return (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || Hm.skills) + "</span>" + tagsH(sk) : "") +
+      (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(Hm.open) + NE + "</a>" : "");
+  }
+  function certWhen(c) { return fill((C.certs.home || {}).issued, { date: c.issued }) + (c.length ? " · " + c.length : ""); }
+  /* changes the page without moving what the visitor is looking at: el stays where it is on the screen */
+  function holdStill(el, change) {
+    var y = el.getBoundingClientRect().top;
+    change();
+    y = el.getBoundingClientRect().top - y;
+    if (Math.abs(y) > 1) { window.scrollBy({ top: y, behavior: "instant" }); }
+  }
+  /* home: the first certs.home.count certificates; the button under them opens the rest in place (and closes them again). Choosing one
+     opens its details and its card under its row; choosing another puts that one there instead */
   function credentialsH() {
     var Hm = C.certs.home || {}, all = C.certs.items, n = Math.min(Hm.count || all.length, all.length);
-    return setH("certs", "set3--wide") + '<ul class="crg" id="crg">' + all.map(function (c, i) {
-      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<div class="cr-b"><h3>' + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + " · " + esc(c.issued) + "</p></div></a></li>";
+    return '<ul class="crg" id="crg">' + all.map(function (c, i) {
+      return "<li" + (i < n ? ' class="reveal"' : ' class="cr-x" hidden') + '><a class="cr" data-i="' + i + '" aria-expanded="false" href="certifications.html#' + esc(certId(c)) + '">' + issuerMarks(c.issuer) + '<div class="cr-b"><h3>' + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + " · " + esc(c.issued) + "</p></div></a></li>";
     }).join("") + "</ul>" +
       (n < all.length ? '<div class="cr-more-row"><button class="btn cr-more" type="button" aria-expanded="false" aria-controls="crg">' + esc(fill(Hm.showAll || "Show all ({n})", { n: all.length })) + "</button></div>" : "");
   }
-  function certsMore() {
+  function certsPick() {
+    var list = $("#crg"), Hm = C.certs.home || {}, links = $$(".cr", list), at = -1, stage = certStage(), wide = window.matchMedia("(min-width:900px)"), late = 0;
+    var box = doc.createElement("li"), d;
+    box.className = "crp"; box.id = "crp"; box.hidden = true;
+    box.innerHTML = '<div class="crp-o"><div class="crp-in" role="region"><div class="crp-d"></div><button class="icon-btn crp-x" type="button" aria-label="' + esc(Hm.close) + '">' + icon(IC.close) + "</button></div></div>";
+    d = $(".crp-d", box); d.parentNode.insertBefore(stage.el, d);
+    list.appendChild(box);
+    /* under the row the chosen one stands in: one certificate wide on phones, two on wider screens */
+    function place() {
+      var li = links[at].parentNode, open = links.map(function (a) { return a.parentNode; }).filter(function (x) { return !x.hidden; }), k = open.indexOf(li);
+      if (wide.matches && k % 2 === 0) { li = open[k + 1] || li; }
+      if (li.nextElementSibling !== box) { li.parentNode.insertBefore(box, li.nextElementSibling); }
+    }
+    function mark() { links.forEach(function (a, i) { a.setAttribute("aria-expanded", String(i === at)); if (i === at) { a.setAttribute("aria-controls", "crp"); } else { a.removeAttribute("aria-controls"); } }); }
+    function words(c) { d.innerHTML = '<p class="k">' + esc(certWhen(c)) + '</p><h3>' + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" + certMoreH(c); $(".crp-in", box).setAttribute("aria-label", c.title); }
+    function pick(i) {
+      var was = at, a = links[i];
+      clearTimeout(late);
+      at = i; mark(); stage.show(i); words(C.certs.items[i]);
+      if (was >= 0) { holdStill(a, place); fadeIn(d); }
+      else { place(); box.hidden = false; void box.offsetWidth; }
+      box.classList.add("is-open");
+      /* all of it in view, as far as it fits */
+      late = setTimeout(function () {
+        var r = box.getBoundingClientRect(), top = a.getBoundingClientRect().top - 96, over = Math.min(r.bottom + 24 - window.innerHeight, top);
+        if (over > 0) { window.scrollBy({ top: over, behavior: reduce ? "auto" : "smooth" }); }
+      }, reduce ? 0 : was < 0 ? 420 : 60);
+    }
+    function shut(focus) {
+      if (at < 0) { return; }
+      var a = links[at];
+      clearTimeout(late); at = -1; mark(); box.classList.remove("is-open");
+      if (focus) { a.focus({ preventScroll: true }); }
+      late = setTimeout(function () { box.hidden = true; }, reduce ? 0 : 420);
+    }
+    links.forEach(function (a, i) {
+      a.addEventListener("click", function (e) {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; } /* a new tab still opens the full page */
+        e.preventDefault();
+        if (i === at) { shut(); } else { pick(i); }
+      });
+    });
+    $(".crp-x", box).addEventListener("click", function () { shut(true); });
+    box.addEventListener("keydown", function (e) { if (e.key === "Escape") { shut(true); } });
+    wide.addEventListener("change", function () { if (at >= 0) { place(); } });
+    return { lines: function () { if (at < 0) { return; } if (links[at].parentNode.hidden) { clearTimeout(late); at = -1; mark(); box.classList.remove("is-open"); box.hidden = true; } else { place(); } } };
+  }
+  function certsMore(picker) {
     var b = $("#credentials .cr-more"), Hm = C.certs.home || {};
     if (!b) { return; }
     b.addEventListener("click", function () {
@@ -1166,11 +1195,35 @@
         li.hidden = !open;
         if (open && !reduce && li.animate) { li.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 8) * 40, easing: "cubic-bezier(.2,.75,.2,1)", fill: "backwards" }); }
       });
+      picker.lines();
       b.setAttribute("aria-expanded", String(open));
       b.textContent = open ? (Hm.showLess || "Show fewer") : fill(Hm.showAll || "Show all ({n})", { n: C.certs.items.length });
       if (open && extra[0]) { var a = $("a", extra[0]); if (a) { a.focus({ preventScroll: true }); } }
       else if (!open) { var sec = $("#credentials"); if (sec && sec.getBoundingClientRect().top < 0) { sec.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); } }
     });
+  }
+  /* the certifications page: every certificate has its details there; its card opens beside them, one at a time */
+  function certsPage() {
+    var cards = $$(".cert"), Hm = C.certs.home || {}, stage = certStage(), at = -1;
+    function pick(i, quiet) {
+      var el = cards[i], b;
+      function change() {
+        if (at >= 0) { cards[at].classList.remove("is-picked"); b = $(".cert-b", cards[at]); b.setAttribute("aria-expanded", "false"); b.textContent = Hm.show; }
+        if (i === at) { at = -1; stage.el.hidden = true; return; }
+        at = i; stage.show(i); stage.el.hidden = false; el.classList.add("is-picked"); el.appendChild(stage.el);
+        b = $(".cert-b", el); b.setAttribute("aria-expanded", "true"); b.textContent = Hm.hide;
+      }
+      holdStill(el, change);
+      if (at === i) { if (!quiet) { fadeIn(stage.el); } s3Scan(); var r = el.getBoundingClientRect(), over = r.top < 96 ? r.top - 96 : Math.max(0, Math.min(r.bottom + 24 - window.innerHeight, r.top - 96)); if (!quiet && over) { window.scrollBy({ top: over, behavior: reduce ? "auto" : "smooth" }); } }
+    }
+    cards.forEach(function (el, i) {
+      el.addEventListener("click", function (e) {
+        if (e.target.closest("a,.crv") || String(window.getSelection())) { return; }
+        if (e.target.closest(".cert-b") || i !== at) { pick(i); }
+      });
+    });
+    function hash() { var i = cards.indexOf(doc.getElementById(decodeURIComponent(location.hash.slice(1)))); if (i >= 0 && i !== at) { pick(i, true); } }
+    window.addEventListener("hashchange", hash); hash();
   }
 
   /* ---------- home: the moving sections (Results, About, Process, Explore, Contact) ----------
@@ -1405,8 +1458,8 @@
       stack();
       put("experience", wrap(secHead(XH.heading, null, { label: XH.more, href: "experience.html" }) + experienceH()), "sec");
       put("education", wrap(secHead(EdH.heading, null, { label: EdH.more, href: "education.html" }) + educationH()), "sec");
-      put("credentials", wrap(secHead(CeH.heading, null, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
-      certsMore();
+      put("credentials", wrap(secHead(CeH.heading, CeH.intro, { label: CeH.more, href: "certifications.html" }) + credentialsH()), "sec");
+      certsMore(certsPick());
       s3Scan();
 
       var btns = [];
@@ -2192,12 +2245,11 @@
 
   if (page === "certs") {
     var Ce = C.certs;
-    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline, "", "certs") + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
-      var sk = c.skills || [];
-      return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">Issued ' + esc(c.issued) + (c.length ? " · " + esc(c.length) : "") + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
-        (c.about ? '<p class="cdesc">' + esc(c.about) + "</p>" : "") + (sk.length ? '<span class="k sk">' + esc(c.skillsLabel || "Skills covered") + "</span>" + tagsH(sk) : "") +
-        (c.url ? '<a class="btn" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">View credential' + NE + "</a>" : "") + "</article>";
+    put("pg", '<div class="wrap page">' + pHead(Ce.heading, Ce.tagline) + '<h2 class="sr">Certificates</h2><div class="cgrid">' + Ce.items.map(function (c) {
+      return '<article class="cert reveal" id="' + esc(certId(c)) + '"><div class="cert-in"><div class="cert-top">' + issuerMarks(c.issuer) + '<span class="k">' + esc(certWhen(c)) + "</span></div><h3>" + esc(c.title) + '</h3><p class="meta">' + esc(c.issuer) + "</p>" +
+        certMoreH(c) + '<button type="button" class="cert-b" aria-expanded="false">' + esc(Ce.home.show) + "</button></div></article>";
     }).join("") + '</div><div class="cta-row"><a class="btn" href="' + esc(C.contact.linkedin) + '" target="_blank" rel="noopener noreferrer">See all on LinkedIn' + NE + "</a></div></div>");
+    certsPage();
   }
 
   /* ---------- story page (story.html) ----------

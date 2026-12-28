@@ -12,6 +12,10 @@ Plain HTML, CSS and JavaScript. No build step.
 - **Light and dark:** the sun/moon button in the bar switches the theme and remembers the choice; until a visitor chooses, the site follows the device's setting. A short script at the top of each page sets the theme before anything is drawn, so there is no flash. My story is always dark (its 3D scene is a dark room). The button's words are in the `theme` block.
 - Link previews: once the site is live, change `assets/og-image.jpg` in the `og:image` meta tag of each page to the full web address of that image.
 
+## The background
+
+Behind everything lie large, slowly moving sheets with lit edges and soft shadows (`js/backdrop.js`, plain WebGL). They scroll slower than the page and a soft light follows the mouse. The colours come from `--bg` and `--st1` to `--st3` in `css/style.css`; `backdrop.pages` in `js/content.js` says where it shows, and `enabled: false` turns it off. With reduced motion it stands still; without WebGL a soft gradient takes its place.
+
 ## Data strands (every page)
 
 The glowing strands behind each page are streams of data. On the inner pages they enter as one bundle at the left and fan out behind the page title (or the robot, on My story). On the home page they are one trail: they come out from behind the ID card, open out, weave down the whole page behind the sections and gather again into the email button in Contact. They gather where the visitor points; a light packet that passes through that bright knot gets labeled and turns mint, and a click on empty space sends a pulse along every strand. The code is `js/strands.js`; the settings are in `js/content.js`, in the `strands` block:
@@ -56,10 +60,10 @@ The home page is one long column on one grid (the bar, the hero and every sectio
 
 ## Results in numbers (home page)
 
-`impact.items` is a list, and the sculpture beside it (`figures` in `js/scenes.js`) shows the chosen one. The figure rises out of a plinth, and around it stands one piece for each thing it counts: the number is read from `value`, so "4,000+" gives 4,000 bars (6,000 at most). When another result is chosen, the same pieces fly into its shape.
+`impact.items` is a list, and the sculpture beside it (`figures` in `js/scenes.js`) shows them one after the other. The figure stands on a polished drum and rolls like a counter: every sign runs up over the drum while the next comes from below, digits by way of the ones before them. Around it stands one piece for each thing it counts: the number is read from `value`, so "4,000+" gives 4,000 bars (6,000 at most). When the result changes, the same pieces fly into its shape.
 
 - **`shape`:** `ring` (marks on a gauge), `cards` (upright sheets), `wave` (a recording bent into a disc) or `wall` (small tiles read by a scan line). **`piece`** is the line that says what one piece is; keep it in step with `value`.
-- It goes on by itself every `impact.every` seconds, waits while the pointer is on it, and stops for good once a visitor chooses. Never with reduced motion.
+- It goes on by itself every `impact.every` seconds, round and round. Choosing a result in the list goes straight to it and keeps it twice as long. It waits only while the pointer or the keyboard is on a line of the list, or while the sculpture is being turned. Never by itself with reduced motion.
 
 ## How tight is a tight box? (the Dashcam case study)
 
@@ -105,12 +109,12 @@ Six more 3D objects stand beside the sections after the projects. They are also 
 
 | Object | Where | Made from |
 | --- | --- | --- |
-| `figures`: a figure on a plinth among the pieces it counts | Results in numbers | `impact.items` |
+| `figures`: a counter whose figures roll, among the pieces it counts | Results in numbers | `impact.items` |
 | `layers`: plates of glass over one labeled item | How I keep quality high | `process.steps` |
 | `skills`: a wall of blocks that turns over with the tabs | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
 | `career`: a staircase with one bar per year, the current one on top. Pointing at a bar lists that year's roles; clicking opens their details | Roles; the experience page | `experience.items` (a role stands on the year it started, or on its own `year`); words in `experience.chart` |
 | `degrees`: books, a cap and the school crests | Degrees; the education page | `education.degrees` |
-| `certs`: a turning ring of certificates | Certifications; the certifications page | `certs.items` |
+| `certs`: the chosen certificate on a stand | Certifications; the certifications page (one at a time) | `certs.items` |
 
 The camera steps back by itself until the whole object fits its place (`fit`). Without 3D these places are left out and each section keeps its plain, full-width layout; the quality section then shows its drawn layers. With reduced motion the objects stand still. The numerals and years are set in Mona Sans (`assets/fonts/OFL-MonaSans.txt`), which loads together with the objects.
 
@@ -122,7 +126,7 @@ Every project in `work.categories` becomes a card, in the order written. Each ca
 - **Close-ups:** the numbered labels, and the marked steps under "How I worked", fly the camera to the part they name (`closeups`).
 - **Words:** `work.play`, one entry per `visual`: `all` and each mode's `say` are the line under the scene, `dial` is the slider. The figures beside the slider are worked out in `READ` in `js/cards.js`. The box's overlap is real geometry (its box is measured from the car); the voiceover dial shows the visitor's own score, never the project's.
 - **A new scene** becomes playable with a `player` in `js/scenes.js`, a `hit` list (which parts can be held) and an entry in `work.play`. Without them the card still shows its scene and details.
-- **Moving between cards:** the names under them, the arrows, the arrow keys, a swipe on the words, a sideways trackpad swipe, or a press on the card at the edge. It does not move by itself. Only the card in front is drawn and can be used.
+- **Moving between cards:** the glass control that floats at their right side (an arrow at each end, one mark per project; on phones the arrows and a count, and it travels along with the card), the arrow keys, a swipe on the words, a sideways trackpad swipe, or a press on the card at the edge. It does not move by itself. Only the card in front is drawn and can be used.
 - **Without 3D** the cards show the flat drawings and the same details, with no controls.
 
 ## Technical stack and skill logos (home page and skills page)
@@ -139,7 +143,7 @@ A skill with no entry gets its group's `icon`. A name may leave out its level or
 
 ## Certifications (home page and certifications page)
 
-Every certificate is an entry in `certs.items`: `title`, `issuer`, `issued`, `length` (as the certificate gives it), `about`, `skills` (or other tasks, with `skillsLabel`) and `url`, the credential's own page (the LinkedIn Learning certificates link to `linkedin.com/learning/certificates/<certificate ID>`; "View credential" is hidden while it is empty). The certifications page shows them all, in order. The home page shows the first `certs.home.count` (4) and a **Show all certifications** button that opens the rest in place; each card opens its certificate on the certifications page. The story page's archive takes the same first four.
+Every certificate is an entry in `certs.items`: `title`, `issuer`, `issued`, `length` (as the certificate gives it), `about`, `skills` (or other tasks, with `skillsLabel`) and `url`, the credential's own page (the LinkedIn Learning certificates link to `linkedin.com/learning/certificates/<certificate ID>`; "View credential" is hidden while it is empty). The certifications page shows them all, in order. The home page shows the first `certs.home.count` (4) and a **Show all certifications** button that opens the rest in place. Choosing a certificate, on either page, shows its details and its own card, one at a time; choosing another replaces it. The card is drawn from the entry's words and marks (`S.certs` in `js/scenes.js`, `certCardH` in `js/main.js` without 3D). The story page's archive takes the same first four.
 
 The marks beside each certificate are set per issuer in `certs.issuers`, the same way as skill logos; a file with its own extension (`"disasterready.png"`) is used as it is. UNICEF and BCG are from Wikimedia Commons, Forage's gem from its own logo and DisasterReady's mark from its site icon.
 ## Scroll motion (home page)

@@ -322,11 +322,6 @@
       x.globalCompositeOperation = "destination-in"; v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(0.3, "rgba(0,0,0,1)"); v.addColorStop(0.75, "rgba(0,0,0,.6)"); v.addColorStop(1, "rgba(0,0,0,0)");
       x.fillStyle = v; x.fillRect(0, 0, 64, 256); return ctex(c);
     }
-    function gridTex() {
-      var c = cv(256, 256), x = c.getContext("2d");
-      x.fillStyle = "#000"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#fff"; x.fillRect(0, 0, 256, 2); x.fillRect(0, 0, 2, 256);
-      var t = ctex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(120, 120); return t;
-    }
     function fuzzNormal() { /* the plush: a soft fine grain in the normals */
       var n = 128, c = cv(n, n), x = c.getContext("2d"), h = new Float32Array(n * n), b = new Float32Array(n * n), r = rng(7), i, j, k, d = x.createImageData(n, n);
       for (i = 0; i < n * n; i++) { h[i] = r(); }
@@ -363,7 +358,7 @@
     var amb = new T.AmbientLight(0x8fa4c8, 0.3), key = new T.SpotLight(0xd6e4ff, 60, 0, 0.5, 1, 1.4), rimA = new T.DirectionalLight(0xbcd0ff, 1.4), rimB = new T.DirectionalLight(COL.ac.getHex(), 0.6), portalL = new T.PointLight(COL.ac.getHex(), 0, 9, 2);
     key.castShadow = true; key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 4; key.shadow.camera.near = 1; key.shadow.camera.far = 18;
     scene.add(amb, key, key.target, rimA, rimA.target, rimB, rimB.target, portalL);
-    var floor = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshStandardMaterial({ color: 0x08090c, roughness: 0.92, metalness: 0, emissive: 0xffffff, emissiveMap: gridTex(), emissiveIntensity: 0.03 }));
+    var floor = new T.Mesh(new T.PlaneGeometry(220, 220), new T.MeshStandardMaterial({ color: 0x08090c, roughness: 0.92, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
     var shafts = [], motes;

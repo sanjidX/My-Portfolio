@@ -104,6 +104,8 @@ window.PORTFOLIO = {
      trail (home only): instead of fanning out at the top, the strands start behind the ID card, run down the whole page behind the
      sections and gather into the email button in Contact. floor is how faint they get while a section fills the screen (between
      sections they come up a little); at the top and at Contact they are at full strength. enabled: false gives home the top fan. */
+  /* the ground of every page: a lit surface of soft folds (js/backdrop.js). pages: where it shows (the story page has its own 3D room) */
+  backdrop: { enabled: true, pages: ["home", "work", "education", "experience", "skills", "certs"] },
   strands: {
     enabled: true,
     pages: ["home", "work", "education", "experience", "skills", "certs", "story"],
@@ -155,8 +157,8 @@ window.PORTFOLIO = {
      wall (small tiles read by a scan line). piece says what one piece is. every: seconds before it goes on by itself */
   impact: {
     heading: "Results in numbers",
-    intro: "Pick a result. Every piece around the figure stands for one of what it counts.",
-    every: 7,
+    intro: "The results roll by on their own, or pick one. Every piece around the figure stands for one of what it counts.",
+    every: 5, /* seconds each result stays */
     items: [
       { value: "100%", label: "accuracy on Bengali audio transcription", shape: "ring", piece: "100 marks, one for each percent" },
       { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "cards", piece: "100 sheets, one for each percent" },
@@ -190,6 +192,7 @@ window.PORTFOLIO = {
       slide: "{n} of {total}",
       prev: "Previous project",
       next: "Next project",
+      choose: "Choose a project",
       label: "Projects",
       tabs: { brief: "Brief", steps: "How I worked", focus: "Focus", results: "Results" },
       facts: { role: "Role", engagement: "Engagement" },
@@ -560,7 +563,7 @@ window.PORTFOLIO = {
   certs: {
     heading: "Certifications",
     tagline: "Credentials from Microsoft and LinkedIn Learning, UNICEF, BCG and DisasterReady.",
-    home: { heading: "Certifications", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer" },
+    home: { heading: "Certifications", intro: "Select a certification to see its details and its card.", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer", close: "Close", show: "Show the card", hide: "Hide the card", open: "View credential", issued: "Issued {date}", skills: "Skills covered" },
     issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "UNICEF": ["unicef"], "BCG via Forage": ["bcg", "forage"], "DisasterReady": ["disasterready.png"] },
     items: [
       { title: "Career Essentials in Generative AI", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 43 min",

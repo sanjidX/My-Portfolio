@@ -33,7 +33,6 @@
   --shadow:0 2px 6px rgba(0,0,0,.35),0 36px 80px -40px rgba(0,0,0,.95);
   --glow:rgba(111,227,169,.2); --glow2:rgba(112,138,255,.11); --spot:rgba(242,239,231,.08);
   --pri-bg:linear-gradient(180deg,#fffdf7,#e3ded0); --pri-tx:#0d0e10;  /* primary buttons */
-  --grid:rgba(255,255,255,.045);
   --aur:color-mix(in srgb,var(--dq) 20%,transparent);  /* the light at the top of the page */
   --st1:#6fe3a9; --st2:#53d0c4; --st3:#708aff;         /* the data strands */
   --cv:#0b0e11;                                         /* the ground of a project card, where its words stand */
@@ -68,7 +67,6 @@
   --st1:#0fc47c; --st2:#06a8a0; --st3:#5a86f7;
   --cv:#ffffff;
   --pri-bg:linear-gradient(180deg,#1b2023,#07080a); --pri-tx:#f6faf8;
-  --grid:rgba(8,20,16,.06);
   color-scheme:light;
 }
 
@@ -226,11 +224,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hero{--ac:var(--dq);--ac2:var(--dq2);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d10;position:relative}
 :root[data-theme=light] #hero{--glow:rgba(47,206,138,.42);--acs:rgba(47,206,138,.15);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
-/* a fine grid; with the data strands off, the cells near the cursor light up on the canvas above it (same 44px cells, same origin) */
-.hx::before,.hx-cells{-webkit-mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%);mask-image:radial-gradient(85% 80% at 62% 42%,#000 30%,transparent 82%)}
-.hx::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px}
-.hx-cells{position:absolute;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
-/* the data strands (js/strands.js): one fixed layer behind every page, in place of the hero's lit cells. In the hero a scrim between
+/* the ground (js/backdrop.js): a lit surface of soft folds, fixed behind everything. The gradients are what shows before it is drawn and
+   where it cannot run */
+.depth{position:fixed;left:0;top:0;z-index:-2;width:100%;height:100%;overflow:hidden;pointer-events:none;background:radial-gradient(60% 46% at 18% 12%,color-mix(in srgb,var(--st3) 9%,transparent),transparent),radial-gradient(70% 60% at 86% 34%,color-mix(in srgb,var(--st1) 8%,transparent),transparent),radial-gradient(90% 60% at 40% 104%,color-mix(in srgb,var(--st2) 8%,transparent),transparent)}
+.depth canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s var(--ease)}
+.depth.is-on canvas{opacity:1}
+/* the data strands (js/strands.js): one fixed layer behind every page. In the hero a scrim between
    them and the text keeps the words on dark background; it comes in with the strands */
 .strands{position:fixed;left:0;top:0;z-index:-1;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity .8s var(--ease)}
 .strands.is-on{opacity:1}
@@ -242,9 +241,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .contact .mail{transition:border-color .25s,box-shadow .6s var(--ease)}
 .contact.is-linked .mail{border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 0 0 4px var(--acs),0 0 36px -10px var(--ac)}
 @media(prefers-reduced-transparency:reduce){.strands.is-on~main .contact{background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(var(--sf),var(--sf)) padding-box,var(--rim) border-box}}
-/* the trail passes behind the section headings: a halo in the page colour keeps their small text clear */
-.strands.is-on~main .shead h2{text-shadow:0 0 14px var(--bg),0 0 6px var(--bg)}
-.strands.is-on~main .shead .sub{width:fit-content;background:color-mix(in srgb,var(--bg) 74%,transparent);box-shadow:0 0 14px 10px color-mix(in srgb,var(--bg) 74%,transparent)}
+/* the trail passes behind the section headings: a halo in the page colour, close around the letters, keeps their small text clear */
+.strands.is-on~main .shead h2,.strands.is-on~main .shead .sub{text-shadow:0 0 14px var(--bg),0 0 6px var(--bg)}
+.strands.is-on~main .shead .sub{text-shadow:0 0 3px var(--bg),0 0 8px var(--bg),0 0 14px var(--bg)}
 /* on narrow screens the fan reaches over the intro lines of the other pages: a halo in the page colour keeps them clear */
 @media(max-width:999px){.strands.is-on~* .phead .plead{background:color-mix(in srgb,var(--bg) 70%,transparent);box-shadow:0 0 14px 8px color-mix(in srgb,var(--bg) 70%,transparent)}}
 @media(max-width:999px){.hx--strands .hx-main::before{inset:-14px calc(-1 * var(--gut)) -30px;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 85%,transparent) calc(100% - 34px),transparent)}}
@@ -413,7 +412,7 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 /* selected projects: a carousel of 3D modules. js/main.js moves the track on a spring and builds the cards, js/cards.js makes them
    playable. The scene fills the card; the words stand over its right side (under it on narrow screens), and the scene is framed in the
    part they leave open (.pj-free). The next card shows at the edge of the screen */
-.pj-car{position:relative;--side:max(var(--gut),calc((100vw - var(--wrap)) / 2 + var(--gut)))}
+.pj-car{position:relative;display:flow-root;--side:max(var(--gut),calc((100vw - var(--wrap)) / 2 + var(--gut)))}
 .pj-view{margin:-20px calc(var(--side) * -1) -44px;padding:20px var(--side) 76px;overflow:hidden;touch-action:pan-y}
 .pj-car.is-drag{-webkit-user-select:none;user-select:none}
 .pj-track{display:flex;column-gap:20px}
@@ -423,7 +422,6 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .pj-s:not(.is-front) .pj{opacity:.5}
 .pj-s:not(.is-front):hover .pj{opacity:.8}
 [data-v=video]{--c:var(--l3)}[data-v=transcript]{--c:var(--l2)}[data-v=context]{--c:var(--l4)}[data-v=voice]{--c:var(--ac2)}[data-v=dataset]{--c:var(--l5)}
-.pj-names [data-v=noise]{--c:var(--ac)}
 .pj-viz{position:absolute!important;inset:0;z-index:-2}
 .pj-viz>svg{position:absolute;left:3%;top:20%;width:60%;height:auto}
 .pj .s3--drag.is-part{cursor:pointer}
@@ -508,16 +506,26 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
 .pj-go{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin-top:auto;padding-top:4px;border-top:1px solid var(--ln);color:var(--tx);font-weight:500;font-size:.95rem}
 .pj-go .arr{transition:transform .3s var(--ease)}
 .pj-go:hover .arr{transform:translateX(4px)}
-/* under the cards: every project by name, between the arrows */
-.pj-ctl{position:relative;display:flex;align-items:center;gap:14px}
-.pj-ctl .icon-btn{flex:none;width:44px;height:44px;margin:0}
-.pj-names{flex:1;display:flex;min-width:0;overflow-x:auto;scrollbar-width:none}
-.pj-names::-webkit-scrollbar{display:none}
-.pj-names button{position:relative;flex:1 0 auto;min-height:44px;padding:0 12px;border:0;background:none;color:var(--mu);font:500 .88rem/1 var(--sans);white-space:nowrap;transition:color .2s}
-.pj-names button::before{content:"";position:absolute;left:3px;right:3px;top:0;height:3px;border-radius:3px;background:var(--ln2);transition:background .3s}
-.pj-names button:hover,.pj-names button[aria-current]{color:var(--tx)}
-.pj-names button[aria-current]::before{background:var(--c)}
-.pj-names button:focus-visible{outline-offset:-3px}
+/* beside the cards: a narrow pane of glass that floats in the gap at their right, with an arrow at each end and one mark per project in
+   its colour. It is quiet until it is pointed at (or reached with the keyboard); a mark then says which project it is */
+.pj-rail{position:absolute;top:0;bottom:32px;right:0;width:48px;display:flex;align-items:center;pointer-events:none;z-index:3}
+.pj-dock{--gl:color-mix(in srgb,var(--sf2) 34%,transparent);position:relative;display:grid;justify-items:center;gap:2px;width:48px;padding:4px;border-radius:999px;background:linear-gradient(160deg,color-mix(in srgb,var(--tx) 9%,transparent),transparent 46%),var(--gl);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 13%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tx) 16%,transparent),0 18px 40px -20px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);opacity:.78;pointer-events:auto;transition:opacity .35s var(--ease),box-shadow .35s var(--ease),transform .5s var(--spring)}
+:root[data-theme=light] .pj-dock{--gl:rgba(255,255,255,.46);box-shadow:inset 0 0 0 1px rgba(8,20,16,.1),inset 0 1px 0 #fff,0 16px 34px -18px rgba(8,28,20,.4)}
+.pj-dock:hover,.pj-dock:focus-within{opacity:1;transform:scale(1.05);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tx) 24%,transparent),inset 0 1px 0 color-mix(in srgb,var(--tx) 28%,transparent),0 22px 50px -18px rgba(0,0,0,.7),0 0 34px -12px var(--glow)}
+.pj-arr{display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;border-radius:999px;background:none;color:var(--tx);transition:background .25s,transform .1s ease-out}
+.pj-arr svg{width:20px;height:20px;transition:transform .35s var(--ease)}
+.pj-arr:hover{background:color-mix(in srgb,var(--tx) 12%,transparent)}
+.pj-prev:hover svg{transform:translateX(-2px)}.pj-next:hover svg{transform:translateX(2px)}
+.pj-arr:active{transform:scale(.92)}
+.pj-dots{display:grid}
+.pj-dots button{position:relative;display:grid;place-items:center;width:40px;height:28px;padding:0;border:0;background:none}
+.pj-dots i{width:6px;height:6px;border-radius:6px;background:color-mix(in srgb,var(--tx) 46%,transparent);transition:height .45s var(--spring),background .3s,transform .3s var(--ease)}
+.pj-dots button:hover i{background:var(--tx);transform:scale(1.35)}
+.pj-dots button[aria-current] i{height:20px;background:var(--c,var(--ac));transform:none}
+.pj-dots [data-v=noise]{--c:var(--ac)}
+.pj-dots span{position:absolute;right:calc(100% + 12px);top:50%;padding:9px 13px;border-radius:999px;background:color-mix(in srgb,var(--sf2) 94%,transparent);box-shadow:inset 0 0 0 1px var(--ln2),0 12px 26px -14px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--tx);font:500 .84rem/1 var(--sans);white-space:nowrap;opacity:0;visibility:hidden;transform:translate(6px,-50%);transition:opacity .2s,transform .3s var(--ease),visibility 0s .2s;pointer-events:none}
+.pj-dots button:hover span,.pj-dots button:focus-visible span{opacity:1;visibility:visible;transform:translate(0,-50%);transition:opacity .2s,transform .3s var(--ease)}
+.pj-count{display:none;color:var(--tx);font:500 .8rem/1 var(--sans);font-variant-numeric:tabular-nums}
 .pj-car+.note{margin-top:18px}
 @media(max-width:959px){
   .pj-s{flex-basis:calc(100% - 28px)}
@@ -529,6 +537,11 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
   .pj-b{flex:1;padding:22px 20px 14px;border-left:0;border-top:1px solid var(--ln);background:var(--cv);-webkit-backdrop-filter:none;backdrop-filter:none}
   .pj-pane{min-height:300px;overflow:visible}
   .pj-dial{max-width:none}
+  /* the cards are taller than the screen here: the control travels along with it, at the edge of the card */
+  .pj-rail{right:calc(5px - var(--gut));width:44px;align-items:flex-start}
+  .pj-dock{position:sticky;top:calc(50svh - 60px);width:44px;margin-top:195px;padding:2px;opacity:.9}
+  .pj-dots{display:none}
+  .pj-count{display:block;padding:4px 0}
 }
 @media(max-width:639px){
   .pj-track{column-gap:12px}
@@ -539,7 +552,7 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
   .pj-tabs{gap:16px}
   .pj-tabs button{font-size:.86rem}
 }
-@media(prefers-reduced-transparency:reduce){.pj-b{background:var(--cv);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){.pj-b,.pj-dock,.pj-dots span{background:var(--cv);-webkit-backdrop-filter:none;backdrop-filter:none}.pj-dock{opacity:1}}
 @media(prefers-reduced-motion:reduce){.rs-b,.is-auto .rs-b[aria-pressed=true]::after{transition:none;animation:none}}
 /* tabs (the technical stack): a pill slides behind the chosen tab, on a critically damped spring curve (--spring) */
 .tab-pill{position:absolute;left:0;top:0;z-index:0;width:0;height:0;pointer-events:none;transition:transform .6s var(--spring),width .6s var(--spring),height .6s var(--spring)}
@@ -652,7 +665,29 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
 .cr .meta{margin-top:5px;font-size:.88rem}
 @media(min-width:900px){.crg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.cr{grid-template-columns:1fr;gap:12px}}
-.cr-x[hidden]{display:none}
+.cr-x[hidden],.crp[hidden],.crv[hidden]{display:none}
+.cr[aria-expanded=true] h3{text-decoration-color:var(--ac)}
+/* the chosen certificate, under its row: its card on a stand and its details. One at a time */
+.crp{grid-column:1/-1}
+.crp-o{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .42s var(--ease),opacity .3s}
+.crp.is-open .crp-o{grid-template-rows:1fr;opacity:1}
+.crp-in{position:relative;display:grid;gap:18px 48px;min-height:0;overflow:hidden}
+.crp-d{min-width:0;padding:0 0 32px}
+.crp-d h3{margin-top:10px;font:400 clamp(1.7rem,2.8vw,2.3rem)/1.08 var(--serif);letter-spacing:-.015em}
+.crp-d .meta{margin-top:8px}
+.crp-d .cdesc{max-width:56ch}
+.crp-d .sk{display:block;margin:22px 0 10px}
+.crp-d .btn{margin-top:24px}
+.crp-x{position:absolute;right:0;top:20px;z-index:2;width:44px;height:44px;margin:0}
+/* the card's place: the 3D card (js/scenes.js, certs) covers the flat one, which stands in until it is there */
+.crv{position:relative;height:clamp(270px,74vw,380px)}
+.crv-c{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .3s}
+.crv:has(>.s3.is-on) .crv-c{opacity:0}
+.pc{display:flex;flex-direction:column;width:min(78%,430px);aspect-ratio:1.404;padding:6.4% 6.8%;border-radius:14px;background:#f8f5ec;box-shadow:inset 0 0 0 9px #f8f5ec,inset 0 0 0 11px #d8b45a,var(--shadow);color:#14181d}
+.pc .mk{width:44px;height:44px}
+.pc b{margin-top:auto;font:700 clamp(1.05rem,2vw,1.5rem)/1.14 var(--sans);letter-spacing:-.01em}
+.pc>span:last-child{margin-top:auto;color:#5b6068;font-size:.84rem}
+@media(min-width:900px){.crp-in{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center}.crp-d{padding:36px 56px 36px 0}.crv{height:clamp(380px,33vw,440px)}}
 .cr-more-row{display:flex;justify-content:center;margin-top:22px}
 .cert-top .mks .mk{width:48px;height:48px}
 /* the window of the work page's quick look */
@@ -790,7 +825,6 @@ body.gal-open{overflow:hidden}
 .tag small{color:var(--fa);font-size:.86em}
 /* contact */
 .contact{position:relative;display:grid;gap:48px;padding:clamp(32px,6vw,80px);border:1px solid transparent;border-radius:28px;background:radial-gradient(70% 120% at 100% 0,var(--acs),transparent 60%) padding-box,radial-gradient(50% 90% at 0 100%,var(--glow2),transparent 70%) padding-box,linear-gradient(var(--sf),var(--sf)) padding-box,var(--rim) border-box;box-shadow:var(--shadow),0 0 120px -50px var(--glow);overflow:hidden;overflow:clip;isolation:isolate}
-.contact::before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(70% 90% at 100% 0,#000,transparent 70%);mask-image:radial-gradient(70% 90% at 100% 0,#000,transparent 70%)}
 .contact h2{font-size:clamp(3rem,8vw,6.4rem);line-height:.94;letter-spacing:-.025em}
 /* js/motion.js: the heading arrives at 1.4 times its size and settles as the card comes up (transform only) */
 .ct-h{transform-origin:0 50%}
@@ -963,7 +997,6 @@ body.gal-open{overflow:hidden}
 .cs{min-width:0;border:1px solid var(--ln);border-radius:var(--r-lg);background:var(--surf);box-shadow:inset 0 1px 0 var(--edge),var(--shadow);animation:fadeup .5s var(--ease) both}
 /* the vertical padding keeps the two corner labels clear of the picture */
 .cs-stage{position:relative;margin:8px;padding:clamp(58px,6.4vw,68px) clamp(16px,5vw,56px);border:1px solid var(--ln);border-radius:calc(var(--r-lg) - 8px);background:radial-gradient(80% 90% at 50% 0,var(--acs),transparent 70%),var(--bg2);overflow:hidden}
-.cs-stage::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent)}
 .cs-frame{position:relative;max-width:640px;margin:0 auto}
 .cs-frame .viz{overflow:hidden;border:1px solid var(--ln2);border-radius:var(--r);box-shadow:var(--shadow),0 0 70px -28px var(--glow)}
 .flt{position:absolute;z-index:1;padding:7px 13px;border:1px solid var(--ln2);border-radius:999px;background:color-mix(in srgb,var(--sf) 82%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font:500 .72rem/1.2 var(--mono);letter-spacing:.03em;box-shadow:inset 0 1px 0 var(--edge),0 10px 24px -14px rgba(0,0,0,.55)}
@@ -978,7 +1011,7 @@ body.gal-open{overflow:hidden}
 .s3-wait [data-s3]>svg{opacity:0}
 [data-s3]:has(>.s3.is-on)>svg *{animation:none}
 .cs-stage--3d{padding:0}
-.cs-stage--3d::before,.cs-stage--3d .cs-frame>.bb{display:none}
+.cs-stage--3d .cs-frame>.bb{display:none}
 .cs-stage--3d .cs-frame{max-width:none}
 .cs-stage--3d .cs-frame .viz{aspect-ratio:16/9;border:0;border-radius:0;box-shadow:none}
 .cs-stage--3d .viz svg{height:100%}
@@ -1249,7 +1282,16 @@ button.nl-b:hover b{transform:scale(1.1)}
 .cert .meta{margin-top:10px}
 .cdesc{margin-top:16px;color:var(--mu);line-height:1.6}
 .cert .sk{display:block;margin:24px 0 10px}
+.cert-in{display:flex;flex-direction:column;flex:1;min-width:0}
 .cert .btn{align-self:flex-start;margin-top:26px}
+.cert:not(.is-picked){cursor:pointer}
+.cert-b{align-self:flex-start;min-height:44px;margin:auto 0 -12px;padding:14px 0 0;border:0;background:none;color:var(--ac);font:500 .95rem/1 var(--sans)}
+.cert-b:hover{text-decoration:underline;text-underline-offset:5px}
+/* the one chosen takes the full width, with its card beside its details; the others close up around it */
+.cgrid{grid-auto-flow:row dense}
+.cert.is-picked{grid-column:1/-1}
+.cert.is-picked>.crv{order:-1;margin-bottom:18px}
+@media(min-width:900px){.cert.is-picked{flex-direction:row;align-items:center;gap:40px}.cert.is-picked>.cert-in{flex:1 1 0;align-self:stretch}.cert.is-picked>.crv{order:0;flex:1.08 1 0;margin-bottom:0}}
 .cta-row{display:flex;justify-content:center;margin-top:40px}
 
 /* 7 · ILLUSTRATIONS (generated SVG; never real client data) ------------- */

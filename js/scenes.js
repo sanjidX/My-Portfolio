@@ -748,7 +748,8 @@
      ========================================================================================================================= */
   /* words as solid objects: the outline of the text is traced from a canvas, then given depth. h: the height of a capital */
   /* inset: pulls the outline in by that much (a face lying inside a shell) */
-  function solid(text, font, h, depth, mat, K, inset) {
+  /* bend: the radius of a drum the words are laid around (their middle, half a capital up, comes to its front) */
+  function solid(text, font, h, depth, mat, K, inset, bend) {
     var px = 200, c = doc.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), st = 2, m, w, H = 300, base = 215, d, nx, ny, next = {}, pt = {}, loops = [], outer = [], holes = [], g = new T.Group(), k = h / (px * 0.73);
     x.font = font.replace(/\d+px/, px + "px");
     m = x.measureText(text); w = Math.ceil(m.width / 2) * 2 + 48; c.width = w; c.height = H;
@@ -783,11 +784,36 @@
       var s = new T.Shape(p), b = h * 0.035;
       holes.forEach(function (o) { if (inside(o[0], p)) { s.holes.push(new T.Path(o)); } });
       var geo = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: inset ? b * 0.5 : b, bevelOffset: inset ? -inset : 0, bevelSegments: 3, curveSegments: 1 });
-      geo.translate(0, 0, -depth / 2);
+      geo.translate(0, bend ? -h / 2 : 0, -depth / 2);
+      if (bend) { geo = around(geo, bend); }
       g.add(K.mesh(soft(geo, 0.7), mat));
     });
     g.userData.w = w * k;
     return g;
+  }
+  /* lays a shape around a drum of radius R that turns on the x axis. It is cut into narrow strips first, so long straight strokes follow the curve */
+  function around(geo, R) {
+    var p = geo.attributes.position, out = [], st = R * 0.09, i, j, b, t, q;
+    function cut(poly, y, keepUp) {
+      var o = [], n, a, c, da, dc, k;
+      for (n = 0; n < poly.length; n++) {
+        a = poly[n]; c = poly[(n + 1) % poly.length]; da = keepUp ? a[1] - y : y - a[1]; dc = keepUp ? c[1] - y : y - c[1];
+        if (da >= 0) { o.push(a); }
+        if ((da > 0 && dc < 0) || (da < 0 && dc > 0)) { k = da / (da - dc); o.push([lerp(a[0], c[0], k), y, lerp(a[2], c[2], k)]); }
+      }
+      return o;
+    }
+    for (i = 0; i < p.count; i += 3) {
+      t = [0, 1, 2].map(function (n) { return [p.getX(i + n), p.getY(i + n), p.getZ(i + n)]; });
+      var lo = Math.floor(Math.min(t[0][1], t[1][1], t[2][1]) / st), hi = Math.floor(Math.max(t[0][1], t[1][1], t[2][1]) / st);
+      for (b = lo; b <= hi; b++) {
+        q = lo === hi ? t : cut(cut(t, b * st, true), (b + 1) * st, false);
+        for (j = 1; j < q.length - 1; j++) { [q[0], q[j], q[j + 1]].forEach(function (v) { var a = v[1] / R, r = R + v[2]; out.push(v[0], r * Math.sin(a), r * Math.cos(a)); }); }
+      }
+    }
+    geo.dispose();
+    geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(out, 3));
+    return geo;
   }
   /* smooth shading across small angles, hard edges at large ones */
   function soft(geo, crease) {
@@ -818,9 +844,10 @@
     return out;
   }
 
-  /* the results. One figure at a time stands on a machined plinth as lit channel letters, and around it stands what it counts, one piece
-     for every one of them: 100% is a ring of 100, "4,000+" is 4,000 bars. The pieces are the same ones every time: they fly from one
-     shape to the next while the old figure sinks into the plinth and the new one rises out of it. shape (impact.items in content.js):
+  /* the results. A counter stands on a machined plinth: a polished drum with the figure raised on it in the serif of the site's headings.
+     To change, the figure rolls: every sign runs up over the drum and the next comes from below, digits by way of the ones before them, one
+     column after the other. Around it stands what it counts, one piece for every one of them: 100% is a ring of 100, "4,000+" is 4,000
+     bars. The pieces are the same ones every time: they fly from one shape to the next while the figure rolls. shape (impact.items in content.js):
      ring (100 marks on a gauge), cards (upright sheets), wave (a recording bent into a disc), wall (small tiles, read by a scan line) */
   S.figures = function (K) {
     var L = K.words.sets.figures, G = new T.Group(), TOP = 0.5, COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], P = player(L.length, 0), i;
@@ -832,16 +859,43 @@
     var knurl = new T.InstancedMesh(rbox(0.05, 0.12, 0.05, 0.015, 1), K.steel, 150), dum = new T.Object3D(); knurl.castShadow = true; knurl.frustumCulled = false;
     for (i = 0; i < 150; i++) { var ka = i / 150 * PI * 2; dum.position.set(Math.sin(ka) * 2.4, 0.3, Math.cos(ka) * 2.4); dum.rotation.y = ka; dum.updateMatrix(); knurl.setMatrixAt(i, dum.matrix); }
     G.add(knurl);
-    /* the figures: a dark polished shell, a lit face inside its rim. They are cut off at the top of the plinth, so they rise out of it */
-    var floor = [new T.Plane(new T.Vector3(0, 1, 0), -TOP)], shell = K.phys(0x1a2025, 0.2, 0.85, { clearcoat: 1, clearcoatRoughness: 0.08, clippingPlanes: floor, clipShadows: true }), nums = {};
-    var faces = L.map(function (q, k) { var c = COL[k % COL.length]; return K.phys(0xfbf6ea, 0.3, 0, { clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: new T.Color(c).lerp(new T.Color(0xfff6e2), 0.62), emissiveIntensity: 0.62, clippingPlanes: floor }); });
-    var figs = L.map(function (q, k) {
-      var g = new T.Group(), font = K.font(200, 800, "wide"), a, b, s;
-      nums[q.v] = nums[q.v] || [solid(q.v, font, 1, 0.42, shell, K), solid(q.v, font, 1, 0.05, faces[k], K, 0.05)];
-      a = nums[q.v][0].clone(); b = nums[q.v][1].clone(); b.traverse(function (e) { if (e.isMesh) { e.material = faces[k]; e.castShadow = false; } });
-      b.position.z = 0.235; s = Math.min(4.7 / nums[q.v][0].userData.w, 1.42); g.add(a, b); g.scale.set(s, s * 1.28, 1); g.position.z = 0.3; g.userData.h = s * 1.5; G.add(g);
-      return g;
+    /* the drum, on two brackets. Its rims are milled, so its turning shows */
+    var R = 0.98, REST = 0.2, CY = TOP + R + 0.13, font = K.font(200, 400, "serif"), px = doc.createElement("canvas").getContext("2d"), HB, LEN;
+    px.font = font;
+    function adv(s) { return px.measureText(s).width / (200 * 0.73); } /* how far a sign reaches, in capitals */
+    var wide = L.reduce(function (m, q) { return Math.max(m, adv(q.v)); }, 1);
+    HB = Math.min(1.12, 3.3 / wide); LEN = Math.max(2.6, Math.min(3.95, wide * HB + 0.68));
+    var ivory = K.phys(0xfff3df, 0.3, 0.42, { clearcoat: 1, clearcoatRoughness: 0.12, emissive: 0xfff0d8, emissiveIntensity: 0.4 }), lineM = K.lit(COL[0], 1.1), drum = new T.Group(), rims = new T.Group();
+    drum.position.set(0, CY, 0.12); G.add(drum);
+    drum.add(K.mesh(new T.CylinderGeometry(R, R, LEN, 128, 1, true).rotateZ(PI / 2), K.phys(0x070b0d, 0.46, 0.35, { clearcoat: 0.55, clearcoatRoughness: 0.34, envMapIntensity: 0.55 })), rims);
+    var teeth = new T.InstancedMesh(rbox(0.07, 0.045, 0.05, 0.012, 1), K.steel, 144); teeth.frustumCulled = false; rims.add(teeth);
+    [-1, 1].forEach(function (s, e) {
+      var x = s * LEN / 2;
+      drum.add(K.mesh(new T.TorusGeometry(R + 0.012, 0.016, 10, 128).rotateY(PI / 2), lineM, x - s * 0.035, 0, 0, true));
+      rims.add(K.mesh(lathe([[0, 0], [R * 0.9, 0], [R + 0.05, 0.05], [R + 0.05, 0.15], [R * 0.93, 0.19], [R * 0.86, 0.14], [0.34, 0.14], [0.3, 0.2], [0, 0.2]], 96).rotateZ(-s * PI / 2), K.graphite, x, 0, 0));
+      for (i = 0; i < 72; i++) { var ta = i / 72 * PI * 2; dum.position.set(x + s * 0.1, Math.sin(ta) * (R + 0.055), Math.cos(ta) * (R + 0.055)); dum.rotation.set(-ta, 0, 0); dum.updateMatrix(); teeth.setMatrixAt(e * 72 + i, dum.matrix); }
+      drum.add(K.mesh(rbox(0.1, R + 0.2, 0.36, 0.045, 3), K.alu, x + s * 0.27, -(R + 0.2) / 2 + 0.1, 0), K.mesh(new T.CylinderGeometry(0.17, 0.17, 0.2, 40).rotateZ(PI / 2), K.steel, x + s * 0.25, 0, 0));
     });
+    dum.rotation.set(0, 0, 0);
+    /* every sign is made once and used wherever it appears. A column of a figure is its own sign and, for a digit, the three before it */
+    var signs = {}, END = 2.28, GAP = 1.34;
+    function sign(ch) { if (!signs[ch]) { signs[ch] = solid(ch, font, HB, 0.08, ivory, K, HB * 0.021, R); } return signs[ch].clone(); }
+    var figs = L.map(function (q) {
+      var x = -adv(q.v) * HB / 2;
+      return String(q.v).split("").map(function (ch, j) {
+        var c = { x: x + adv(ch) * HB / 2, n: j, reel: [] }, d = parseInt(ch, 10), m;
+        x += adv(ch) * HB;
+        /* [sign, how far ahead of the new sign it runs] */
+        c.reel.push([sign(ch), 0]);
+        if (d >= 0) { for (m = 1; m < 4; m++) { c.reel.push([sign(String((d + 10 - m) % 10)), END + (m - 1) * GAP]); } }
+        c.all = (d >= 0 ? END + 2 * GAP : 0) + END;
+        c.reel.forEach(function (r) { r[0].position.x = c.x; r[0].visible = false; drum.add(r[0]); });
+        return c;
+      });
+    });
+    /* how far a column has come at k: it sets off, runs, and drops into place with the smallest of kicks */
+    function run(k, n) { var t = seg(k, n * 0.045, 0.74 + n * 0.045); return t <= 0 ? 0 : t >= 1 ? 1 : c01(lerp(1.55 * t * t, 1 - Math.pow(1 - t, 3), sm(t * 1.5))) + Math.sin(seg(t, 0.8, 1) * PI) * 0.006; }
+    function put(m, a) { m.visible = a > -1.98 && a < 2.45; m.rotation.x = -a; }
     /* the pieces. A shape writes piece n of N at time t into o: [x, y, z, turn, width, height, depth, brightness] */
     var MAX = L.reduce(function (m, q) { return Math.max(m, count(q.v)); }, 100), bars = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.1, envMapIntensity: 0.9 }), MAX), col = new Float32Array(MAX * 3), M;
     bars.instanceColor = new T.InstancedBufferAttribute(col, 3); bars.frustumCulled = false; bars.castShadow = false; bars.receiveShadow = false; M = bars.instanceMatrix.array; G.add(bars);
@@ -868,10 +922,16 @@
         o[0] = Math.sin(a) * d; o[1] = y; o[2] = Math.cos(a) * d; o[3] = a; o[4] = 0.112; o[5] = 0.052; o[6] = 0.03; o[7] = 0.16 + 0.24 * rnd(n) + read + 1.1 * line + 0.4 * tw + 0.7 * e;
       }
     }, names = ["ring", "cards", "wave", "wall"];
-    var S4 = L.map(function (q, k) { return [SH[q.shape] || SH[names[k % 4]], count(q.v)]; }), from = 0, to = 0, k = 1, A = [0, 0, 0, 0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0, 0, 0, 0], ca = new T.Color(), cb = new T.Color(), base = new T.Color(0x222a30);
+    var next = -1, S4 = L.map(function (q, k) { return [SH[q.shape] || SH[names[k % 4]], count(q.v)]; }), from = 0, to = 0, k = 1, A = [0, 0, 0, 0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0, 0, 0, 0], ca = new T.Color(), cb = new T.Color(), base = new T.Color(0x222a30);
     P.m = 0;
-    P.chose = function (m) { m = Math.max(0, m); P.m = m; if (m === to) { return; } from = k > 0.5 ? to : from; to = m; k = 0; };
-    P.eased = function (dt, e, ease) { if (e === 1) { k = 1; } var was = k; k = Math.min(1, k + dt / 1.5); ptr.k = ease(ptr.k, ptr.on ? 1 : 0); return was < 1; };
+    /* a figure chosen while another is still rolling waits for it (and hurries it along), so nothing ever jumps */
+    P.chose = function (m) { m = Math.max(0, m); P.m = m; if (k < 1) { next = m; return; } if (m === to) { return; } from = to; to = m; k = 0; };
+    P.eased = function (dt, e, ease) {
+      if (e === 1) { k = 1; if (next >= 0) { from = to = next; next = -1; } }
+      var was = k; k = Math.min(1, k + dt / (next >= 0 && next !== to ? 0.9 : 1.9));
+      if (k >= 1 && next >= 0) { var m = next; next = -1; if (m !== to) { from = to; to = m; k = 0; } }
+      ptr.k = ease(ptr.k, ptr.on ? 1 : 0); return was < 1 || k < 1;
+    };
     /* the pointer: where it meets the ground, and where it meets the wall behind the figure */
     var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.25), hp = new T.Vector3();
     function over(ray) {
@@ -885,13 +945,17 @@
     return { add: G, still: 2.4, len: 1e9, turn: 0, tilt: 0.26, edge: 0.93, play: P, over: over, hit: [], tone: ringM.color,
       /* the wall is tall, the other shapes are low: the camera comes closer for those */
       mix: function () { return sm(k) * (S4[to][0] === SH.wall ? 1 : 0) + (1 - sm(k)) * (S4[from][0] === SH.wall ? 1 : 0); },
-      room: function (tall) { var o = [], n, r = tall ? 3.5 : 3.98, h = tall ? 3.02 : 0.6; for (n = 0; n < 24; n++) { o.push(new T.Vector3(Math.sin(n * PI / 12) * r, 0, Math.cos(n * PI / 12) * r), new T.Vector3(Math.sin(n * PI / 12) * r * 0.93, n > 5 && n < 19 ? h : 0.5, Math.cos(n * PI / 12) * r * 0.93)); } o.push(new T.Vector3(-2.2, TOP + 1.95, 0.3), new T.Vector3(2.2, TOP + 1.95, 0.3)); return o; },
+      room: function (tall) { var o = [], n, r = tall ? 3.5 : 3.98, h = tall ? 3.02 : 0.6, y = CY + R + 0.1; for (n = 0; n < 24; n++) { o.push(new T.Vector3(Math.sin(n * PI / 12) * r, 0, Math.cos(n * PI / 12) * r), new T.Vector3(Math.sin(n * PI / 12) * r * 0.93, n > 5 && n < 19 ? h : 0.5, Math.cos(n * PI / 12) * r * 0.93)); } o.push(new T.Vector3(-LEN / 2 - 0.3, y, 0.3), new T.Vector3(LEN / 2 + 0.3, y, 0.3), new T.Vector3(0, y, -0.4)); return o; },
       tick: function (t) {
         var a = S4[from], b = S4[to], N = Math.max(a[1], k < 1 ? b[1] : 0, b[1]), n, e, g, s, c, x, y, z, h, w, l, m, d = 0;
-        figs.forEach(function (q, j) {
-          var up = j === to ? settle(seg(k, 0.36, 0.95)) : j === from ? 1 - sm(seg(k, 0, 0.36)) : 0;
-          q.visible = up > 0.01; q.position.y = TOP + 0.015 - (1 - up) * q.userData.h; q.rotation.y = Math.sin(t * 0.4) * 0.07 + (1 - up) * (j === to ? -0.5 : 0.5);
+        figs.forEach(function (f, j) {
+          f.forEach(function (c) {
+            var gone = k < 1 && j === from && from !== to, came = j === to, a = run(k, c.n);
+            c.reel.forEach(function (r, i) { if (came) { put(r[0], REST + r[1] - (k < 1 ? c.all * (1 - a) : 0)); if (i && k >= 1) { r[0].visible = false; } } else if (gone && !i) { put(r[0], REST + a * (END + 2 * GAP + END)); } else { r[0].visible = false; } });
+          });
         });
+        rims.rotation.x = -(to + run(k, 2)) * 1.9 - t * 0.02;
+        lineM.color.copy(ringM.color); lineM.emissive.copy(ringM.color); lineM.emissiveIntensity = ringM.emissiveIntensity;
         ca.set(COL[from % COL.length]); cb.set(COL[to % COL.length]); ringM.color.copy(ca).lerp(cb, sm(k)); ringM.emissive.copy(ringM.color);
         ringM.emissiveIntensity = 1 + 0.9 * Math.sin(Math.min(1, k) * PI);
         for (n = 0; n < MAX; n++) {
@@ -1046,22 +1110,33 @@
     return { add: G, still: 2, turn: 0, tilt: 0.24, tick: function (t) { ts.rotation.z = Math.sin(t * 1.3) * 0.09; cap.rotation.y = 0.2 + Math.sin(t * 0.4) * 0.05; } };
   };
 
-  /* the certificates on a slowly turning ring */
+  /* one certificate on a stand. pick(n) turns the card over: the certificate chosen is on the side that comes round */
   S.certs = function (K) {
-    var G = new T.Group(), R = new T.Group(), L = K.words.sets.certs, n = L.length, w = 2.5, h = 1.78, rad = Math.max(2.6, n * (w + 0.12) / (PI * 2)), k = Math.min(1, 4 / rad);
-    L.forEach(function (c, i) {
-      var a = i / n * PI * 2, g = K.group(Math.sin(a) * rad, 0.42 + h / 2, Math.cos(a) * rad), t = tex(750, 534, function (x, W, H) {
-        var q = 50; x.fillStyle = "#f8f5ec"; rr(x, 0, 0, W, H, 26); x.fill(); x.strokeStyle = "#d8b45a"; x.lineWidth = 5; rr(x, 22, 22, W - 44, H - 44, 14); x.stroke();
+    var G = new T.Group(), C = new T.Group(), L = K.words.sets.certs, w = 3.5, h = 2.49, at = 0, side = 0, ang = 0, want = 0, last = -1, pics = {}, faces;
+    function face(n) {
+      var c = L[n];
+      return pics[n] || (pics[n] = tex(1500, 1068, function (x) {
+        var q = 50, W = 750, H = 534; x.scale(2, 2); x.fillStyle = "#f8f5ec"; rr(x, 0, 0, W, H, 26); x.fill(); x.strokeStyle = "#d8b45a"; x.lineWidth = 5; rr(x, 22, 22, W - 44, H - 44, 14); x.stroke();
         c.src.forEach(function (s) { var im = pic(K, s); if (im) { fit(x, im, q, 48, 84, 84); q += 104; } });
-        x.fillStyle = "#14181d"; x.font = K.font(56, 700); lines(x, c.title, W - 104, 4).forEach(function (l, j) { x.fillText(l, 50, 208 + j * 63); });
+        /* the whole title: a long one is set smaller */
+        x.fillStyle = "#14181d"; var z = 60, ls; do { z -= 4; x.font = K.font(z, 700); ls = lines(x, c.title, W - 104, 9); } while (z > 32 && ls.length * z * 1.125 > 262);
+        ls.forEach(function (l, j) { x.fillText(l, 50, 152 + z + j * z * 1.125); });
         x.fillStyle = "#5b6068"; x.font = K.font(33, 500); x.fillText(c.by, 50, H - 52);
-      });
-      [0, 1].forEach(function (s) { var d = K.decal(w - 0.06, h - 0.06, t, true); d.position.z = s ? -0.053 : 0.053; d.rotation.y = s ? PI : 0; g.add(d); });
-      g.add(K.mesh(rbox(w, h, 0.1, 0.045, 3), K.ivory)); g.rotation.y = a; R.add(g);
-    });
-    G.add(K.mesh(lathe([[0, 0], [rad + 0.5, 0], [rad + 0.62, 0.08], [rad + 0.62, 0.24], [rad + 0.5, 0.32], [0, 0.32]], 96), K.graphite), K.mesh(new T.TorusGeometry(rad + 0.56, 0.035, 10, 120).rotateX(PI / 2), K.mint, 0, 0.3, 0), R);
-    G.scale.setScalar(k);
-    return { add: G, still: 1.2, turn: 0, tilt: 0.25, tick: function (t) { R.rotation.y = -t * 0.13; } };
+      }));
+    }
+    faces = [0, 1].map(function (s) { var d = K.decal(w - 0.07, h - 0.07, face(0), true); d.position.z = s ? -0.064 : 0.064; d.rotation.y = s ? PI : 0; d.material.emissive.set(0xffffff); d.material.emissiveMap = d.material.map; d.material.emissiveIntensity = 0.16; C.add(d); return d; });
+    C.add(K.mesh(rbox(w, h, 0.12, 0.055, 4), K.ivory)); C.position.y = 0.36 + h / 2; C.rotation.x = -0.03;
+    G.add(K.mesh(lathe([[0, 0], [2.12, 0], [2.24, 0.07], [2.24, 0.2], [2.12, 0.28], [0, 0.28]], 96), K.graphite), K.mesh(new T.TorusGeometry(2.18, 0.026, 10, 120).rotateX(PI / 2), K.mint, 0, 0.262, 0), K.mesh(rbox(w * 0.62, 0.16, 0.34, 0.06, 3), K.alu, 0, 0.34, 0), C);
+    return { add: G, still: 1.2, turn: -0.2, tilt: 0.16, edge: 0.94,
+      pick: function (n, now) {
+        n = Math.max(0, Math.min(L.length - 1, n));
+        if (n !== at) { side = 1 - side; want += PI; at = n; }
+        faces[side].material.map = faces[side].material.emissiveMap = face(n);
+        if (now) { ang = want; }
+      },
+      /* the card needs room to turn */
+      room: function () { var o = [], n; for (n = 0; n < 16; n++) { o.push(new T.Vector3(Math.cos(n * PI / 8) * 2.24, 0, Math.sin(n * PI / 8) * 2.24)); } [-1, 1].forEach(function (s) { o.push(new T.Vector3(s * w / 2, 0.4 + h, 0), new T.Vector3(0, 0.4 + h, s * 0.5)); }); return o; },
+      tick: function (t) { var dt = last < 0 || t < last ? 0 : Math.min(0.1, t - last); last = t; ang += (want - ang) * (1 - Math.exp(-dt * 6)); if (want - ang < 0.001) { ang = want; } C.rotation.y = ang + Math.sin(t * 0.5) * 0.07; } };
   };
 
   /* the box lab: the car on a stand, the exact box dashed in amber and the visitor's box in mint. set(m, a): m is the space left on every
@@ -1501,13 +1576,13 @@
       q.add.updateMatrixWorld(true);
       return q.pins.map(function (p) { if (typeof p === "function") { p(vec); } else { p[0].localToWorld(vec.set(p[1], p[2], p[3])); } vec.project(cam); return [(vec.x + 1) / 2, (1 - vec.y) / 2]; });
     }
-    /* shows group n of the skills on the blocks */
+    /* shows group n of the skills on the blocks, or certificate n on the stand */
     function pick(kind, n) {
       picks[kind] = n;
       if (!sets[kind] || !sets[kind].d.pick) { return; }
       var still = views.some(function (v) { return v.kind === kind && v.still; });
-      sets[kind].d.pick(n, still);
-      views.forEach(function (v) { if (v.kind === kind && v.still) { v.drawn = false; } }); go();
+      sets[kind].d.pick(n, still || !views.some(function (v) { return v.kind === kind && v.seen; }));
+      views.forEach(function (v) { if (v.kind === kind && (v.still || !v.seen)) { v.drawn = false; } }); go();
     }
     /* lifts part i of an object (-1: none) */
     function hot(kind, i) {

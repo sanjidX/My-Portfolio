@@ -96,22 +96,33 @@
     return { active: function (on) { active = on; if (view) { view.watch(on); } } };
   }
 
-  /* the results: the sculpture shows the chosen one, and goes on to the next by itself until a visitor chooses or reaches for it */
+  /* the results: the figures roll on by themselves, one after the other and round again, for as long as the section is on screen. A visitor
+     can go straight to one in the list; it then stays twice as long, and the round goes on from there. It waits while the mouse or the
+     keyboard is on a line of the list (time to read it) and while the sculpture is being turned by hand */
   function results(el, o) {
-    var host = $("[data-s3]", el), rows = $$(".rs-b", el), view = null, at = 0, timer = 0, auto = !reduce, seen = false, held = false;
+    var host = $("[data-s3]", el), list = $(".rs-l", el), rows = $$(".rs-b", el), view = null, at = 0, timer = 0, auto = !reduce, seen = false, held = false, turning = false;
     function show(i) { at = i; rows.forEach(function (r, k) { r.setAttribute("aria-pressed", String(k === i)); }); if (view) { view.choose(i); } }
-    function plan() { clearTimeout(timer); el.classList.toggle("is-auto", !!(auto && seen && view && !held)); if (auto && seen && view && !held) { timer = setTimeout(function () { show((at + 1) % rows.length); plan(); }, o.every); } }
-    rows.forEach(function (r, i) { r.addEventListener("click", function () { auto = false; show(i); plan(); }); });
+    function plan(longer) {
+      var on = auto && seen && view && !held && !turning, ms = o.every * (longer ? 2 : 1);
+      clearTimeout(timer); el.classList.remove("is-auto");
+      if (!on) { return; }
+      el.style.setProperty("--every", ms + "ms"); void el.offsetWidth; el.classList.add("is-auto");
+      timer = setTimeout(function () { show((at + 1) % rows.length); plan(); }, ms);
+    }
+    rows.forEach(function (r, i) { r.addEventListener("click", function () { show(i); if (held) { return; } plan(true); }); });
     show(0);
     if (!host) { el.classList.add("is-flat"); return; }
-    el.style.setProperty("--every", o.every + "ms");
     host.s3use = function (v) { view = v; view.choose(at); plan(); };
     host.s3play = function () {};
-    host.s3drag = function () { auto = false; plan(); };
+    host.s3drag = function () { turning = true; plan(); };
+    ["pointerup", "pointercancel"].forEach(function (n) { doc.addEventListener(n, function () { if (turning) { turning = false; plan(); } }); });
     host.s3gone = function () { view = null; plan(); el.classList.add("is-flat"); };
-    el.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { held = true; plan(); } });
-    el.addEventListener("pointerleave", function () { held = false; plan(); });
-    if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { seen = en[en.length - 1].isIntersecting; plan(); }, { threshold: 0.3 }).observe(host); } else { seen = true; }
+    function hold(on) { if (held !== on) { held = on; plan(); } }
+    list.addEventListener("pointerover", function (e) { if (e.pointerType === "mouse") { hold(!!e.target.closest(".rs-b")); } });
+    list.addEventListener("pointerleave", function () { hold(false); });
+    list.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) { hold(true); } });
+    list.addEventListener("focusout", function () { hold(false); });
+    if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { var s = en[en.length - 1].isIntersecting; if (s !== seen) { seen = s; plan(); } }, { threshold: 0.3 }).observe(host); } else { seen = true; }
   }
 
   window.SanjidCards = { play: play, results: results, cap: cap };
