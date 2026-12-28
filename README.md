@@ -48,7 +48,7 @@ Each project's `data` field lists the kinds of data it works on, any of `"video"
 
 ## Home page order
 
-The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How tight is a tight box?** (a car in a 3D box to loosen or tighten), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
 - **Hero (`hero` block):** `badge` (the line with the green dot), the name, what I do (`about.lead`, large) and how (`about.paragraphs`), the buttons (`ctas`) and the social icons, then a line from the first degree (its `short` letters) and the location, and the `chips`, a row of links to sections (one with `tab` also opens that skills tab). Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
@@ -62,6 +62,25 @@ Visitors do three small jobs and the page checks each answer: draw a box around 
 - **The text job** uses `messages`: `word` is highlighted, `answer: true` marks the insult and `why` is shown after a choice. The messages are made-up examples, not client data.
 - It works with a mouse, touch and the keyboard (arrow keys move the box, Shift with arrows resizes it). Nothing is stored or sent.
 - **Results in numbers** under it is `impact.items`: a `value` and a `label` each.
+
+## How tight is a tight box? (home page and the Dashcam case study)
+
+A car in a 3D box. The visitor loosens or tightens the box and sees the score, in 3D and in a flat picture. The code is `js/boxlab.js`, the object is `boxlab` in `js/scenes.js`, and every word is in the `boxlab` block of `js/content.js`.
+
+- **One value moves everything:** the space on every side, as a share of the car's size. The box is then `1 + 2m` times the exact one, so the overlap is the smaller box over the bigger one: to the power of 3 in 3D, of 2 in a flat picture. 10% of space on every side leaves 58% in 3D and 69% flat. No score is typed in anywhere.
+- **The pass mark** (`pass`, 70%) is what the KITTI benchmark asks of cars in 3D. The car's size (`size`) is an assumption, used only for the centimetres. Both are named in the note under the lab.
+- **Chapters** (`chapters`): where the three buttons go. "Show me" plays through them. The curve can be dragged, and the arrow keys work on it.
+- **In a case study:** `lab: true` on a project shows it there. Without 3D a flat drawing takes the object's place and everything else works the same.
+
+## Controls under the case study scenes
+
+On `work.html` each project's 3D scene can be played, stepped and scrubbed, and its three numbered close-ups can be opened (`js/boxlab.js`, `strip`).
+
+- **Words:** the step names are `work.scenes.steps`, the button names are `viewer`, and the close-ups come from the project's `closeups`.
+- **Times and places:** in `js/scenes.js` each scene lists `len` (its loop in seconds), `steps` (when each step starts and the moment that shows it), `pins` (where the numbers point) and `look` (the moment for each close-up). A scene's `tick(t)` must work everything out from `t` alone, or scrubbing shows the wrong picture.
+- **Drawing:** the switch shows a scene as an ink drawing: flat shading, one line per edge, no shadows. The choice is remembered and applies to the box lab too. The project cards on the home page always keep the studio look. Colours are in `INKS` in `js/scenes.js`.
+
+These two follow two skills: SIMULAB (one question, one value, a model behind every number) and Inkworks (the ink look, numbered labels, step and scrub).
 
 ## The project visuals in 3D
 
@@ -127,6 +146,7 @@ The marks beside each certificate are set per issuer in `certs.issuers`, the sam
 Home sections move with the scroll. The code is `js/motion.js`, loaded on the home page only, after `js/main.js`. `main.js` builds every section from `js/content.js`; `motion.js` only moves what is there, so none of the sections has a list of its own. Every state is worked out from the scroll position, so scrolling back up gives back each earlier state exactly. A section is set up the first time it comes near the screen, and nothing runs off screen. With reduced motion every section is shown finished and still.
 
 - **How I keep quality high (`process.steps`, `process.layers`):** the section holds the screen for three screen heights (2.2 below 900 px) while one labeled item comes apart into its layers, one per step. The data layer, at the bottom, is the drawing of the first project in `work.categories`; the five steps lie over it as see-through layers, step I on top, so the stack comes apart from the top down and the steps read in order: I at the top left, II at the top right, then left and right in turn down to V. `layers` holds the hint, the data label, the three report rows, the screen-reader description and the note. Below 900 px a caption card shows the current step; with reduced motion the layers are shown apart with the list of steps beside them.
+- **The numerals and arrows** under the quality stack scroll to the place where that step has just opened (`process.layers.step`, `prev`, `next` are their names for screen readers).
 - **Contact:** the heading arrives at 1.4 times its size and settles as the card comes up.
 
 ## Feel

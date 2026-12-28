@@ -688,6 +688,7 @@
   function s3Fail() {
     s3.ok = false;
     root.classList.remove("s3-wait");
+    $$("[data-s3]").forEach(function (e) { if (e.s3gone) { e.s3gone(); } }); /* the box lab and the case study's controls (js/boxlab.js) */
     if (s3.ctl) { var c = s3.ctl; s3.ctl = null; c.destroy(); }
     if (s3.css) { s3.css.textContent = ""; }
     s3.pics = {}; s3.queue = [];
@@ -827,6 +828,10 @@
         e.s3on = true;
         if (live === "layers") { /* moved by the scroll: js/motion.js */
           e.s3v = s3.ctl.attach(e, kind, { still: reduce, fixed: true, done: function () { e.closest(".ax").classList.add("ax--3d"); if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); } } });
+          return;
+        }
+        if (e.s3use) { /* a view with controls */
+          s3.ctl.attach(e, kind, { still: reduce, ctl: true, drag: true, use: e.s3use, frame: e.s3frame, onDrag: e.s3drag });
           return;
         }
         s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
@@ -1283,7 +1288,7 @@
       }).join("") + "</ol>" +
       (layers.length && L.data ? '<p class="ax-co ax-co--data" data-l="0" data-side="r" aria-hidden="true">' + esc(L.data) + "</p>" : "") +
       (layers.length ? '<div class="ax-lines" aria-hidden="true">' + lines + "</div>" : "") +
-      '<div class="ax-foot">' + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
+      '<div class="ax-foot">' + (layers.length && L.step ? '<div class="ax-nav"><button type="button" data-d="-1" aria-label="' + esc(L.prev) + '">' + icon('<path d="M14.5 6l-6 6 6 6"/>') + "</button>" + steps.map(function (s, n) { return '<button type="button" class="ax-go" data-n="' + n + '" aria-label="' + esc(fill(L.step, { n: n + 1, title: s.title })) + '">' + ROMAN[n] + "</button>"; }).join("") + '<button type="button" data-d="1" aria-label="' + esc(L.next) + '">' + icon('<path d="M9.5 6l6 6-6 6"/>') + "</button></div>" : "") + (L.hint ? '<span class="k ax-hint" aria-hidden="true">' + esc(L.hint) + "</span>" : "") + '<span class="ax-meter" aria-hidden="true"><i></i></span>' +
       (L.note ? '<span class="k ax-note">' + esc(L.note) + "</span>" : "") + "</div></div></div>";
   }
   /* scripts loaded on demand (each once), the site's fonts and waiting for them */
@@ -1421,6 +1426,13 @@
         return '<div class="rs-col"><dt>' + esc(s.label) + "</dt><dd>" + esc(s.value) + "</dd></div>";
       }).join("") + "</dl></div></div>"), "sec");
       if (window.SanjidTry) { window.SanjidTry($("#tryit"), TI); }
+      /* how tight is a tight box? (js/boxlab.js) */
+      var BL = C.boxlab;
+      if (BL && window.SanjidLab) {
+        put("boxlab", wrap(secHead(BL.heading, BL.intro) + '<div id="lab"></div>'), "sec");
+        window.SanjidLab.box($("#lab"), { words: BL, viewer: C.viewer, live: s3OK() });
+        s3Scan();
+      }
     });
     var P = C.process, K = C.contact;
     later.push(function () {
@@ -2100,6 +2112,7 @@
           (it.insight ? '<aside class="callout"><span class="k">' + esc(it.insight.title) + "</span><p>" + esc(it.insight.text) + "</p></aside>" : "") +
           '<h3 class="cs-h k">How I worked</h3><ol class="how">' + (it.steps || it.highlights || []).map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ol>" +
           (it.edges ? '<h3 class="cs-h k">' + esc(it.edges.title) + '</h3><ul class="checks">' + it.edges.list.map(function (t) { return "<li>" + icon(IC.check) + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") +
+          (it.lab && C.boxlab && window.SanjidLab ? '<h3 class="cs-h k">' + esc(C.boxlab.inside.heading) + '</h3><p class="cs-li">' + esc(C.boxlab.inside.intro) + '</p><div id="lab"></div>' : "") +
           '<h3 class="cs-h k">Skills &amp; tools</h3>' + tagsH(it.tags) +
           (n > 1 ? '<nav class="pnav" aria-label="More projects"><a class="pn" href="#' + esc(f.id) + "/" + esc(pv.id) + '"><span class="k">← Previous</span><b>' + esc(pv.title) + '</b></a><a class="pn r" href="#' + esc(f.id) + "/" + esc(nx.id) + '"><span class="k">Next →</span><b>' + esc(nx.title) + "</b></a></nav>" : "") +
           '<div class="pcta"><p><b>Need data work like this?</b><span>Available for remote, contract-based annotation and AI data work.</span></p><a class="btn" href="index.html#contact">Contact me' + ARROW + "</a></div></div></article>";
@@ -2129,6 +2142,13 @@
       if (again && !s.w && wk) { window.scrollTo({ top: wk.getBoundingClientRect().top + window.pageYOffset - 96, behavior: reduce ? "auto" : "smooth" }); }
       wall.after();
       wKey = key;
+      /* the controls under the scene, its numbered close-ups, and the box lab (js/boxlab.js) */
+      var v3 = $(".cs-stage--3d .viz[data-live]", wp), lab = $("#lab", wp), names = v3 && (S3W.steps || {})[it.visual], drop = function () { var h = $(".cs-hint", wp); if (h) { h.classList.add("is-off"); } };
+      if (names && window.SanjidLab) {
+        window.SanjidLab.strip($(".cs-stage", wp), { host: v3, words: C.viewer, steps: names, shots: scInfo({ x: it }).shots, hint: $(".cs-hint", wp) });
+        v3.s3drag = drop;
+      }
+      if (lab) { window.SanjidLab.box(lab, { words: C.boxlab, viewer: C.viewer, live: s3OK() }); }
       s3Scan();
     };
     doc.addEventListener("keydown", function (e) {

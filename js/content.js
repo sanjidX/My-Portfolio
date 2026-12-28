@@ -149,6 +149,43 @@ window.PORTFOLIO = {
         ] }
     ]
   },
+  /* "How tight is a tight box?" (home, after "Label one yourself", and in the Dashcam case study; js/boxlab.js). A car in a 3D box; the
+     visitor sets how much space the box leaves on every side. The scores are worked out in js/boxlab.js from that one value, never written
+     here. pass: the overlap that counts as right (0.7 is what the KITTI benchmark asks of cars in 3D: cvlibs.net/datasets/kitti,
+     eval_object.php). size: the car's length, width with mirrors and height in metres (an assumption, used only for the centimetres).
+     chapters: at is the space on every side (0.25 = 25% of the car's size; below 0 the box cuts into the car). In the texts {three} and
+     {flat} are the two scores, {rest} the share that is wrong, {pass} the pass mark. In "in" (the Dashcam case study) only the words differ. */
+  boxlab: {
+    heading: "How tight is a tight box?",
+    intro: "A box that looks almost right in a picture can be far off in 3D. Loosen or tighten this one and watch the score.",
+    inside: { heading: "Try it: how tight is a tight box?", intro: "A demonstration of why box edges matter, not part of the client work." },
+    pass: 0.7,
+    size: [4.5, 2.1, 1.5],
+    start: 0.1,
+    chapters: [
+      { at: -0.12, label: "Too tight", text: "The box cuts into the car. Bumpers, mirrors and wheels are left out." },
+      { at: 0.01, label: "Just right", text: "Every edge touches the car. Mirrors and wheels are in, spare air is out." },
+      { at: 0.25, label: "Too loose", text: "Nothing is cut off, but the box is mostly air." }
+    ],
+    three: "overlap in 3D", flat: "in a flat picture", passes: "Passes", fails: "Fails", mark: "{pass} to pass",
+    verdict: {
+      exact: "Edge to edge. Nothing cut off and nothing spare.",
+      loose: "{rest} of the box is empty space.",
+      gap: "{rest} of the box is empty space. In a flat picture the same box would still pass, at {flat}.",
+      tight: "{rest} of the exact box is cut off.",
+      tightGap: "{rest} of the exact box is cut off. In a flat picture the same box would still pass, at {flat}."
+    },
+    margin: "Space on every side", outside: "{l} cm front and back, {w} cm left and right, {h} cm top and bottom", cutBy: "Cut in by {l} cm front and back, {w} cm left and right, {h} cm top and bottom", none: "None",
+    slider: "Space around the car", value: "{m} on every side: {three} overlap in 3D, {flat} in a flat picture",
+    chart: { title: "Overlap with the exact box", three: "3D box", flat: "Flat box", cut: "cuts into the car", loose: "leaves space", m: "Space" },
+    pins: ["Your box", "Exact box", ["Cut off", "Empty space"], "Mirror counts"],
+    play: "Show me", stop: "Stop",
+    describe: "A car on a stand inside a 3D box. A dashed line shows the exact box.",
+    note: "Pass mark: the 70% overlap the KITTI benchmark asks of cars in 3D. The car's size (4.5 × 2.1 × 1.5 m with mirrors) is an assumption, and the overlap is worked out from the box, not measured by a model."
+  },
+  /* the controls under a 3D scene (js/boxlab.js): the box lab and the case studies. drawing: the switch between the studio look and an
+     ink drawing; the choice is remembered */
+  viewer: { drawing: "Drawing", play: "Play", pause: "Pause", prev: "Previous step", next: "Next step", scrub: "Moment in the scene", at: "{step}, {n} of {total}", whole: "Whole scene", closeup: "Close-up {n}: {name}", steps: "Steps" },
   /* shown under "Label one yourself", as one row of figures */
   impact: {
     heading: "Results in numbers",
@@ -175,6 +212,7 @@ window.PORTFOLIO = {
        The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
        summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
        reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
+       lab: true (optional) shows the box lab (boxlab, below in this file) in the case study.
        closeups (optional) names three close-ups of the visual, used by the work page, the quality stack and the story, each
        with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
        label (optional) is the project's caption on the work page cards. */
@@ -208,7 +246,16 @@ window.PORTFOLIO = {
       s1: "speaker 1", s2: "speaker 2", overlap: "overlap", noiseTag: "[noise]", dtmf: "DTMF tone",
       everyday: "Everyday talk", anger: "Said in anger", word: "গরু", neutral: "neutral", insult: "insult",
       criteria: ["Pronunciation", "Clarity", "Tone", "Audio quality"], score: "100%", scoreOf: "guideline\nadherence",
-      weekly: "1,000+ a week"
+      weekly: "1,000+ a week",
+      /* the steps of each scene on the case study's time line, in order (when each one starts is in js/scenes.js, steps) */
+      steps: {
+        video: ["Driving", "Harsh braking", "Moving on"],
+        noise: ["Speech", "Noise", "Speech again"],
+        transcript: ["Speaker 1", "Speaker 2"],
+        context: ["Everyday talk", "Said in anger", "Compare again"],
+        voice: ["Pronunciation", "Clarity", "Tone", "Audio quality", "Result"],
+        dataset: ["Compose", "Mask faces", "Add to the stack"]
+      }
     },
     /* words used by the quick look on the work page */
     showcase: {
@@ -250,6 +297,7 @@ window.PORTFOLIO = {
               "Apply the same annotation rules consistently across every clip."
             ],
             edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?"] },
+            lab: true,
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
             data: ["video"],
             tags: ["Video annotation", "Driver behavior analysis", "Event tagging", "AI output review"] },
@@ -367,6 +415,7 @@ window.PORTFOLIO = {
       hint: "Scroll to take it apart",
       data: "The data",
       report: ["Volume", "Handling time", "Quality"],
+      step: "Step {n}: {title}", prev: "Previous step", next: "Next step",
       describe: "Illustration: one labeled item taken apart into its layers: the guidelines, the data, the annotation boxes, an edge-case flag, self-QA ticks and a report card.",
       note: "Illustrative visual"
     }
@@ -572,6 +621,7 @@ window.PORTFOLIO = {
     explore: [
       { label: "Projects", href: "#projects" },
       { label: "Label one yourself", href: "#impact" },
+      { label: "How tight is tight?", href: "#boxlab" },
       { label: "Quality process", href: "#process" },
       { label: "Technical stack", href: "#skills" },
       { label: "Experience", href: "#experience" },

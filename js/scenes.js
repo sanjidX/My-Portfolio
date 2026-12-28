@@ -16,6 +16,9 @@
 
    Six more objects stand beside the sections after the projects: figures, layers, skills, career, degrees and certs. Their words, logos
    and counts come from the sections themselves (setData in js/main.js). They have no background: the page shows around them.
+
+   boxlab is the car in its box for "How tight is a tight box?" (js/boxlab.js moves it). The project scenes and boxlab can also be shown as
+   an ink drawing (the Drawing switch): see "the drawing style" below.
    --------------------------------------------------------------------------------------------------------------------------- */
 (function () {
   "use strict";
@@ -27,9 +30,9 @@
   };
   /* each scene is lit in its own colour; the same colours are --c on the cards (css/style.css, .pj[data-v]) */
   var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff,
-    figures: 0x3fdc95, layers: 0x8f7dff, skills: 0x2fc9bd, career: 0x8f7dff, degrees: 0xffa53d, certs: 0x4f9dff };
+    figures: 0x3fdc95, layers: 0x8f7dff, skills: 0x2fc9bd, career: 0x8f7dff, degrees: 0xffa53d, certs: 0x4f9dff, boxlab: 0x3fdc95 };
   /* these stand on the page itself: no background, only their shadow and a pool of light */
-  var OPEN = { figures: 1, layers: 1, skills: 1, career: 1, degrees: 1, certs: 1 };
+  var OPEN = { figures: 1, layers: 1, skills: 1, career: 1, degrees: 1, certs: 1, boxlab: 1 };
 
   /* ---------- numbers ---------- */
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -71,6 +74,7 @@
       p.setXYZ(i, (w / 2 - r) * Math.sign(v.x) + q.x * r, (h / 2 - r) * Math.sign(v.y) + q.y * r, (d / 2 - r) * Math.sign(v.z) + q.z * r);
       n.setXYZ(i, q.x, q.y, q.z);
     }
+    g.userData.box = [w, h, d, r];
     return g;
   }
   function rrShape(w, h, r, K) {
@@ -221,6 +225,30 @@
      ========================================================================================================================= */
   var S = {};
 
+  /* the white car of the road scene and of the box lab: its rear looks along +z, its wheels stand at y -0.07 */
+  function carH(K) {
+    var car = new T.Group(), paint = K.phys(0xf4f1e8, 0.3, 0.05, { clearcoat: 1, clearcoatRoughness: 0.08 }), brake = new T.MeshStandardMaterial({ color: 0x7a0f1b, emissive: 0xff2036, emissiveIntensity: 0.4, roughness: 0.25 });
+    car.add(K.mesh(loft([[-2.12, 0.62, 0.4, 0.6, 3.2], [-2.04, 0.76, 0.31, 0.68, 3.6], [-1.75, 0.86, 0.26, 0.76, 4.2], [-1.1, 0.91, 0.24, 0.86, 4.8], [-0.3, 0.93, 0.24, 0.92, 5], [0.7, 0.93, 0.24, 0.95, 5], [1.5, 0.91, 0.26, 0.97, 4.8], [1.92, 0.87, 0.3, 0.96, 4.4], [2.08, 0.81, 0.36, 0.9, 4], [2.13, 0.72, 0.42, 0.83, 3.6]], 56), paint));
+    car.add(K.mesh(loft([[-1.02, 0.7, 0.8, 0.9, 3, 0.05], [-0.62, 0.79, 0.8, 1.16, 4, 0.12], [-0.22, 0.82, 0.8, 1.37, 5, 0.2], [0.3, 0.83, 0.8, 1.43, 5, 0.22], [0.8, 0.82, 0.8, 1.4, 5, 0.22], [1.2, 0.8, 0.8, 1.22, 4.4, 0.17], [1.6, 0.74, 0.8, 0.98, 3.2, 0.06]], 56), K.glass));
+    car.add(K.mesh(loft([[-0.3, 0.6, 1.33, 1.375, 3], [-0.12, 0.665, 1.32, 1.425, 4], [0.3, 0.68, 1.33, 1.46, 4.4], [0.78, 0.665, 1.32, 1.435, 4], [0.96, 0.6, 1.31, 1.375, 3]], 40), paint));
+    function pillar(a, b, r) { var c = new T.CatmullRomCurve3([a, b].map(function (q) { return new T.Vector3(q[0], q[1], q[2]); })); car.add(K.mesh(new T.TubeGeometry(c, 6, r, 8), paint)); }
+    [-1, 1].forEach(function (s) {
+      pillar([s * 0.63, 1.38, 0.88], [s * 0.74, 0.95, 1.56], 0.05); pillar([s * 0.63, 1.37, -0.2], [s * 0.72, 0.9, -0.95], 0.035); pillar([s * 0.67, 1.4, 0.32], [s * 0.82, 0.92, 0.36], 0.03);
+      car.add(K.mesh(rbox(0.4, 0.16, 0.14, 0.055), brake, s * 0.54, 0.765, 2.085));
+      var g1 = K.glow(0xff2a3c, 0.95, 0.9); g1.position.set(s * 0.54, 0.765, 2.24); car.add(g1);
+      car.add(K.mesh(rbox(0.2, 0.13, 0.16, 0.05), paint, s * 0.98, 0.98, -0.52));
+      [-1.32, 1.3].forEach(function (z) {
+        var w = new T.Group(); w.position.set(s * 0.85, 0.33, z); w.rotation.z = PI / 2;
+        w.add(K.mesh(new T.CylinderGeometry(0.4, 0.4, 0.16, 36), K.rubber, 0, 0, 0), K.mesh(lathe([[0, -0.11], [0.27, -0.11], [0.33, -0.08], [0.335, 0], [0.33, 0.08], [0.27, 0.11], [0, 0.11]], 36), K.rubber, 0, -s * 0.03, 0));
+        for (var q = 0; q < 5; q++) { var sp = K.mesh(rbox(0.06, 0.03, 0.4, 0.012, 1), K.alu, 0, -s * 0.145, 0); sp.rotation.y = q * PI / 5; w.add(sp); }
+        w.add(K.mesh(new T.TorusGeometry(0.215, 0.018, 8, 36).rotateX(PI / 2), K.alu, 0, -s * 0.145, 0));
+        car.add(w);
+      });
+    });
+    car.add(K.mesh(rbox(0.5, 0.04, 0.05, 0.02), brake, 0, 1.37, 0.98), K.mesh(rbox(1.3, 0.13, 0.12, 0.05), K.black, 0, 0.42, 2.08), K.mesh(rbox(0.46, 0.14, 0.03, 0.02), K.ivory, 0, 0.6, 2.135));
+    return { g: car, brake: brake };
+  }
+
   S.video = function (K) {
     var W = K.words, G = new T.Group(), R = new T.Group(), LEN = 7.4, WID = 4.3, i;
     R.rotation.y = -0.62; R.position.set(0.35, 0, -0.75);
@@ -234,7 +262,7 @@
       x.fillStyle = "#e9e4d6"; x.fillRect(16, 0, 9, h); x.fillRect(w - 25, 0, 9, h);
       for (i = 0; i < 4; i++) { x.fillRect(w / 2 - 5, i * h / 4 + 34, 10, h / 8); }
     }, true);
-    road.repeat.set(1, 1);
+    road.repeat.set(1, 1); road.userData.flip = "light";
     var rm = K.mesh(new T.PlaneGeometry(3.3, LEN - 0.16), new T.MeshStandardMaterial({ map: road, roughness: 0.82 }), 0, 0.424, 0); rm.rotation.x = -PI / 2; rm.castShadow = false; R.add(rm);
     var kerb = K.phys(0x8d938f, 0.8);
     [-1, 1].forEach(function (s) { R.add(K.mesh(rbox(0.44, 0.14, LEN - 0.12, 0.04), kerb, s * 1.89, 0.47, 0)); });
@@ -255,25 +283,7 @@
     });
 
     /* the car, rear towards us */
-    var car = new T.Group(), paint = K.phys(0xf4f1e8, 0.3, 0.05, { clearcoat: 1, clearcoatRoughness: 0.08 }), brake = new T.MeshStandardMaterial({ color: 0x7a0f1b, emissive: 0xff2036, emissiveIntensity: 0.4, roughness: 0.25 });
-    car.add(K.mesh(loft([[-2.12, 0.62, 0.4, 0.6, 3.2], [-2.04, 0.76, 0.31, 0.68, 3.6], [-1.75, 0.86, 0.26, 0.76, 4.2], [-1.1, 0.91, 0.24, 0.86, 4.8], [-0.3, 0.93, 0.24, 0.92, 5], [0.7, 0.93, 0.24, 0.95, 5], [1.5, 0.91, 0.26, 0.97, 4.8], [1.92, 0.87, 0.3, 0.96, 4.4], [2.08, 0.81, 0.36, 0.9, 4], [2.13, 0.72, 0.42, 0.83, 3.6]], 56), paint));
-    car.add(K.mesh(loft([[-1.02, 0.7, 0.8, 0.9, 3, 0.05], [-0.62, 0.79, 0.8, 1.16, 4, 0.12], [-0.22, 0.82, 0.8, 1.37, 5, 0.2], [0.3, 0.83, 0.8, 1.43, 5, 0.22], [0.8, 0.82, 0.8, 1.4, 5, 0.22], [1.2, 0.8, 0.8, 1.22, 4.4, 0.17], [1.6, 0.74, 0.8, 0.98, 3.2, 0.06]], 56), K.glass));
-    car.add(K.mesh(loft([[-0.3, 0.6, 1.33, 1.375, 3], [-0.12, 0.665, 1.32, 1.425, 4], [0.3, 0.68, 1.33, 1.46, 4.4], [0.78, 0.665, 1.32, 1.435, 4], [0.96, 0.6, 1.31, 1.375, 3]], 40), paint));
-    function pillar(a, b, r) { var c = new T.CatmullRomCurve3([a, b].map(function (q) { return new T.Vector3(q[0], q[1], q[2]); })); car.add(K.mesh(new T.TubeGeometry(c, 6, r, 8), paint)); }
-    [-1, 1].forEach(function (s) {
-      pillar([s * 0.63, 1.38, 0.88], [s * 0.74, 0.95, 1.56], 0.05); pillar([s * 0.63, 1.37, -0.2], [s * 0.72, 0.9, -0.95], 0.035); pillar([s * 0.67, 1.4, 0.32], [s * 0.82, 0.92, 0.36], 0.03);
-      car.add(K.mesh(rbox(0.4, 0.16, 0.14, 0.055), brake, s * 0.54, 0.765, 2.085));
-      var g1 = K.glow(0xff2a3c, 0.95, 0.9); g1.position.set(s * 0.54, 0.765, 2.24); car.add(g1);
-      car.add(K.mesh(rbox(0.2, 0.13, 0.16, 0.05), paint, s * 0.98, 0.98, -0.52));
-      [-1.32, 1.3].forEach(function (z) {
-        var w = new T.Group(); w.position.set(s * 0.85, 0.33, z); w.rotation.z = PI / 2;
-        w.add(K.mesh(new T.CylinderGeometry(0.4, 0.4, 0.16, 36), K.rubber, 0, 0, 0), K.mesh(lathe([[0, -0.11], [0.27, -0.11], [0.33, -0.08], [0.335, 0], [0.33, 0.08], [0.27, 0.11], [0, 0.11]], 36), K.rubber, 0, -s * 0.03, 0));
-        for (var q = 0; q < 5; q++) { var sp = K.mesh(rbox(0.06, 0.03, 0.4, 0.012, 1), K.alu, 0, -s * 0.145, 0); sp.rotation.y = q * PI / 5; w.add(sp); }
-        w.add(K.mesh(new T.TorusGeometry(0.215, 0.018, 8, 36).rotateX(PI / 2), K.alu, 0, -s * 0.145, 0));
-        car.add(w);
-      });
-    });
-    car.add(K.mesh(rbox(0.5, 0.04, 0.05, 0.02), brake, 0, 1.37, 0.98), K.mesh(rbox(1.3, 0.13, 0.12, 0.05), K.black, 0, 0.42, 2.08), K.mesh(rbox(0.46, 0.14, 0.03, 0.02), K.ivory, 0, 0.6, 2.135));
+    var cr = carH(K), car = cr.g, brake = cr.brake;
     car.scale.setScalar(0.79); car.position.set(0.8, 0.43, -0.35);
     R.add(car);
 
@@ -316,11 +326,12 @@
       x.fillStyle = "rgba(255,255,255,.34)"; for (i = 0; i <= 40; i++) { x.fillRect(32 + i * 24 - 1, 24, 2, i % 5 ? 12 : 24); }
       x.fillStyle = "#dfe4e1"; x.font = K.font(34, 500); x.textAlign = "center"; x.fillText(W.accel, 190, 178); x.fillText(W.corner, 850, 178); x.fillStyle = "#6fe3a9"; x.font = K.font(34, 600); x.fillText(W.brake, 520, 178);
     });
-    var td = K.decal(4.1, 0.8, tk); td.rotation.x = -PI / 2; td.position.y = 0.203; tl.add(td);
+    tk.userData.flip = "light"; var td = K.decal(4.1, 0.8, tk); td.rotation.x = -PI / 2; td.position.y = 0.203; tl.add(td);
     var evs = [[-1.3, 0.62, K.amber], [0.02, 0.95, K.mint], [1.35, 0.62, K.amber]].map(function (e) { var m = K.mesh(new T.CapsuleGeometry(0.075, e[1] - 0.15, 8, 16).rotateZ(PI / 2), e[2], e[0], 0.28, 0); tl.add(m); return m; });
     var ph = K.group(0, 0.42, 0, K.mesh(rbox(0.035, 0.5, 0.035, 0.015, 1), K.ivory), K.mesh(new T.SphereGeometry(0.085, 24, 16), K.ivory, 0, 0.3, 0)); tl.add(ph);
 
     return { add: G, still: 3.6,
+      len: 9, steps: [[0, 1.4], [2.1, 3.7], [6.3, 7.6]], pins: [[car, 0.3, 1.45, 0.3], [cam, 0.5, 0.42, 0.18], [tl, 0.02, 0.55, 0]],
       shots: [[0.45, 0.7, 0.1, 13.8, 0, 0.4], [0.75, 0.95, -1, 6.9, -0.36, 0.3], [-3, 1.75, 1.7, 4.2, -0.3, 0.1], [2.75, 0.3, 2.2, 5.6, 0.3, 0.62]],
       tick: function (t) {
         var c = t % 9, b = sm(seg(c, 2.1, 2.45)) * (1 - sm(seg(c, 6.2, 6.8))), on = settle(seg(c, 2.35, 3.05)) * (1 - sm(seg(c, 6.4, 6.8)));
@@ -384,6 +395,7 @@
       var x = -2.3; r.forEach(function (w, j) { var m = K.mesh(rbox(w, 0.09, 0.16, 0.045, 2), (j + k) % 4 === 2 ? K.mint : lm, x + w / 2, 0.05, 2.22 + k * 0.34); m.userData.at = (k * 5 + j) / 11; G.add(m); lines.push(m); x += w + 0.14; });
     });
     return { add: G, still: 7.6,
+      len: 10, steps: [[0.7, 2.6], [4.4, 5.5], [6.5, 8.6]], pins: [[G, -1.55, 0.95, 1.1], [G, 0.12, 0.62, 1.25], [G, -1.7, 0.1, 2.3]],
       shots: [[0, 1.5, 0.3, 13.2, 0, 0.27], [-1.5, 0.8, 0.5, 6.6, -0.32, 0.36], [0.2, 0.55, 0.7, 5.2, 0.1, 0.44], [-0.9, 0.25, 2.1, 5.6, -0.2, 0.56]],
       tick: function (t) {
         var u = (t % 10) / 10, sw = u * 1.16 - 0.08, hx = sw * (NX - 1), x, z, k = 0, h, f;
@@ -463,6 +475,7 @@
     G.add(K.mesh(pg, new T.MeshStandardMaterial({ map: paper, roughness: 0.85, side: T.DoubleSide }), 0.35, 0.02, 0.05));
     G.add(K.mesh(rbox(2.75, 0.34, 0.5, 0.1), K.graphite, 0.35, 0.4, 0.06), K.mesh(rbox(2.5, 0.03, 0.03, 0.012, 1), K.alu, 0.35, 0.44, 0.32));
     return { add: G, still: 4.2,
+      len: 7, steps: [[0, 1.6], [2.9, 4.6]], pins: [[G, -0.42, 0.1, 1.55], [D, -1.62, -0.85, 0.12], [G, 1.2, 0.1, 2.75]],
       shots: [[0.3, 1.32, 0.6, 14.2, 0, 0.32], [0.35, 0.35, 1.9, 5.6, 0.12, 0.72], [-0.2, 0.95, 0.3, 6.4, 0.24, 0.3], [0.6, 0.25, 2.6, 4.4, 0.44, 0.62]],
       tick: function (t) {
         var who = sm(seg((t % 7), 2.9, 3.2)) * (1 - sm(seg((t % 7), 6.6, 7))), l = 0.8 - 0.1 * Math.sin(t * 0.12), r = 0.56 + 0.1 * Math.sin(t * 0.12);
@@ -496,10 +509,10 @@
         x.fillStyle = soft; [[44, 168, 520], [590, 168, 250], [44, 546, 300], [370, 546, 420]].forEach(function (l) { rr(x, l[0], l[1] - 14, l[2], 28, 14); x.fill(); });
         x.fillStyle = bad ? "#ffffff" : "#1b1f24"; rr(x, 44, 232, w - 88, 252, 56); x.fill();
         x.fillStyle = bad ? "#a8203a" : "#7fe6b2"; x.font = "700 176px 'Noto Sans Bengali','Nirmala UI','Bangla Sangam MN',sans-serif"; x.textAlign = "center"; x.fillText(W.word, w / 2, 372);
-      })); face.position.z = 0.314; g.add(face);
+      })); face.position.z = 0.314; if (!bad) { face.material.map.userData.flip = "dark"; } g.add(face);
       /* the tone of voice: calm or sharp */
       var tp = []; for (i = 0; i <= 60; i++) { var u = i / 60, k = Math.sin(u * PI); tp.push(new T.Vector3((u - 0.5) * 2.3, bad ? k * 0.34 * (i % 4 === 1 ? 1 : i % 4 === 3 ? -1 : 0) * (0.6 + 0.4 * rnd(i)) : k * 0.13 * Math.sin(u * PI * 6), 0)); }
-      var tone = K.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tp, false, "catmullrom", bad ? 0.05 : 0.5), 240, 0.045, 10), bad ? K.lit(RED, 0.6) : K.mint, 0, 1.62, 0); g.add(tone);
+      var tone = K.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(tp, false, "catmullrom", bad ? 0.05 : 0.5), 240, 0.045, 10), bad ? K.lit(RED, 0.6) : K.mint, 0, 1.62, 0); tone.userData.plain = true; g.add(tone);
       /* the final label, hung from the bubble */
       var lab = K.tag(bad ? W.insult : W.neutral, bad ? K.phys(RED, 0.32, 0, { clearcoat: 0.8, emissive: RED, emissiveIntensity: 0.15 }) : K.mint, bad ? "#2a040a" : INK, 0.46);
       lab.position.set(q[0] * 1.02, 0.25, 1.15); lab.rotation.set(-0.12, q[1] * 0.7, 0); G.add(g, lab);
@@ -513,6 +526,7 @@
     G.add(M);
     var gc = new T.Color(MINT), rc = new T.Color(RED);
     return { add: G, still: 1.2,
+      len: 9, steps: [[0, 1.4], [2.6, 5.4], [7.4, 8.9]], pins: [[side[0].g, -1.2, 1.0, 0.32], [side[1].g, 1.2, 1.0, 0.32], [side[1].lab, 0.3, -0.12, 0.1]], look: [1.4, 5.4, 5.4],
       shots: [[0, 1.62, 0.1, 13.2, 0, 0.17], [-1.85, 1.95, 0, 6.8, 0.1, 0.12], [1.85, 1.95, 0, 6.8, -0.1, 0.12], [0, 0.85, 0.7, 7.4, 0.12, 0.2]],
       tick: function (t) {
         var c = t % 9, r = sm(seg(c, 2.6, 4)) * (1 - sm(seg(c, 7.4, 8.8))), x = lerp(-1.62, 1.72, r), mv = Math.sin(r * PI);
@@ -550,7 +564,7 @@
     C.add(K.mesh(rbox(4.3, 0.34, 3.1, 0.13, 4), K.ivory, 0, -0.17, 0), K.mesh(rbox(4.06, 0.05, 2.86, 0.02, 2), K.matte, 0, 0.005, 0));
     var legs = K.group(1.6, 0, 0.55); legs.rotation.y = -0.24; [-1.7, 1.7].forEach(function (x) { legs.add(K.mesh(rbox(0.16, 1.3, 0.3, 0.06), K.steel, x, 0.66, -1.0)); }); G.add(legs);
     var crit = W.criteria || [], names = tex(1300, 130, function (x, w) { x.fillStyle = "#e4e8e5"; x.font = K.font(37, 500); x.textAlign = "center"; crit.forEach(function (s, k) { x.fillText(s, (k + 0.5) * w / 4, 74); }); });
-    var nd = K.decal(4.0, 0.4, names); nd.rotation.x = -PI / 2; nd.position.set(0, 0.033, 1.2); C.add(nd);
+    names.userData.flip = "light"; var nd = K.decal(4.0, 0.4, names); nd.rotation.x = -PI / 2; nd.position.set(0, 0.033, 1.2); C.add(nd);
     var ch = [0, 1, 2, 3].map(function (k) {
       var x = (k - 1.5) * 1.0, leds = [], cap = K.group(x - 0.12, 0.1, 0, K.mesh(rbox(0.36, 0.2, 0.52, 0.06, 3), K.alu), K.mesh(rbox(0.365, 0.02, 0.05, 0.01, 1), K.mint, 0, 0.095, 0));
       C.add(K.mesh(rbox(0.07, 0.03, 1.72, 0.015, 1), K.black, x - 0.12, 0.03, 0.02), cap);
@@ -560,17 +574,18 @@
     /* guideline adherence, on a small round display */
     var A = K.group(2.35, 2.95, -1.35); A.rotation.y = -0.34; G.add(A);
     A.add(K.mesh(lathe([[0, 0.1], [0.92, 0.1], [1.0, 0.06], [1.02, 0], [1.0, -0.12], [0, -0.14]], 72).rotateX(PI / 2), K.graphite), K.mesh(new T.CylinderGeometry(0.06, 0.06, 1.6, 20), K.alu, 0, -1.75, -0.05));
-    var gd = K.decal(1.5, 1.5, tex(512, 512, function (x) { x.textAlign = "center"; x.fillStyle = "#f3f6f4"; x.font = K.font(132, 400, "serif"); x.fillText(W.score, 256, 282); x.fillStyle = "#aeb6b2"; x.font = K.font(35, 500); String(W.scoreOf || "").split("\n").forEach(function (l, k) { x.fillText(l, 256, 336 + k * 42); }); })); gd.position.z = 0.104; A.add(gd);
+    var gd = K.decal(1.5, 1.5, tex(512, 512, function (x) { x.textAlign = "center"; x.fillStyle = "#f3f6f4"; x.font = K.font(132, 400, "serif"); x.fillText(W.score, 256, 282); x.fillStyle = "#aeb6b2"; x.font = K.font(35, 500); String(W.scoreOf || "").split("\n").forEach(function (l, k) { x.fillText(l, 256, 336 + k * 42); }); })); gd.position.z = 0.104; gd.material.map.userData.flip = "light"; A.add(gd);
     A.add(K.mesh(new T.TorusGeometry(0.84, 0.035, 10, 80), K.black, 0, 0, 0.1, true));
     var arc = new T.TorusGeometry(0.84, 0.042, 12, 160, PI * 2), arcM = K.mesh(arc, K.lit(MINT, 0.9), 0, 0, 0.105, true), full = arc.index.count; arcM.rotation.z = PI / 2; arcM.scale.x = -1; arcM.material.side = T.DoubleSide; A.add(arcM);
     return { add: G, still: 5.2,
+      len: 10, steps: [[0, 1.5], [1.55, 2.25], [2.3, 3], [3.05, 4], [4.2, 5.6]], pins: [[C, -1.2, 0.05, 1.25], [C, -1.62, 0.2, -0.56], [A, 0.62, 0.62, 0.1]],
       shots: [[0.3, 1.62, 0, 14, 0, 0.26], [1.6, 1.1, 0.5, 6.8, -0.14, 0.46], [0.5, 1.0, 0.7, 4.7, 0.05, 0.55], [2.3, 2.75, -1.2, 5.4, -0.26, 0.1]],
       tick: function (t) {
         var c = t % 10, out = 1 - sm(seg(c, 9.2, 9.9));
         ch.forEach(function (q, k) {
           var on = settle(seg(c, 0.5 + k * 0.75, 1.7 + k * 0.75)) * out, lv = on * (8.6 + 1.3 * Math.sin(t * (6 + k) + k * 2) * Math.abs(Math.sin(t * 1.7 + k)));
           q.cap.position.z = lerp(0.62, -0.56, on);
-          q.leds.forEach(function (m, j) { m.emissiveIntensity = lerp(m.emissiveIntensity, j < lv ? 1.1 : 0.04, 0.35); });
+          q.leds.forEach(function (m, j) { m.emissiveIntensity = lerp(0.04, 1.1, c01(lv - j)); }); /* worked out from the time alone, so any moment can be sought */
         });
         arc.setDrawRange(0, Math.floor(full * sm(seg(c, 0.6, 4.4)) * out / 3) * 3);
         led.material.emissiveIntensity = 1.2 + 0.8 * Math.sin(t * 6) * Math.sin(t * 2.3); lg.material.opacity = 0.25 + 0.12 * led.material.emissiveIntensity;
@@ -622,6 +637,7 @@
     G.add(st);
     var lab = K.tag(W.weekly, K.mint, INK, 0.36); lab.position.set(3.05, 0.2, 1.78); lab.rotation.x = -0.3; G.add(lab);
     return { add: G, still: 3.05,
+      len: 9, steps: [[0, 3.4], [4, 5.9], [6.4, 7.6]], pins: [[G, -2.4, 0.5, -0.9], [tiles[5], 0, 0.2, 0], [st, 0.55, 1.46, -0.55]], look: [3.4, 5.9, 7.6],
       shots: [[0.5, 0.35, 0.4, 13.8, 0, 0.62], [-1.2, 0.5, 0.2, 7, -0.16, 0.72], [-0.7, 0.45, 0.3, 4.4, 0, 0.82], [2.7, 0.65, 1.5, 6, 0.2, 0.42]],
       tick: function (t) {
         var c = t % 9;
@@ -873,6 +889,144 @@
     return { add: G, still: 1.2, turn: 0, tilt: 0.25, tick: function (t) { R.rotation.y = -t * 0.13; } };
   };
 
+  /* the box lab: the car on a stand, the exact box dashed in amber and the visitor's box in mint. set(m, a): m is the space left on every
+     side as a share of the car's size (below 0 the box cuts into the car), a runs from 0 to 1 while the box assembles itself.
+     Space inside the box that is not the car's is tinted amber; whatever sticks out of the box turns red */
+  S.boxlab = function (K) {
+    var G = new T.Group(), C = new T.Group(), cr = carH(K), car = cr.g, B = new T.Box3(), t3 = new T.Box3(), m = 0.1, a = 1, i, k, dum = new T.Object3D();
+    G.rotation.y = -0.66;
+    car.children.slice().forEach(function (e) { if (e.isSprite) { car.remove(e); } });
+    cr.brake.emissiveIntensity = 0.5;
+    car.updateMatrixWorld(true);
+    car.traverse(function (e) { if (e.isMesh) { e.geometry.computeBoundingBox(); B.union(t3.copy(e.geometry.boundingBox).applyMatrix4(e.matrixWorld)); } });
+    var S3 = B.getSize(new T.Vector3()), mid = B.getCenter(new T.Vector3()), w = S3.x, h = S3.y, d = S3.z, Y = 1.75;
+    car.position.copy(mid).negate(); C.position.y = Y; C.add(car); G.add(C);
+    /* the stand */
+    G.add(K.mesh(lathe([[0, 0], [1.02, 0], [1.1, 0.05], [1.1, 0.1], [1.0, 0.15], [0, 0.15]], 72), K.graphite), K.mesh(new T.TorusGeometry(1.05, 0.018, 8, 72).rotateX(PI / 2), K.mint, 0, 0.13, 0),
+      K.mesh(new T.CylinderGeometry(0.07, 0.07, Y - h / 2 + 0.2, 24), K.alu, 0, (Y - h / 2 + 0.2) / 2 + 0.05, 0), K.mesh(rbox(0.9, 0.06, 1.5, 0.03, 2), K.steel, 0, Y - h / 2 + 0.24, 0));
+    /* the exact box: dashes along its twelve edges */
+    var L = [], step = 0.27, ax = [w, h, d];
+    ax.forEach(function (len, x) {
+      var n = Math.max(3, Math.round(len / step)), o1 = ax[(x + 1) % 3] / 2, o2 = ax[(x + 2) % 3] / 2;
+      [-1, 1].forEach(function (p) { [-1, 1].forEach(function (q) { for (i = 0; i < n; i++) { var v = [0, 0, 0], z = [0.02, 0.02, 0.02]; v[x] = ((i + 0.5) / n - 0.5) * len; v[(x + 1) % 3] = p * o1; v[(x + 2) % 3] = q * o2; z[x] = len / n * 0.56; L.push([v, z]); } }); });
+    });
+    var refM = K.lit(AMBER, 0.7), ref = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), refM, L.length);
+    L.forEach(function (q, n) { dum.position.fromArray(q[0]); dum.scale.fromArray(q[1]); dum.updateMatrix(); ref.setMatrixAt(n, dum.matrix); });
+    ref.frustumCulled = false; ref.userData.plain = true; C.add(ref);
+    /* the visitor's box: thin edges that stretch, corner pieces that only move, so the lines keep their weight */
+    var boxM = K.lit(MINT, 0.9), rod = new T.BoxGeometry(1, 1, 1), rods = [], caps = [];
+    [0, 1, 2].forEach(function (x) { [-1, 1].forEach(function (p) { [-1, 1].forEach(function (q) {
+      var e = new T.Mesh(rod, boxM); e.userData.plain = true; C.add(e); rods.push([e, x, p, q]);
+      [-1, 1].forEach(function (r) { var c = new T.Mesh(rod, boxM); c.userData.plain = true; C.add(c); caps.push([c, x, p, q, r]); });
+    }); }); });
+    var airM = new T.MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0, side: T.BackSide, depthWrite: false, toneMapped: false }), air = new T.Mesh(rod, airM);
+    var airF = new T.Mesh(rod, airM.clone()); airF.material.side = T.FrontSide; air.userData.raw = airF.userData.raw = true; air.renderOrder = 2; airF.renderOrder = 4; C.add(air, airF);
+    /* what the box cuts off: the same car once more in red, shown only outside the six sides of the box */
+    var planes = []; for (i = 0; i < 6; i++) { planes.push(new T.Plane()); }
+    var cutM = new T.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0.66, clippingPlanes: planes, clipIntersection: true, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), cut = new T.Group();
+    var parts = []; car.traverse(function (e) { if (e.isMesh) { parts.push(e); } });
+    C.updateMatrixWorld(true);
+    var inv = new T.Matrix4().copy(C.matrixWorld).invert();
+    parts.forEach(function (e) { var c = new T.Mesh(e.geometry, cutM); c.matrixAutoUpdate = false; c.matrix.multiplyMatrices(inv, e.matrixWorld); c.userData.raw = true; c.renderOrder = 3; cut.add(c); });
+    C.add(cut);
+    var hw = [0, 0, 0], nv = new T.Vector3();
+    function lay() {
+      var e = settle(a), g = 1 + 2 * m, z = [], th = 0.026, tc = 0.058, x;
+      for (x = 0; x < 3; x++) { hw[x] = ax[x] * g / 2 * (1 + (1 - e) * 0.5); }
+      rods.forEach(function (q) { x = q[1]; z = [th, th, th]; z[x] = Math.max(0.001, hw[x] * 2 * c01(a * 1.6 - 0.2)); q[0].scale.fromArray(z); z = [0, 0, 0]; z[(x + 1) % 3] = q[2] * hw[(x + 1) % 3]; z[(x + 2) % 3] = q[3] * hw[(x + 2) % 3]; q[0].position.fromArray(z); });
+      caps.forEach(function (q) { x = q[1]; var len = Math.min(hw[x] * 0.5, 0.36) * c01(a * 3); z = [tc, tc, tc]; z[x] = len + tc; q[0].scale.fromArray(z); z = [0, 0, 0]; z[x] = q[4] * (hw[x] - len / 2); z[(x + 1) % 3] = q[2] * hw[(x + 1) % 3]; z[(x + 2) % 3] = q[3] * hw[(x + 2) % 3]; q[0].position.fromArray(z); });
+      air.scale.set(hw[0] * 2, hw[1] * 2, hw[2] * 2); airF.scale.copy(air.scale);
+      air.visible = airF.visible = m > 0.004 && a > 0.9; airM.opacity = Math.min(0.2, 0.04 + m * 0.6) * c01(a * 10 - 9); airF.material.opacity = airM.opacity * 0.32;
+      cut.visible = m < -0.002;
+      if (cut.visible) { C.updateMatrixWorld(true); for (x = 0; x < 6; x++) { nv.set(0, 0, 0).setComponent(x >> 1, x & 1 ? 1 : -1); planes[x].set(nv, -hw[x >> 1]).applyMatrix4(C.matrixWorld); } }
+    }
+    lay();
+    return { add: G, still: 0, turn: 0, tilt: 0.3, edge: 0.88, tick: lay,
+      set: function (v, b) { m = v; if (b !== undefined) { a = b; } },
+      /* the camera steps back as the box grows, so all of it stays in view; the room it needs is a cylinder, so turning it is safe too */
+      mix: function () { return sm((m - 0.06) / 0.34); },
+      room: function (s) { var o = [], g = 1 + 2 * (s ? 0.4 : 0.1), r = Math.hypot(w, d) / 2 * g * 0.95; for (k = 0; k < 16; k++) { o.push(new T.Vector3(Math.cos(k * PI / 8) * r, Y - h * g / 2, Math.sin(k * PI / 8) * r), new T.Vector3(Math.cos(k * PI / 8) * r, Y + h * g / 2, Math.sin(k * PI / 8) * r)); } o.push(new T.Vector3(0, 0, 1.1), new T.Vector3(0, 0, -1.1)); return o; },
+      /* 1 the visitor's box, 2 the exact box, 3 the space or the cut, 4 the mirror on the near side */
+      pins: [function (v) { return C.localToWorld(v.set(-hw[0], hw[1], hw[2])); }, function (v) { return C.localToWorld(v.set(w / 2, h / 2, -d / 2)); },
+        function (v) { return C.localToWorld(m < 0 ? v.set(0, 0.1 * h, d / 2) : v.set(w * 0.2, -(hw[1] + h / 2) / 2, hw[2])); }, function (v) { return C.localToWorld(v.set(1.06, 1.02 - mid.y, -0.46 - mid.z)); }] };
+  };
+
+  /* =========================================================================================================================
+     the drawing style: a scene as an ink drawing, after the Inkworks skill. Flat three-step shading, one ink line per edge and an outline
+     of the same width at any distance; no shadows, glow or reflections. In the light theme dark ink on pale parts, in the dark theme pale
+     lines on dark parts. It is built the first time a scene is switched over; the studio look is put back exactly as it was.
+     ========================================================================================================================= */
+  var INKS = { light: { line: 0x161b26, a: 0.85, lo: 0.67, hi: 0.985, tint: [0.97, 0.99, 1.03] }, dark: { line: 0xdcebe3, a: 0.8, lo: 0.075, hi: 0.27, tint: [0.9, 1.02, 1.04] } };
+  function inkKit() {
+    var ramp = new T.DataTexture(new Uint8Array([150, 150, 150, 255, 205, 205, 205, 255, 255, 255, 255, 255]), 3, 1);
+    ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
+    var I = { ramp: ramp, line: new T.LineBasicMaterial({ transparent: true, fog: false, toneMapped: false }), edges: {}, flips: [],
+      hull: new T.ShaderMaterial({ side: T.BackSide, uniforms: { c: { value: new T.Color() }, px: { value: 0.002 } },
+        vertexShader: "uniform float px;\nvoid main(){vec4 p=vec4(position,1.);vec3 n=normal;\n#ifdef USE_INSTANCING\np=instanceMatrix*p;n=mat3(instanceMatrix)*n;\n#endif\nvec4 v=modelViewMatrix*p;v.xyz+=normalize(normalMatrix*n)*px*max(-v.z,.1);gl_Position=projectionMatrix*v;}",
+        fragmentShader: "uniform vec3 c;\nvoid main(){gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}" }) };
+    /* the ink lines of a shape: a rounded box gets one line in the middle of each rounded edge, everything else its sharp edges */
+    I.lines = function (g) {
+      var b = g.userData.box, p, x, y, z, k, e;
+      if (I.edges[g.uuid] !== undefined) { return I.edges[g.uuid]; }
+      if (b) {
+        if (Math.min(b[0], b[1], b[2]) < 0.075) { return (I.edges[g.uuid] = null); }
+        k = b[3] * 0.293; x = b[0] / 2; y = b[1] / 2; z = b[2] / 2; p = [];
+        [-1, 1].forEach(function (i) { [-1, 1].forEach(function (j) {
+          p.push(-x + b[3], i * (y - k), j * (z - k), x - b[3], i * (y - k), j * (z - k), i * (x - k), -y + b[3], j * (z - k), i * (x - k), y - b[3], j * (z - k), i * (x - k), j * (y - k), -z + b[3], i * (x - k), j * (y - k), z - b[3]);
+        }); });
+        e = new T.BufferGeometry(); e.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+      } else { e = new T.EdgesGeometry(g, 34); if (!e.attributes.position.count) { e.dispose(); e = null; } }
+      return (I.edges[g.uuid] = e);
+    };
+    /* a picture with its light and dark turned over, colours kept: for words that would vanish on the drawing's ground */
+    I.flip = function (map) {
+      if (map.userData.turned) { return map.userData.turned; }
+      var c = doc.createElement("canvas"), x = c.getContext("2d"), d, q, i, s, t;
+      c.width = map.image.width; c.height = map.image.height; x.drawImage(map.image, 0, 0);
+      q = x.getImageData(0, 0, c.width, c.height); d = q.data;
+      for (i = 0; i < d.length; i += 4) { s = 255 - Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); d[i] += s; d[i + 1] += s; d[i + 2] += s; }
+      x.putImageData(q, 0, 0);
+      t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.repeat.copy(map.repeat);
+      made.push(t);
+      return (map.userData.turned = t);
+    };
+    return I;
+  }
+  /* builds the drawing of one scene: every part gets its ink material, its lines and its outline, all switched off until drawn */
+  function inkBuild(I, q) {
+    var D = { parts: [], hide: [], extra: [], mats: [], by: {}, sun: new T.DirectionalLight(0xffffff, 2.2), sky: new T.HemisphereLight(0xffffff, 0x8a96aa, 1.5), th: "", on: false }, all = [];
+    D.sun.position.set(-4, 8, 6); D.sun.visible = D.sky.visible = false; q.s.add(D.sun, D.sun.target, D.sky);
+    q.d.add.traverse(function (e) { all.push(e); });
+    all.forEach(function (e) {
+      if (e.isSprite) { D.hide.push(e); return; }
+      if (!e.isMesh || e.userData.raw) { return; }
+      var m = e.material, r = D.by[m.uuid], solid, l, h;
+      if (!r) {
+        r = { src: m, map: m.map || null, live: !!(m.emissive && m.emissive.getHex()) };
+        if (m.map && !m.alphaTest) { r.ink = new T.MeshBasicMaterial({ map: m.map, transparent: m.transparent, side: m.side, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: m.transparent ? -2 : 1, polygonOffsetUnits: m.transparent ? 0 : 1 }); }
+        else { r.ink = new T.MeshToonMaterial({ gradientMap: I.ramp, side: m.side, transparent: m.transparent, opacity: m.transparent ? Math.min(1, m.opacity * 1.4) : 1, depthWrite: m.depthWrite, toneMapped: false, fog: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); if (m.alphaTest) { r.ink.map = m.map; r.ink.alphaTest = m.alphaTest; r.map = null; } }
+        D.by[m.uuid] = r; D.mats.push(r);
+      }
+      D.parts.push([e, m, r.ink, e.castShadow]);
+      if (m.map && e.geometry.type === "BufferGeometry" && (l = I.lines(e.geometry))) { l = new T.LineSegments(l, I.line); l.visible = false; e.add(l); D.extra.push(l); } /* a sheet of paper: its edge */
+      solid = !m.map && !m.transparent && e.geometry.type !== "PlaneGeometry" && !e.userData.plain;
+      if (!solid) { return; }
+      if (!e.isInstancedMesh && (l = I.lines(e.geometry))) { l = new T.LineSegments(l, I.line); l.visible = false; e.add(l); D.extra.push(l); }
+      if (e.geometry.userData.box && Math.min.apply(null, e.geometry.userData.box.slice(0, 3)) < 0.05) { return; } /* hair-thin parts are lines already */
+      if (e.isInstancedMesh) { h = new T.InstancedMesh(e.geometry, I.hull, e.count); h.instanceMatrix = e.instanceMatrix; h.frustumCulled = false; } else { h = new T.Mesh(e.geometry, I.hull); }
+      h.visible = false; e.add(h); D.extra.push(h);
+    });
+    return D;
+  }
+  /* the ink colours of a part: greys are spread between the palest and the darkest allowed on this ground, colours stay themselves */
+  function inkTone(c, th, out) {
+    var o = INKS[th], h = {}, v;
+    c.getHSL(h, T.SRGBColorSpace);
+    if (h.s * (1 - Math.abs(2 * h.l - 1)) > 0.24) { /* a real colour, not a cream or a cool grey */ return out.setHSL(h.h, Math.min(h.s, 0.8), th === "light" ? Math.max(0.56, h.l) : Math.min(0.62, h.l), T.SRGBColorSpace); }
+    v = lerp(o.lo, o.hi, Math.pow(h.l, 0.8));
+    return out.setRGB(Math.min(1, v * o.tint[0]), Math.min(1, v * o.tint[1]), Math.min(1, v * o.tint[2]), T.SRGBColorSpace);
+  }
+
   /* =========================================================================================================================
      the renderer and the places that show the scenes
      ========================================================================================================================= */
@@ -890,6 +1044,7 @@
     renderer.toneMapping = T.NeutralToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.localClippingEnabled = true; /* the box lab cuts the car with the box */
     env = studioEnv(renderer);
     K = kit(o);
     gl.addEventListener("webglcontextlost", function (e) { e.preventDefault(); if (!dead) { destroy(); if (o.fail) { o.fail(); } } });
@@ -906,8 +1061,9 @@
       s.add(key, key.target, rim, tint, hemi, floor, pool, d.add);
       s.environment = env.texture;
       if (!open) { s.background = new T.Color(); s.fog = new T.Fog(0, 14, 27); }
+      var bg = s.background;
       if (picks[kind] !== undefined && d.pick) { d.pick(picks[kind], true); }
-      sets[kind] = { s: s, d: d, open: open, fits: {}, key: key, rim: rim, tint: tint, pool: pool, hemi: hemi, floor: floor, th: "" };
+      sets[kind] = { s: s, d: d, open: open, fits: {}, key: key, rim: rim, tint: tint, pool: pool, hemi: hemi, floor: floor, bg: bg, ink: null, th: "" };
       return sets[kind];
     }
     /* prepares a scene ahead of its first picture, so that nothing stutters: built in a quiet moment, its shaders compiled in the
@@ -936,17 +1092,62 @@
       if (q.th === th) { return; }
       var c = THEMES[th];
       q.th = th;
-      if (q.open) { q.floor.material.color.set(th === "light" ? 0x0a1c16 : 0x000000); q.floor.material.opacity = th === "light" ? 0.26 : 0.55; } else { q.s.background.set(c.bg); q.s.fog.color.set(c.bg); q.floor.material.color.set(c.floor); } q.s.environmentIntensity = c.env;
+      if (q.open) { q.floor.material.color.set(th === "light" ? 0x0a1c16 : 0x000000); q.floor.material.opacity = th === "light" ? 0.26 : 0.55; } else { q.bg.set(c.bg); q.s.fog.color.set(c.bg); q.floor.material.color.set(c.floor); } q.s.environmentIntensity = c.env;
       q.key.intensity = c.key; q.rim.intensity = c.rim; q.tint.intensity = c.tint; q.pool.material.opacity = q.open ? (th === "light" ? 0.2 : 0.26) : c.pool; q.pool.material.blending = th === "light" || q.open ? T.NormalBlending : T.AdditiveBlending; q.pool.material.needsUpdate = true; q.hemi.intensity = c.hemi;
+    }
+    /* the drawing style of a scene on or off. inked() promises it is ready: its shaders are compiled in the background first, so the
+       switch never stops the page */
+    var inks = null, tmpC = new T.Color(), tmpE = new T.Color();
+    function ink(q, on) {
+      var D = q.ink;
+      if (!D && !on) { return; }
+      if (!D) { inks = inks || inkKit(); D = q.ink = inkBuild(inks, q); }
+      if (on && D.th !== th) {
+        D.th = th;
+        inks.line.color.set(INKS[th].line); inks.line.opacity = INKS[th].a; inks.hull.uniforms.c.value.set(INKS[th].line);
+        D.mats.forEach(function (r) {
+          if (r.map) { r.turn = r.map.userData.flip === th; r.ink.map = r.turn ? inks.flip(r.map) : r.map; return; }
+          inkTone(r.src.color, th, r.ink.color);
+        });
+      } else if (on && inks.line.color.getHex() !== INKS[th].line) { inks.line.color.set(INKS[th].line); inks.line.opacity = INKS[th].a; inks.hull.uniforms.c.value.set(INKS[th].line); }
+      if (D.on === on) { return; }
+      D.on = on;
+      D.parts.forEach(function (p) { p[0].material = on ? p[2] : p[1]; p[0].castShadow = on ? false : p[3]; });
+      D.hide.forEach(function (e) { e.visible = !on; });
+      D.extra.forEach(function (e) { e.visible = on; });
+      D.sun.visible = D.sky.visible = on;
+      q.key.visible = q.rim.visible = q.tint.visible = q.hemi.visible = q.pool.visible = q.floor.visible = !on;
+      if (q.bg) { q.s.background = on ? null : q.bg; }
+    }
+    /* what moves in the studio look moves in the drawing: lamps that light up, a road that rolls */
+    function inkSync(q) {
+      q.ink.mats.forEach(function (r) {
+        if (r.turn) { r.ink.map.offset.copy(r.map.offset); }
+        if (!r.live || r.map) { return; }
+        inkTone(r.src.color, th, r.ink.color);
+        tmpE.copy(r.src.emissive); inkTone(tmpE, th, tmpC);
+        r.ink.color.lerp(tmpC, c01(r.src.emissiveIntensity * 1.2));
+      });
+    }
+    function inked(kind) {
+      var q = set(kind);
+      if (q.inkP) { return q.inkP; }
+      return (q.inkP = ready(kind).then(idle).then(function () {
+        if (dead) { return; }
+        ink(q, true);
+        var p = renderer.compileAsync(q.s, cam);
+        ink(q, false);
+        return p;
+      }).then(function () { q.inkOK = true; }));
     }
     /* where the camera stands for an object without a background, so that all of it fits the shape of its place: worked out from the
        corners of its parts, so a longer list (a new role, a new certificate) still fits */
-    function fit(q, asp) {
-      var key = asp.toFixed(2), pts, d = q.d, a = d.turn, b = d.tilt, B = [], m = new T.Box3(), i, k, r = 0, ty = Math.tan(12 * PI / 180) * (d.edge || 0.87), /* the share of the place it fills: the rest is for its shadow and the fade */ tx = ty * asp, c = new T.Vector3(), X, Y, lo, hi;
+    function fit(q, asp, end) {
+      var key = asp.toFixed(2) + (end || ""), pts, d = q.d, a = d.turn, b = d.tilt, B = [], m = new T.Box3(), i, k, r = 0, ty = Math.tan(12 * PI / 180) * (d.edge || 0.87), /* the share of the place it fills: the rest is for its shadow and the fade */ tx = ty * asp, c = new T.Vector3(), X, Y, lo, hi;
       if (q.fits[key]) { return q.fits[key]; }
       var undo = d.full && d.full(); /* the layers are measured taken apart */
       d.add.updateMatrixWorld(true);
-      pts = d.room ? d.room().map(function (v) { return v.applyMatrix4(d.add.matrixWorld); }) : [];
+      pts = d.room ? d.room(end).map(function (v) { return v.applyMatrix4(d.add.matrixWorld); }) : [];
       if (!pts.length) { d.add.traverse(function (e) { if (!e.isMesh) { return; } if (!e.geometry.boundingBox) { e.geometry.computeBoundingBox(); } m.copy(e.geometry.boundingBox); for (i = 0; i < 8; i++) { pts.push(new T.Vector3(i & 1 ? m.max.x : m.min.x, i & 2 ? m.max.y : m.min.y, i & 4 ? m.max.z : m.min.z).applyMatrix4(e.matrixWorld)); } }); }
       X = new T.Vector3(Math.cos(a), 0, -Math.sin(a)); Y = new T.Vector3(-Math.sin(a) * Math.sin(b), Math.cos(b), -Math.cos(a) * Math.sin(b)); /* the camera's right and up */
       var Z = new T.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
@@ -962,6 +1163,12 @@
       c.addScaledVector(X, cx).addScaledVector(Y, cy);
       return (q.fits[key] = [c.x, c.y, c.z, r, a, b, 0, true]);
     }
+    /* an object that grows (the box lab) is seen from between two such places */
+    function stand(q, asp) {
+      if (!q.d.mix) { return fit(q, asp); }
+      var a = fit(q, asp, 0), b = fit(q, asp, 1), k = q.d.mix();
+      return a.map(function (v, i) { return i < 7 ? lerp(v, b[i], k) : v; });
+    }
     function aim(shot, asp, yaw, pitch, zoom, w, h) {
       /* a card's framing (seventh number): the object is lifted by that share of the height, which leaves room for the words */
       var up = shot[6] || 0, a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * (shot[7] ? 1 : up ? Math.max(0.86, 0.77 / asp) : Math.max(1, 1.7 / asp)) * (zoom || 1), fov = up ? 30 : 24;
@@ -972,31 +1179,35 @@
       if (cam.aspect !== asp || cam.fov !== fov) { cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     /* draws into the lower left of the shared canvas (which only ever grows) and copies that part out */
-    function draw(kind, shot, w, h, t, yaw, pitch, zoom, out) {
+    function draw(kind, shot, w, h, t, yaw, pitch, zoom, out, drawn) {
       var q = set(kind);
       dress(q);
+      ink(q, !!(drawn && q.inkOK));
       if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); renderer.setSize(bufW, bufH, false); }
-      if (q.open) { shot = fit(q, w / h); }
+      if (q.open) { shot = stand(q, w / h); }
       q.d.tick(t);
-      aim(q.open ? shot : shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
-      if (q.s.fog) { q.s.fog.near = cam.position.length() + 1.5; q.s.fog.far = q.s.fog.near + 13; } else { out.clearRect(0, 0, w, h); }
+      aim(q.open || Array.isArray(shot) ? shot : shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
+      if (q.s.fog) { q.s.fog.near = cam.position.length() + 1.5; q.s.fog.far = q.s.fog.near + 13; }
+      if (q.open || (q.ink && q.ink.on)) { out.clearRect(0, 0, w, h); }
+      if (q.ink && q.ink.on) { inkSync(q); inks.hull.uniforms.px.value = 1.5 * Math.min(1.6, Math.max(1, h / 520)) * 2 * Math.tan(cam.fov * PI / 360) / h; }
       renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
       renderer.render(q.s, cam);
       out.drawImage(gl, 0, bufH - h, w, h, 0, 0, w, h);
     }
 
-    /* a still picture of a scene (shot 0) or of one of its close-ups (1 to 3), as a canvas */
-    function snap(kind, shot, w, h) {
+    /* a still picture of a scene (shot 0) or of one of its close-ups (1 to 3), as a canvas; drawn: in the drawing style (after inked()), at: a moment */
+    function snap(kind, shot, w, h, drawn, at) {
       if (dead || !S[kind]) { return null; }
       var c = doc.createElement("canvas"); c.width = w; c.height = h;
-      draw(kind, shot || 0, w, h, set(kind).d.still, 0, 0, 1, c.getContext("2d"));
+      draw(kind, shot || 0, w, h, at === undefined ? set(kind).d.still : at, 0, 0, 1, c.getContext("2d"), drawn);
       return c;
     }
 
     /* a living view. drag: turn it by hand (the case study); otherwise it leans towards the pointer */
     function attach(host, kind, opt) {
       if (dead || !S[kind]) { return null; }
-      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: !!OPEN[kind] }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still), fixed: !!(opt && opt.fixed), marks: opt && opt.marks };
+      var c = doc.createElement("canvas"), v = { host: host, c: c, x: c.getContext("2d", { alpha: !!OPEN[kind] || !!(opt && opt.ctl) }), kind: kind, seen: false, hot: false, yaw: 0, pitch: 0, ty: 0, tp: 0, w: 0, h: 0, t: -1, drawn: false, grab: null, shot: opt && opt.card ? "card" : 0, still: !!(opt && opt.still), fixed: !!(opt && opt.fixed), marks: opt && opt.marks, ctl: !!(opt && opt.ctl), paused: false, glide: false, sh: null, to: 0, tw: null };
+      v.opt = opt || {};
       c.className = "s3"; c.setAttribute("aria-hidden", "true");
       host.appendChild(c);
       v.io = new IntersectionObserver(function (en) { v.seen = en[en.length - 1].isIntersecting; go(); }, { rootMargin: "80px" });
@@ -1005,12 +1216,12 @@
       var zone = (opt && opt.zone) || host;
       zone.addEventListener("pointermove", function (e) {
         var r = host.getBoundingClientRect(), px, py;
-        if (v.grab) { v.ty = Math.max(-0.95, Math.min(0.95, v.grab.y - (e.clientX - v.grab.x) / r.width * 2.2)); if (e.pointerType === "mouse") { v.tp = Math.max(-0.2, Math.min(0.5, v.grab.p + (e.clientY - v.grab.yy) / r.height * 0.9)); } v.drawn = false; go(); return; }
+        if (v.grab) { v.ty = Math.max(-0.95, Math.min(0.95, v.grab.y - (e.clientX - v.grab.x) / r.width * 2.2)); if (e.pointerType === "mouse") { v.tp = Math.max(-0.2, Math.min(0.5, v.grab.p + (e.clientY - v.grab.yy) / r.height * 0.9)); } v.drawn = false; v.glide = true; go(); return; }
         if (e.pointerType !== "mouse" || v.still || v.fixed || v.marks || (opt && opt.drag && v.turned)) { return; }
         px = c01((e.clientX - r.left) / r.width) - 0.5; py = c01((e.clientY - r.top) / r.height) - 0.5;
-        v.ty = -px * 0.42; v.tp = py * 0.16; v.hot = true; go();
+        v.ty = -px * 0.42; v.tp = py * 0.16; v.hot = v.glide = true; go();
       });
-      zone.addEventListener("pointerleave", function () { v.hot = false; if (!v.grab && !v.turned) { v.ty = v.tp = 0; } });
+      zone.addEventListener("pointerleave", function () { v.hot = false; if (!v.grab && !v.turned) { v.ty = v.tp = 0; v.glide = true; go(); } });
       if (opt && opt.drag) {
         c.classList.add("s3--drag");
         c.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button) { return; } v.grab = { x: e.clientX, yy: e.clientY, y: v.ty, p: v.tp }; v.turned = true; v.hot = true; c.classList.add("is-grab"); try { c.setPointerCapture(e.pointerId); } catch (er) {} if (opt.onDrag) { opt.onDrag(); } });
@@ -1019,6 +1230,7 @@
       views.push(v);
       ready(kind).then(function () { if (!dead && opt && opt.done) { opt.done(); } });
       go();
+      if (v.ctl) { return handle(v); }
       if (!v.fixed) { return v; }
       /* an object that moves only when told to (the layers, by the scroll): open() draws it at once and says where its callout lines
          start, so the lines and the picture never part */
@@ -1030,6 +1242,36 @@
         d.add.updateMatrixWorld(true); vec = vec || new T.Vector3();
         return (v.at = want.map(function (q) { d.pin(q[0], q[1], vec).project(cam); return [(vec.x + 1) / 2, (1 - vec.y) / 2]; }));
       } };
+    }
+    /* a view with controls (js/boxlab.js; look: the moment that shows each close-up best): everything it shows follows from one value, the moment in the scene's loop (or, in the box lab,
+       the space around the car), so it can be played, stepped and scrubbed. opt.frame is called after every picture with the places of the
+       scene's anchors, in shares of the view */
+    function handle(v) {
+      var d = null, L = 1, H;
+      function touch() { v.drawn = false; v.glide = true; go(); }
+      H = { ready: false, len: 1, steps: [], time: function () { return v.t < 0 ? 0 : v.t % L; }, playing: function () { return !v.paused && !v.still; },
+        play: function (on) { v.paused = !on; v.tw = null; go(); },
+        seek: function (t) { v.tw = null; v.t = Math.max(0, Math.floor(Math.max(0, v.t) / L)) * L + Math.min(L - 0.001, Math.max(0, t)); touch(); },
+        /* runs to a moment instead of jumping; dir -1 goes back, 1 forward (over the end of the loop if need be) */
+        run: function (t, dir) {
+          var at = Math.max(0, v.t), to = Math.floor(at / L) * L + t;
+          v.paused = true;
+          if (dir > 0 && to < at + 0.01) { to += L; } else if (dir < 0 && to > at - 0.01) { to -= L; }
+          if (to < 0) { to += L; at += L; v.t = at; }
+          if (v.still) { v.t = to; } else { v.tw = { a: at, b: to, k: 0, d: Math.min(1.5, 0.45 + Math.abs(to - at) * 0.22) }; }
+          touch();
+        },
+        shot: function (k) { v.to = k; if (!v.sh) { v.sh = d.shots[0].slice(); } v.ty = v.tp = 0; v.turned = !!k; touch(); },
+        ink: function (on) { return on ? inked(v.kind).then(function () { v.ink = true; touch(); }) : Promise.resolve().then(function () { v.ink = false; touch(); }); },
+        set: function (m, a) { if (d) { d.set(m, a); v.drawn = false; go(); } } };
+      ready(v.kind).then(function () { if (dead) { return; } d = sets[v.kind].d; L = H.len = d.len || 1; H.look = d.look || [d.still, d.still, d.still]; H.steps = d.steps || []; H.ready = true; if (!d.len) { v.paused = true; } if (v.opt.use) { v.opt.use(H); } });
+      return H;
+    }
+    function anchors(v) {
+      var q = sets[v.kind].d;
+      vec = vec || new T.Vector3();
+      q.add.updateMatrixWorld(true);
+      return q.pins.map(function (p) { if (typeof p === "function") { p(vec); } else { p[0].localToWorld(vec.set(p[1], p[2], p[3])); } vec.project(cam); return [(vec.x + 1) / 2, (1 - vec.y) / 2]; });
     }
     /* shows group n of the skills on the blocks */
     function pick(kind, n) {
@@ -1051,8 +1293,17 @@
       if (!v.w) { v.w = Math.round(r.clientWidth * d); v.h = Math.round(r.clientHeight * d); if (v.w < 2 || v.h < 2) { v.w = 0; return; } v.c.width = v.w; v.c.height = v.h; }
       k = v.still || v.fixed ? 1 : 1 - Math.exp(-dt * 7);
       v.yaw += (v.ty - v.yaw) * k; v.pitch += (v.tp - v.pitch) * k;
-      if (v.t < 0) { v.t = sets[v.kind].d.still; } else if (!v.still && !v.fixed) { v.t += dt; }
-      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed || v.marks ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x);
+      if (v.ctl && Math.abs(v.ty - v.yaw) + Math.abs(v.tp - v.pitch) < 0.002) { v.yaw = v.ty; v.pitch = v.tp; }
+      if (v.t < 0) { v.t = sets[v.kind].d.still; } else if (v.tw) { v.tw.k = Math.min(1, v.tw.k + dt / v.tw.d); v.t = lerp(v.tw.a, v.tw.b, sm(v.tw.k)); if (v.tw.k >= 1) { v.tw = null; } }
+      else if (!v.still && !v.fixed && !v.paused) { v.t += dt; }
+      if (v.sh) { /* the camera glides to the chosen close-up */
+        var goal = sets[v.kind].d.shots[v.to], far = 0, kk = v.still ? 1 : 1 - Math.exp(-dt * 5.5);
+        v.sh = v.sh.map(function (n, i) { var e = goal[i] - n; far = Math.max(far, Math.abs(e)); return Math.abs(e) < 0.002 ? goal[i] : n + e * kk; });
+        v.shot = v.sh; if (far < 0.002 && !v.to) { v.sh = null; v.shot = 0; }
+      }
+      v.glide = !!(v.tw || (v.sh && far > 0.002) || Math.abs(v.ty - v.yaw) + Math.abs(v.tp - v.pitch) > 0.002);
+      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed || v.marks ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x, v.ink);
+      if (v.ctl && v.opt.frame) { v.opt.frame(anchors(v), v.t); }
       if (v.marks && v.mk !== v.w + "x" + v.h && sets[v.kind].d.marks) { /* where the parts are, in shares of the place; the view holds still, so once per size is enough */
         v.mk = v.w + "x" + v.h; vec = vec || new T.Vector3(); sets[v.kind].d.add.updateMatrixWorld(true);
         v.marks(sets[v.kind].d.marks.map(function (l) {
@@ -1066,7 +1317,7 @@
     function frame(now) {
       raf = 0;
       if (dead) { return; }
-      var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60, list = views.filter(function (v) { return v.seen && sets[v.kind] && sets[v.kind].ready && ((!v.still && !v.fixed) || !v.drawn); }), t0, ms;
+      var dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60, list = views.filter(function (v) { return v.seen && sets[v.kind] && sets[v.kind].ready && ((!v.still && !v.fixed && !v.paused) || !v.drawn || v.glide); }), t0, ms;
       if (!list.length || doc.hidden) { last = 0; return; }
       /* 30 frames a second is enough for calm motion; the one under the pointer gets every frame */
       tickN++;
@@ -1074,7 +1325,7 @@
       t0 = performance.now();
       list.forEach(function (v) {
         v.acc = (v.acc || 0) + dt;
-        if (v.drawn && !v.hot && !v.grab && (v.acc < (half ? 0.062 : 0.03))) { return; }
+        if (v.drawn && !v.hot && !v.grab && !v.glide && (v.acc < (half ? 0.062 : 0.03))) { return; }
         paint(v, v.acc); v.acc = 0;
       });
       ms = performance.now() - t0;
@@ -1097,11 +1348,12 @@
       doc.removeEventListener("visibilitychange", vis);
       views.forEach(function (v) { v.io.disconnect(); v.ro.disconnect(); if (v.c.parentNode) { v.c.parentNode.removeChild(v.c); } });
       views = [];
-      Object.keys(sets).forEach(function (k) { sets[k].s.traverse(function (e) { if (e.geometry) { e.geometry.dispose(); } if (e.material) { e.material.dispose(); } }); });
+      Object.keys(sets).forEach(function (k) { sets[k].s.traverse(function (e) { if (e.geometry) { e.geometry.dispose(); } if (e.material) { e.material.dispose(); } }); if (sets[k].ink) { sets[k].ink.parts.forEach(function (p) { p[1].dispose(); p[2].dispose(); }); } });
+      if (inks) { inks.ramp.dispose(); inks.line.dispose(); inks.hull.dispose(); }
       made.forEach(function (t) { t.dispose(); }); made = [];
       env.dispose(); renderer.dispose();
     }
-    return { attach: attach, ready: ready, pick: pick, hot: hot, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
+    return { attach: attach, ready: ready, inked: inked, dead: function () { return dead; }, pick: pick, hot: hot, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
   }
   window.SanjidScenes = { create: create, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
 })();

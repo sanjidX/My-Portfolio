@@ -182,6 +182,21 @@
         c.ln.style.transform = "translate3d(" + c.ax.toFixed(1) + "px," + c.ay.toFixed(1) + "px,0) rotate(" + Math.atan2(dy, dx).toFixed(4) + "rad) scaleX(" + Math.sqrt(dx * dx + dy * dy).toFixed(1) + ")";
       });
     }
+    /* the numerals and arrows under the stack go to the place in the scroll where that step has just opened, so the scroll stays the
+       only thing that moves it. aim: the step a scroll is on its way to, so quick presses count on from there */
+    var goes = $$(".ax-go", sec), aim = -1, late = 0;
+    function goTo(n) {
+      var r = sec.getBoundingClientRect(), nh = navH();
+      aim = n = clamp(n, 0, goes.length - 1);
+      clearTimeout(late); late = setTimeout(function () { aim = -1; }, 900);
+      window.scrollTo({ top: window.pageYOffset + r.top - nh + (0.15 + 0.12 * (n + 1)) * (r.height - (vh - nh)), behavior: "smooth" });
+    }
+    if (goes.length) {
+      $(".ax-nav", sec).addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (b) { goTo(b.hasAttribute("data-n") ? +b.getAttribute("data-n") : (aim >= 0 ? aim : cur) + (+b.getAttribute("data-d"))); }
+      });
+    }
     return {
       el: sec,
       init: function () { if (still) { sec.classList.add("ax--still"); } },
@@ -200,6 +215,7 @@
             c.el.classList.toggle("is-cur", mode === "cap" ? c.step === Math.max(n, 0) : (c.step >= 0 ? c.step === n : n === 0));
             if (c.ln) { c.ln.classList.toggle("is-on", on); }
           });
+          goes.forEach(function (b, k) { if (k === n) { b.setAttribute("aria-current", "step"); } else { b.removeAttribute("aria-current"); } });
           shown = cur = n;
         }
         if (mode === "pin") { place(n); }
