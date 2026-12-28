@@ -772,7 +772,7 @@
     var X = C.experience, Ed = C.education, Ce = C.certs, Sk = C.skills, at = 0;
     Sk.groups.forEach(function (g, i) { if (g.id === (Sk.home || {}).tab) { at = i; } });
     var d = { img: img, groupAt: at,
-      figures: C.impact.items.map(function (r) { return r.value; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
+      figures: C.impact.items.map(function (r) { return { v: r.value, shape: r.shape }; }),
       steps: C.process.steps.map(function (q) { return q.title; }),
       groups: Sk.groups.map(function (g) { return g.list.map(function (t) { var m = mark(skillMark(t, g.icon)); if (!m.src || m.text === "·") { m.text = m.src ? String(t).charAt(0) : m.text; } return m; }); }),
       years: careerYears().map(function (y) {
@@ -831,10 +831,10 @@
           return;
         }
         if (e.s3use) { /* a view with controls */
-          s3.ctl.attach(e, kind, { still: reduce, ctl: true, drag: true, use: e.s3use, frame: e.s3frame, onDrag: e.s3drag });
+          s3.ctl.attach(e, kind, { still: reduce, ctl: true, drag: true, use: e.s3use, frame: e.s3frame, onDrag: e.s3drag, free: e.s3free, play: e.s3play });
           return;
         }
-        s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", zone: e.closest(".pj") || null, onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -860,30 +860,38 @@
   function s3Theme() { if (s3.ctl) { s3.ctl.theme(themeNow()); s3Rules(); s3.queue = s3.busy ? s3.queue.slice(0, 1) : []; s3Scan(); } }
   function fill(t, o) { return String(t || "").replace(/\{(\w+)\}/g, function (m, k) { return o[k] === undefined ? m : o[k]; }); }
 
-  /* ---------- home: selected projects (a carousel) ----------
-     One card per project, in the order of work.categories. The track moves on a spring: it follows a drag 1:1 once the drag is clearly
-     sideways (so the page still scrolls), resists past the ends, and on release is thrown to the card nearest where the flick would
-     come to rest, keeping the finger's speed. Arrows, keys and a sideways trackpad swipe drive the same spring, and a moving track can be
-     caught at any moment. It moves on by itself (Play / Pause) until a visitor takes over; never with reduced motion. Words: work.carousel. */
+  /* ---------- home: selected projects (a carousel of 3D modules) ----------
+     One card per project, in the order of work.categories. A card is a whole module: the project's scene with its controls (js/cards.js) and
+     all of its details in tabs. One card is in front; the next one shows at the edge, and only the one in front moves and can be used.
+     The track moves on a spring: it follows a drag 1:1 once the drag is clearly sideways (so the page still scrolls), resists past the ends,
+     and on release is thrown to the card nearest where the flick would come to rest, keeping the finger's speed. A drag on a scene turns
+     the scene instead. The names under the cards, the arrows, the arrow keys and a sideways trackpad swipe drive the same spring. */
   function quietSvg(svg) { return svg.replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true" focusable="false"'); }
   function projectCardsH(list) {
     var W = C.work.carousel || {}, n = list.length;
+    var T = W.tabs || {}, F = W.facts || {}, PL = C.work.play || {};
     var slides = list.map(function (e, i) {
-      var x = e.x, now = W.current || "Current", m = (x.metrics || []).filter(function (q) { return q.v !== now; })[0], cur = /present/i.test(x.period || "");
+      var x = e.x, cur = /present/i.test(x.period || ""), info = scInfo(e), id = "pj-" + slug(x.id), st = x.steps || x.highlights || [], can = !!(PL[x.visual] && s3At(x) && s3OK());
+      /* the steps a close-up stands for (closeups in content.js, from: "steps.N") lead to it */
+      var shotOf = {}; (x.closeups || []).forEach(function (c, k) { var q = /^steps\.(\d+)$/.exec(c.from || ""); if (q) { shotOf[q[1]] = k; } });
+      var panes = [["brief", '<p>' + esc(x.brief || x.summary) + '</p><dl class="pj-facts">' + ["role", "engagement"].filter(function (k) { return x[k]; }).map(function (k) { return "<div><dt>" + esc(F[k]) + "</dt><dd>" + esc(x[k]) + "</dd></div>"; }).join("") + "</dl>"],
+        ["steps", '<ol class="pj-steps">' + st.map(function (t, k) { var s = shotOf[k]; return "<li>" + (can && s !== undefined ? '<button type="button" class="pj-step" data-k="' + s + '" aria-pressed="false" disabled title="' + esc(info.shots[s].name) + '"><b>' + icon(IC.bbox) + "</b><span>" + esc(t) + "</span></button>" : "<span>" + esc(t) + "</span>") + "</li>"; }).join("") + "</ol>"],
+        ["focus", (x.edges ? "<h4>" + esc(x.edges.title) + '</h4><ul class="pj-checks">' + x.edges.list.map(function (t) { return "<li>" + icon(IC.check) + "<span>" + esc(t) + "</span></li>"; }).join("") + "</ul>" : "") + (x.insight ? "<h4>" + esc(x.insight.title) + "</h4><p>" + esc(x.insight.text) + "</p>" : "")],
+        ["results", (x.metrics ? '<dl class="pj-mets">' + x.metrics.map(function (q) { return "<div><dt>" + esc(q.l) + "</dt><dd>" + esc(q.v) + "</dd></div>"; }).join("") + "</dl>" : "") + (x.tags ? "<h4>" + esc(W.tools) + "</h4>" + tagsH(x.tags) : "")]].filter(function (p) { return p[1]; });
       return '<li class="pj-s" role="group" aria-roledescription="slide" aria-label="' + esc(fill(W.slide, { n: i + 1, total: n })) + '"><article class="pj" data-v="' + esc(x.visual) + '">' +
-        '<div class="pj-viz"' + s3At(x, 0, "card") + ">" + quietSvg(vis(x, false)) + "</div>" +
-        '<p class="pj-top">' + logoTile(x.org, "sm", true) + '' + (cur ? '<span class="now">' + esc(now) + "</span>" : "") + "</p>" +
-        '<div class="pj-b"><p class="pj-type">' + esc(x.type || "") + '<span class="pj-when">' + esc(x.period || "") + "</span></p>" +
-        '<h3 class="pj-t"><a class="pj-a" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" draggable="false">' + esc(x.title) + "</a></h3>" +
-        '<p class="pj-sum">' + esc(x.summary || "") + "</p>" +
-        '<p class="pj-f">' + (m ? '<span class="pj-m"><b>' + esc(m.v) + "</b> " + esc(m.l) + "</span>" : "<span></span>") +
-        '<span class="pj-go" aria-hidden="true">' + ARROW + "</span></p>" +
+        '<div class="pj-viz"' + s3At(x, 0, can ? "module" : "card") + ' role="img" aria-label="' + esc(S3W && S3W.describe[x.visual] || x.title) + '">' + quietSvg(vis(x, false)) + "</div>" +
+        '<div class="pj-stage"><p class="pj-hint" aria-hidden="true">' + (can && !reduce ? esc(PL.hint) : "") + '</p><div class="pj-free"></div><div class="pj-play"></div></div>' +
+        '<div class="pj-b"><p class="pj-top">' + logoTile(x.org, "sm", true) + (cur ? '<span class="now">' + esc(W.current) + "</span>" : "") + "</p>" +
+        '<p class="pj-type">' + esc(x.type || "") + '<span class="pj-when">' + esc(x.period || "") + "</span></p>" +
+        '<h3 class="pj-t">' + esc(x.title) + "</h3>" +
+        '<div class="pj-tabs" role="tablist" aria-label="' + esc(x.title) + '">' + panes.map(function (p, k) { return '<button type="button" role="tab" id="' + id + "-t" + k + '" aria-controls="' + id + "-p" + k + '" aria-selected="' + (k === 0) + '"' + (k ? ' tabindex="-1"' : "") + ">" + esc(T[p[0]]) + "</button>"; }).join("") + "</div>" +
+        '<div class="pj-panes">' + panes.map(function (p, k) { return '<div class="pj-pane pj-pane--' + p[0] + '" role="tabpanel" tabindex="0" id="' + id + "-p" + k + '" aria-labelledby="' + id + "-t" + k + '"' + (k ? " hidden" : "") + ">" + p[1] + "</div>"; }).join("") + "</div>" +
+        '<a class="pj-go" href="work.html#' + esc(e.f.id) + "/" + esc(x.id) + '" aria-label="' + esc(W.open + ": " + x.title) + '" draggable="false">' + esc(W.open) + ARROW + "</a>" +
         "</div></article></li>";
     }).join("");
     return '<div class="pj-car" role="region" aria-roledescription="carousel" aria-label="' + esc(W.label || "") + '"><div class="pj-view"><ul class="pj-track">' + slides + "</ul></div>" +
-      '<div class="pj-ctl"><span class="pj-cnt k" aria-hidden="true"></span><span class="pj-bar" aria-hidden="true"><i></i></span>' +
-      (reduce ? "" : '<button class="icon-btn pj-play" type="button" aria-label="' + esc(W.pause || "") + '">' + icon(IC.pause, "i-pause") + icon(IC.play, "i-play") + "</button>") +
-      '<button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<div class="pj-ctl"><button class="icon-btn pj-prev" type="button" aria-label="' + esc(W.prev || "") + '">' + icon(IC.chevL) + "</button>" +
+      '<div class="pj-names">' + list.map(function (e, i) { return '<button type="button" data-i="' + i + '" data-v="' + esc(e.x.visual) + '" title="' + esc(e.x.title) + '"><span>' + esc(e.x.label || e.x.title) + "</span></button>"; }).join("") + "</div>" +
       '<button class="icon-btn pj-next" type="button" aria-label="' + esc(W.next || "") + '">' + icon(IC.chevR) + "</button></div>" +
       '<p class="sr" aria-live="polite"></p></div>';
   }
@@ -891,7 +899,15 @@
     var car = $(".pj-car");
     if (!car) { return; }
     var W = C.work.carousel || {}, view = $(".pj-view", car), track = $(".pj-track", car), slides = $$(".pj-s", car), n = slides.length;
-    var cnt = $(".pj-cnt", car), bar = $(".pj-bar i", car), live = $("[aria-live]", car), playB = $(".pj-play", car);
+    var names = $$(".pj-names button", car), live = $$("[aria-live]", car).pop(), front = -1, PL = C.work.play || {};
+    var mods = slides.map(function (s, i) { var x = list[i].x; return window.SanjidCards ? window.SanjidCards.play($(".pj", s), { visual: x.visual, play: PL[x.visual], words: PL, shots: scInfo(list[i]).shots }) : { active: function () {} }; });
+    /* the card in front is the one in use: the others rest, and cannot be reached with Tab */
+    function setFront() {
+      if (idx === front) { return; }
+      front = idx;
+      slides.forEach(function (s, i) { var on = i === idx; s.classList.toggle("is-front", on); $(".pj", s).inert = !on; mods[i].active(on); });
+      names.forEach(function (b, i) { if (i === idx) { b.setAttribute("aria-current", "true"); if (b.parentNode.scrollWidth > b.parentNode.clientWidth) { b.parentNode.scrollTo({ left: b.offsetLeft - (b.parentNode.clientWidth - b.offsetWidth) / 2, behavior: reduce ? "auto" : "smooth" }); } } else { b.removeAttribute("aria-current"); } });
+    }
     var S = { x: 0, v: 0 }, T = springK(0.4, 1), target = 0, raf = 0, last = 0, idx = 0;
     var step = 1, max = 0, vw = 1, snaps = [0], drag = null, dragged = false, wheelEnd = 0;
 
@@ -904,27 +920,13 @@
       snaps = [];
       for (var k = 0; k < n; k++) { var s = Math.min(k * step, max); if (!snaps.length || s - snaps[snaps.length - 1] > 1) { snaps.push(s); } }
       idx = Math.min(idx, snaps.length - 1);
-      car.classList.toggle("is-fit", max <= 1); /* every card shows: no controls needed */
     }
     function nearest(pos) {
       var b = 0;
       snaps.forEach(function (s, i) { if (Math.abs(s - pos) < Math.abs(snaps[b] - pos)) { b = i; } });
       return b;
     }
-    /* the cards that show in full at a position: the first and the one after the last */
-    function inView(pos) {
-      var first = Math.max(0, Math.min(n - 1, Math.ceil(pos / step - 0.12)));
-      return [first, Math.min(n, Math.max(first + 1, Math.floor((pos + vw) / step + 0.12)))];
-    }
-    /* drawn from the live value, every frame: the track, the counter and the position bar */
-    function paint() {
-      track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)";
-      var seen = inView(S.x), first = seen[0], lastV = seen[1];
-      cnt.textContent = (lastV - first > 1 ? pad2(first + 1) + "–" + pad2(lastV) : pad2(first + 1)) + " / " + pad2(n);
-      var share = Math.min(1, vw / (n * step)), at = max > 0 ? Math.max(0, Math.min(1, S.x / max)) : 0;
-      bar.style.width = (share * 100).toFixed(2) + "%";
-      bar.style.transform = "translateX(" + (at * (1 / share - 1) * 100).toFixed(2) + "%)";
-    }
+    function paint() { track.style.transform = "translate3d(" + (-S.x).toFixed(2) + "px,0,0)"; }
     function tick(t) {
       raf = 0;
       var dt = last ? Math.min(0.064, (t - last) / 1000) : 1 / 60;
@@ -935,21 +937,20 @@
     }
     /* to a position; v (px/s) hands over the speed of a flick. With reduced motion the track goes straight there */
     function go(to, v, response, damping) {
-      target = to;
+      target = to; setFront();
       T = springK(response || 0.4, damping || 1);
       if (typeof v === "number") { S.v = v; }
       if (reduce) { S.x = to; S.v = 0; paint(); return; }
       if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
     }
     function say() {
-      var first = inView(snaps[idx])[0], x = list[first].x;
-      live.textContent = fill(SC.live || "{title}", { n: first + 1, total: n, title: x.title });
+      live.textContent = fill(SC.live || "{title}", { n: idx + 1, total: n, title: list[idx].x.title });
     }
     function goIdx(i, user) {
       var m = snaps.length;
       idx = ((i % m) + m) % m;
       go(snaps[idx]);
-      if (user) { takeOver(); say(); }
+      if (user) { say(); }
     }
 
     /* drag: nothing moves until the pointer has gone 10px; a mostly vertical move is left to the page */
@@ -958,7 +959,7 @@
       return pos < 0 ? -rubber(-pos, d) : pos > max ? max + rubber(pos - max, d) : pos;
     }
     view.addEventListener("pointerdown", function (e) {
-      if ((e.pointerType === "mouse" && e.button !== 0) || max <= 1) { return; }
+      if ((e.pointerType === "mouse" && e.button !== 0) || max <= 1 || e.target.closest(".s3--drag,button,input,a,label")) { return; }
       drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, p0: S.x, on: false, hist: [[e.timeStamp, e.clientX]], caught: !!raf };
       /* touching a moving track catches it where it is, as a scroll view does */
       if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
@@ -975,7 +976,6 @@
         dx = 0;
         try { view.setPointerCapture(e.pointerId); } catch (er) {}
         car.classList.add("is-drag");
-        takeOver();
       }
       S.x = rubberIn(drag.p0 - dx);
       S.v = 0;
@@ -1003,13 +1003,15 @@
     view.addEventListener("lostpointercapture", function (e) { if (drag && drag.on && e.pointerId === drag.id) { release(true); } });
     /* a drag is not a click on the card under it */
     view.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+    /* a press on a card at the edge brings it to the front */
+    view.addEventListener("click", function (e) { var i = slides.indexOf(e.target.closest(".pj-s")); if (i >= 0 && i !== idx) { goIdx(i, true); } });
+    names.forEach(function (b, i) { b.addEventListener("click", function () { goIdx(i, true); }); });
     view.addEventListener("dragstart", function (e) { e.preventDefault(); });
     /* a sideways trackpad swipe moves the track directly, then it settles on the nearest card */
     view.addEventListener("wheel", function (e) {
       if (max <= 1 || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) { return; }
       e.preventDefault();
       if (raf) { cancelAnimationFrame(raf); raf = 0; last = 0; S.v = 0; }
-      takeOver();
       S.x = Math.max(-60, Math.min(max + 60, S.x + e.deltaX));
       paint();
       clearTimeout(wheelEnd);
@@ -1024,44 +1026,7 @@
       e.preventDefault();
       goIdx(idx + (e.key === "ArrowRight" ? 1 : -1), true);
     });
-    /* a card reached with Tab comes fully into view (and the browser's own scrolling of the window is undone) */
-    function gapOf() { return parseFloat(window.getComputedStyle(track).columnGap) || 0; }
     view.addEventListener("scroll", function () { if (view.scrollLeft) { view.scrollLeft = 0; } });
-    car.addEventListener("focusin", function (e) {
-      var s = e.target.closest && e.target.closest(".pj-s"), i = slides.indexOf(s);
-      if (i < 0) { return; }
-      var left = i * step, right = left + step;
-      if (left < target - 1) { idx = nearest(left); go(snaps[idx]); }
-      else if (right - gapOf() > target + vw + 1) { idx = nearest(Math.min(max, right - gapOf() - vw)); go(snaps[idx]); }
-    });
-
-    /* moving on by itself: held while the pointer or focus is on the carousel, off screen and in hidden tabs; stopped for good once
-       the visitor takes over (Play starts it again) */
-    var auto = !!playB, timer = 0, hold = 0;
-    function plan() {
-      clearTimeout(timer);
-      timer = 0;
-      if (auto && !hold && max > 1) { timer = setTimeout(function () { goIdx(idx + 1); plan(); }, 5200); }
-    }
-    function setAuto(on) {
-      auto = on;
-      if (playB) {
-        car.classList.toggle("is-paused", !on);
-        playB.setAttribute("aria-label", on ? W.pause : W.play);
-      }
-      plan();
-    }
-    function takeOver() { if (auto) { setAuto(false); } }
-    function holdIf(bit, on) { hold = on ? hold | bit : hold & ~bit; plan(); }
-    if (playB) {
-      playB.addEventListener("click", function () { setAuto(!auto); });
-      car.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { holdIf(1, true); } });
-      car.addEventListener("pointerleave", function () { holdIf(1, false); });
-      car.addEventListener("focusin", function (e) { if (e.target !== playB) { holdIf(2, true); } });
-      car.addEventListener("focusout", function (e) { if (!e.relatedTarget || !car.contains(e.relatedTarget)) { holdIf(2, false); } });
-      if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { holdIf(4, !en[en.length - 1].isIntersecting); }).observe(car); }
-      doc.addEventListener("visibilitychange", function () { holdIf(8, doc.hidden); });
-    }
 
     function layout() {
       measure();
@@ -1069,10 +1034,10 @@
       S.x = target = snaps[idx];
       S.v = 0;
       paint();
+      setFront();
     }
     if ("ResizeObserver" in window) { new ResizeObserver(layout).observe(view); } else { window.addEventListener("resize", layout); }
     layout();
-    setAuto(auto);
   }
 
   /* ---------- tabs (the technical stack): a row of tabs over one panel ----------
@@ -1398,7 +1363,7 @@
   function flColour(id) { return "var(--fl-" + id + ")"; }
 
   /* ---------- home: the sections in order (the ids are in index.html) ----------
-     hero · worked with · projects · label one yourself (with the results) · how I keep quality high (the stack)
+     hero · worked with · projects · results in numbers · how I keep quality high (the stack)
      · technical stack · experience · education · certifications · contact. The previews link
      on to their full pages. The hero and the logo strip are built at once; every section below them is built in its own task after
      the first paint (see the end of this file), so the hero shows sooner. js/motion.js moves the stack and
@@ -1415,24 +1380,18 @@
     cats.forEach(function (f) { f.items.forEach(function (x) { allP.push({ f: f, x: x }); }); });
     later.push(function () {
       if (allP.length) {
-        put("projects", wrap(secHead(Wk.heading, Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
+        put("projects", wrap(secHead(Wk.heading, s3OK() ? Wk.intro : Wk.introFlat || Wk.intro, Wk.wall && Wk.wall.home ? { label: Wk.wall.home, href: "work.html" } : null) +
           projectCardsH(allP) + '<p class="note">' + esc(Wk.note) + "</p>"), "sec");
         projectCarousel(allP);
         s3Scan();
       }
-      /* three labeling jobs for the visitor (js/tryit.js), then my own figures */
-      var TI = C.tryit;
-      put("impact", wrap(secHead(TI.heading, TI.intro) + '<div class="ty" id="tryit"></div><div class="rs duo">' + setH("figures") + '<div class="duo-t"><h3>' + esc(C.impact.heading) + '</h3><dl>' + C.impact.items.map(function (s) {
-        return '<div class="rs-col"><dt>' + esc(s.label) + "</dt><dd>" + esc(s.value) + "</dd></div>";
-      }).join("") + "</dl></div></div>"), "sec");
-      if (window.SanjidTry) { window.SanjidTry($("#tryit"), TI); }
-      /* how tight is a tight box? (js/boxlab.js) */
-      var BL = C.boxlab;
-      if (BL && window.SanjidLab) {
-        put("boxlab", wrap(secHead(BL.heading, BL.intro) + '<div id="lab"></div>'), "sec");
-        window.SanjidLab.box($("#lab"), { words: BL, viewer: C.viewer, live: s3OK() });
-        s3Scan();
-      }
+      /* the results: a list that drives the sculpture beside it (js/cards.js) */
+      var IM = C.impact;
+      put("impact", wrap(secHead(IM.heading, s3OK() ? IM.intro : "") + '<div class="rs">' + setH("figures") + '<ul class="rs-l">' + IM.items.map(function (s) {
+        return '<li><button type="button" class="rs-b" aria-pressed="false"><b>' + esc(s.value) + "</b><span>" + esc(s.label) + "</span><small>" + esc(s.piece || "") + "</small></button></li>";
+      }).join("") + "</ul></div>"), "sec");
+      if (window.SanjidCards) { window.SanjidCards.results($(".rs"), { every: (IM.every || 7) * 1000 }); }
+      s3Scan();
     });
     var P = C.process, K = C.contact;
     later.push(function () {

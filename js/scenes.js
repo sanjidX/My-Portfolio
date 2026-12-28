@@ -17,6 +17,8 @@
    Six more objects stand beside the sections after the projects: figures, layers, skills, career, degrees and certs. Their words, logos
    and counts come from the sections themselves (setData in js/main.js). They have no background: the page shows around them.
 
+   On the project cards of the home page a visitor can play with the scenes (js/cards.js): see player() below.
+
    boxlab is the car in its box for "How tight is a tight box?" (js/boxlab.js moves it). The project scenes and boxlab can also be shown as
    an ink drawing (the Drawing switch): see "the drawing style" below.
    --------------------------------------------------------------------------------------------------------------------------- */
@@ -225,6 +227,29 @@
      ========================================================================================================================= */
   var S = {};
 
+  /* what a visitor does to a scene (the project cards, js/cards.js). n: how many things it can be told to show; first: where its dial
+     stands at the start. m is the chosen thing (-1: none, the scene runs its own loop), v the dial. tick() never reads those two but their
+     eased followers, so every change glides: a is the share of the scene's own loop, w[i] the share of thing i, d the dial and k how much the
+     dial counts. s is the time since the last choice. With nothing chosen a scene is exactly what tick(t) alone makes it */
+  function player(n, first) {
+    var P = { m: -1, v: first, on: false, a: 1, w: [], d: first, k: 0, s: 0, moving: false }, i;
+    for (i = 0; i < n; i++) { P.w.push(0); }
+    P.n = n;
+    P.set = function (m) { P.m = m; P.s = 0; if (m < 0) { P.on = false; P.v = first; } if (P.chose) { P.chose(m); } };
+    P.turn = function (v) { P.on = true; P.v = v; if (P.turned) { P.turned(v); } };
+    P.value = function () { return P.v; };
+    P.ease = function (dt, still) {
+      var k = still ? 1 : 1 - Math.exp(-dt * 6), far = 0;
+      function to(a, b) { var e = b - a; if (Math.abs(e) < 0.001) { return b; } far = 1; return a + e * k; }
+      P.s = still ? 1.6 : P.s + dt;
+      P.a = to(P.a, P.m < 0 ? 1 : 0); P.d = to(P.d, P.v); P.k = to(P.k, P.on ? 1 : 0);
+      for (i = 0; i < n; i++) { P.w[i] = to(P.w[i], P.m === i ? 1 : 0); }
+      if (P.eased && P.eased(dt, k, to)) { far = 1; }
+      P.moving = !!far;
+    };
+    return P;
+  }
+
   /* the white car of the road scene and of the box lab: its rear looks along +z, its wheels stand at y -0.07 */
   function carH(K) {
     var car = new T.Group(), paint = K.phys(0xf4f1e8, 0.3, 0.05, { clearcoat: 1, clearcoatRoughness: 0.08 }), brake = new T.MeshStandardMaterial({ color: 0x7a0f1b, emissive: 0xff2036, emissiveIntensity: 0.4, roughness: 0.25 });
@@ -268,7 +293,7 @@
     [-1, 1].forEach(function (s) { R.add(K.mesh(rbox(0.44, 0.14, LEN - 0.12, 0.04), kerb, s * 1.89, 0.47, 0)); });
 
     /* street lamps and trees pass by; they grow in at the far end and shrink away at the near end */
-    var passing = [], leaf = K.phys(0x3f7d5e, 0.85), leaf2 = K.phys(0x5a9a72, 0.85), warm = K.lit(0xffd9a0, 1.6);
+    var passing = [], inv = new T.Matrix4(), leaf = K.phys(0x3f7d5e, 0.85), leaf2 = K.phys(0x5a9a72, 0.85), warm = K.lit(0xffd9a0, 1.6);
     function lamp(s) {
       var g = K.group(0, 0, 0, K.mesh(new T.CylinderGeometry(0.028, 0.04, 2, 12), K.steel, 0, 1, 0), K.mesh(rbox(0.6, 0.05, 0.07, 0.02), K.steel, -s * 0.27, 2, 0), K.mesh(rbox(0.3, 0.04, 0.12, 0.02), warm, -s * 0.48, 1.965, 0, true));
       var gl = K.glow(0xffd9a0, 0.8, 0.35); gl.position.set(-s * 0.48, 1.93, 0); g.add(gl);
@@ -295,9 +320,14 @@
     [[-0.46, 0.62], [0.46, 0.62], [0, -0.72]].forEach(function (q) { cng.add(K.mesh(new T.CylinderGeometry(0.21, 0.21, 0.13, 24).rotateZ(PI / 2), K.rubber, q[0], 0.21, q[1])); });
     cng.scale.setScalar(0.72); R.add(cng);
 
-    /* the 3D box and its label */
-    var boxM = K.lit(MINT, 0.9), box = K.bbox(1.74, 1.22, 3.5, boxM, 0.05); box.position.set(0.8, 1.04, -0.33); R.add(box);
-    var lab = K.tag(W.brake, K.mint, INK, 0.36); lab.position.set(0.8, 1.9, 1.45); R.add(lab);
+    /* the 3D box and its label. The box is measured from the car itself, so "edge to edge" is exact */
+    var CB = new T.Box3(), cb = new T.Box3(), CS, CM, P = player(3, 0);
+    car.updateMatrixWorld(true); inv.copy(car.matrixWorld).invert();
+    car.traverse(function (e) { if (e.isMesh) { e.geometry.computeBoundingBox(); CB.union(cb.copy(e.geometry.boundingBox).applyMatrix4(e.matrixWorld).applyMatrix4(inv)); } });
+    CS = CB.getSize(new T.Vector3()).multiplyScalar(0.79); CM = CB.getCenter(new T.Vector3()).multiplyScalar(0.79);
+    var boxM = K.lit(MINT, 0.9), box = K.bbox(CS.x, CS.y, CS.z, boxM, 0.05); R.add(box);
+    var exact = K.bbox(CS.x, CS.y, CS.z, K.lit(AMBER, 0.8), 0.024); R.add(exact);
+    var labs = [W.brake, W.accel, W.corner].map(function (q, k) { var l = K.tag(q, k ? K.amber : K.mint, INK, 0.36); R.add(l); return l; });
     var box2 = K.bbox(1.02, 1.24, 1.55, K.lit(AMBER, 0.55), 0.03); R.add(box2);
 
     /* the dashcam: lens to the road, its screen (the driver camera) to us */
@@ -328,24 +358,33 @@
     });
     tk.userData.flip = "light"; var td = K.decal(4.1, 0.8, tk); td.rotation.x = -PI / 2; td.position.y = 0.203; tl.add(td);
     var evs = [[-1.3, 0.62, K.amber], [0.02, 0.95, K.mint], [1.35, 0.62, K.amber]].map(function (e) { var m = K.mesh(new T.CapsuleGeometry(0.075, e[1] - 0.15, 8, 16).rotateZ(PI / 2), e[2], e[0], 0.28, 0); tl.add(m); return m; });
+    var run = 0; P.eased = function (dt) { run += dt * (P.w[1] * 0.75 - P.w[0] * 0.12); };
     var ph = K.group(0, 0.42, 0, K.mesh(rbox(0.035, 0.5, 0.035, 0.015, 1), K.ivory), K.mesh(new T.SphereGeometry(0.085, 24, 16), K.ivory, 0, 0.3, 0)); tl.add(ph);
 
-    return { add: G, still: 3.6,
+    return { add: G, still: 3.6, play: P, hit: [[evs[1], 0], [evs[0], 1], [evs[2], 2]],
       len: 9, steps: [[0, 1.4], [2.1, 3.7], [6.3, 7.6]], pins: [[car, 0.3, 1.45, 0.3], [cam, 0.5, 0.42, 0.18], [tl, 0.02, 0.55, 0]],
       shots: [[0.45, 0.7, 0.1, 13.8, 0, 0.4], [0.75, 0.95, -1, 6.9, -0.36, 0.3], [-3, 1.75, 1.7, 4.2, -0.3, 0.1], [2.75, 0.3, 2.2, 5.6, 0.3, 0.62]],
       tick: function (t) {
-        var c = t % 9, b = sm(seg(c, 2.1, 2.45)) * (1 - sm(seg(c, 6.2, 6.8))), on = settle(seg(c, 2.35, 3.05)) * (1 - sm(seg(c, 6.4, 6.8)));
+        var c = t % 9, q = P.a, act = P.s % 3.6, go = sm(seg(act, 0.1, 0.45)) * (1 - sm(seg(act, 2.6, 3.3))), sway = P.s * 1.7;
+        var b = sm(seg(c, 2.1, 2.45)) * (1 - sm(seg(c, 6.2, 6.8))) * q + go * P.w[0], own = settle(seg(c, 2.35, 3.05)) * (1 - sm(seg(c, 6.4, 6.8))) * q, on = Math.min(1.1, own + Math.max(1 - q, P.k * q)), up = go * P.w[1], cw = P.w[2];
         /* distance driven: slower while braking, the same at the start and end of every loop (whole road lengths) */
-        var u = c / 9, dist = (u + 0.07 * Math.sin(u * PI * 2)) * 3 + Math.floor(t / 9) * 3;
+        var u = c / 9, dist = (u + 0.07 * Math.sin(u * PI * 2)) * 3 + Math.floor(t / 9) * 3 + run;
         road.offset.y = dist % 1;
         passing.forEach(function (q) { var p = (q[1] + dist) % 1, k = sm(seg(p, 0, 0.09)) * (1 - sm(seg(p, 0.9, 0.99))); q[0].position.z = (p - 0.5) * (LEN - 0.4); q[0].scale.setScalar(Math.max(0.001, k)); });
-        car.rotation.x = b * -0.022 + Math.sin(t * 9) * 0.0012; car.position.z = -0.35 + b * 0.18; car.position.y = 0.43 + Math.sin(t * 7.3) * 0.003;
-        cng.position.set(-0.78, 0.43, -2 - 0.3 * Math.sin(u * PI * 2)); box2.position.set(-0.78, 1.0, cng.position.z);
+        car.rotation.set(b * -0.022 + up * 0.03 + Math.sin(t * 9) * 0.0012, 0.17 * Math.sin(sway) * cw, -0.035 * Math.sin(sway) * cw);
+        car.position.set(0.8 - 0.15 * (1 - Math.cos(sway)) * cw, 0.43 + Math.sin(t * 7.3) * 0.003, -0.35 + b * 0.18 - up * 0.5 + cw * 0.45);
+        cng.position.set(-0.78, 0.43, -2 - 0.3 * Math.sin(u * PI * 2) * (1 - cw) - 0.62 * cw); box2.position.set(-0.78, 1.0, cng.position.z);
         brake.emissiveIntensity = 0.25 + 1.5 * b;
         car.children.forEach(function (e) { if (e.isSprite) { e.material.opacity = 0.02 + 0.3 * b; } });
-        box.scale.setScalar(Math.max(0.001, 1.16 - 0.16 * on)); box.visible = lab.visible = on > 0.02; box.position.z = car.position.z + 0.02;
-        lab.scale.setScalar(Math.max(0.001, on)); lab.position.z = car.position.z + 1.8;
-        ph.position.x = lerp(-1.95, 1.95, u); evs[1].scale.set(1, 1 + 0.5 * on, 1 + 0.5 * on);
+        /* the box: a looser one grows from the road up, so it always holds the exact one (or is held by it) */
+        var g = 1 + 2 * P.d, gs = Math.max(0.001, (1.16 - 0.16 * on) * g);
+        box.scale.setScalar(gs); box.visible = on > 0.02; box.rotation.y = exact.rotation.y = car.rotation.y;
+        exact.position.set(car.position.x + CM.x, 0.43 + CM.y, car.position.z + CM.z); box.position.copy(exact.position); box.position.y += CS.y * (g - 1) / 2;
+        exact.visible = P.k > 0.02 && Math.abs(P.d) > 0.012;
+        labs.forEach(function (l, k) { var s = k ? P.w[k] : Math.max(own, P.w[0]); l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.set(car.position.x, 0.43 + CS.y * g + 0.3, car.position.z + CM.z + CS.z * g / 2 + 0.04); });
+        var here = P.w[0] * evs[1].position.x + P.w[1] * evs[0].position.x + P.w[2] * evs[2].position.x;
+        ph.position.x = lerp(-1.95, 1.95, u) * q + here;
+        evs.forEach(function (e, k) { var s = 1 + 0.6 * Math.max(k === 1 ? own : 0, P.w[[1, 0, 2][k]]); e.scale.set(1, s, s); });
         rec.material.emissiveIntensity = Math.sin(t * 4) > 0 ? 1.8 : 0.3;
       } };
   };
@@ -375,6 +414,15 @@
     G.add(K.mesh(rbox(5.1, 0.22, 2.5, 0.1), K.graphite, 0, 0.11, 0.1));
     var bars = new T.InstancedMesh(rbox(0.066, 1, 0.15, 0.03, 1), new T.MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25 }), n); bars.castShadow = bars.receiveShadow = true; bars.frustumCulled = false; G.add(bars);
     var A = 21, B = 33, cm = new T.Color(MINT), cd = new T.Color(0x2d8a63), ca = new T.Color(AMBER), cb = new T.Color(0x8c6a3a), cw = new T.Color(0xffffff);
+    /* the pointer raises the bars under it; the dial adds a floor of noise to the whole recording */
+    var P = player(2, 0.35), hx0 = 0, hz0 = 0, hk = 0, hot = false, plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hp = new T.Vector3();
+    P.eased = function (dt, k, to) { hk = to(hk, hot ? 1 : 0); };
+    function over(ray) {
+      var o = ray.ray.clone(), was = hot; o.applyMatrix4(G.matrixWorld.clone().invert()); plane.constant = -0.6;
+      hot = !!o.intersectPlane(plane, hp) && Math.abs(hp.x) < 2.6 && Math.abs(hp.z - 0.1) < 1.5;
+      if (hot) { hx0 = hp.x; hz0 = hp.z; }
+      return hot || was;
+    }
     function height(x, z, t) {
       var zf = 1 - Math.pow(Math.abs(z - 4) / 5.2, 1.6), v;
       if (x >= A && x < B) { return 0.16 + 0.13 * rnd(x * 7 + z * 13 + Math.floor(t * 7) * 0.37) + 0.05 * Math.sin(t * 9 + x + z * 2); }
@@ -394,7 +442,7 @@
     [[0.7, 0.5, 0.95, 0.4, 0.8], [0.5, 1.0, 0.6, 0.75]].forEach(function (r, k) {
       var x = -2.3; r.forEach(function (w, j) { var m = K.mesh(rbox(w, 0.09, 0.16, 0.045, 2), (j + k) % 4 === 2 ? K.mint : lm, x + w / 2, 0.05, 2.22 + k * 0.34); m.userData.at = (k * 5 + j) / 11; G.add(m); lines.push(m); x += w + 0.14; });
     });
-    return { add: G, still: 7.6,
+    return { add: G, still: 7.6, play: P, over: over, hit: [[tags[0], 0], [tags[2], 0], [tags[1], 1]],
       len: 10, steps: [[0.7, 2.6], [4.4, 5.5], [6.5, 8.6]], pins: [[G, -1.55, 0.95, 1.1], [G, 0.12, 0.62, 1.25], [G, -1.7, 0.1, 2.3]],
       shots: [[0, 1.5, 0.3, 13.2, 0, 0.27], [-1.5, 0.8, 0.5, 6.6, -0.32, 0.36], [0.2, 0.55, 0.7, 5.2, 0.1, 0.44], [-0.9, 0.25, 2.1, 5.6, -0.2, 0.56]],
       tick: function (t) {
@@ -402,10 +450,13 @@
         pane.position.x = px(hx); pane.visible = sw > 0 && sw < 1;
         for (z = 0; z < NZ; z++) {
           for (x = 0; x < NX; x++) {
-            h = height(x, z, t); f = Math.max(0, 1 - Math.abs(x - hx + 1.5) / 3);
+            var bad = x >= A && x < B, nf = P.k * P.d * (0.2 + 0.62 * rnd(x * 5 + z * 17 + Math.floor(t * 8) * 0.41)) * (1 - P.w[0]), mine;
+            mine = lerp(0.035, height(x, z, t), 1 - P.w[bad ? 0 : 1]); f = Math.max(0, 1 - Math.abs(x - hx + 1.5) / 3);
+            h = bad ? mine + nf * 0.5 : Math.max(mine, nf);
+            if (hk > 0.01) { var ddx = px(x) - hx0, ddz = -0.95 + z * 0.262 - hz0, near = hk * Math.exp(-(ddx * ddx + ddz * ddz) * 5); h += near * 0.5; f = Math.max(f, near); }
             h *= 1 + 0.16 * f;
             dum.position.set(px(x), 0.21 + h / 2, -0.95 + z * 0.262); dum.scale.set(1, h, 1); dum.updateMatrix(); bars.setMatrixAt(k, dum.matrix);
-            if (x >= A && x < B) { col.copy(cb).lerp(ca, c01(h * 2)); } else { col.copy(cd).lerp(cm, c01(h * 0.95)); }
+            if (bad) { col.copy(cb).lerp(ca, c01(h * 2)); } else { col.copy(cd).lerp(cm, c01(h * 0.95)); if (nf > 0.01) { col.lerp(ca, c01(1.25 - mine / nf) * 0.9); } }
             col.lerp(cw, f * 0.4); bars.setColorAt(k++, col);
           }
         }
@@ -451,7 +502,7 @@
       });
       g.add(K.mesh(rbox(1.36, 0.76, 0.14, 0.07), K.black)); var d = K.decal(1.2, 0.628, face); d.position.z = 0.073; g.add(d);
       var nd = K.group(0, -0.36, 0.1, K.mesh(rbox(0.018, 0.56, 0.012, 0.005, 1), K.lit(0x20242a, 0), 0, 0.28, 0, true)); g.add(nd); D.add(g);
-      return { n: nd, k: k };
+      return { n: nd, k: k, at: D.children.length - 1 };
     });
     [-0.62, -0.31, 0, 0.31, 0.62].forEach(function (x, k) { D.add(K.mesh(rbox(0.25, 0.4, 0.16, 0.05), k === 2 ? K.mint : K.ivory, x, -1.13, k === 2 ? 0.05 : 0.09)); });
     G.add(K.mesh(rbox(5.0, 0.3, 1.5, 0.1), K.graphite, -0.35, 0.15, -0.75));
@@ -474,15 +525,25 @@
     var pg = new T.BufferGeometry(); pg.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); pg.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); pg.setIndex(ix); pg.computeVertexNormals();
     G.add(K.mesh(pg, new T.MeshStandardMaterial({ map: paper, roughness: 0.85, side: T.DoubleSide }), 0.35, 0.02, 0.05));
     G.add(K.mesh(rbox(2.75, 0.34, 0.5, 0.1), K.graphite, 0.35, 0.4, 0.06), K.mesh(rbox(2.5, 0.03, 0.03, 0.012, 1), K.alu, 0.35, 0.44, 0.32));
-    return { add: G, still: 4.2,
+    /* a chosen line of the transcript is wound to the same place on the floor, where a frame marks it. rowAt: which line of the paper
+       each choice stands for; AT: how far down the paper that place is */
+    var P = player(5, 1), rowAt = [0, 1, 2, 4, 7], AT = 2.02, Lt = PW * H2 / 720, shift = 0, seenT = 0, spot = cur.getPointAt(AT / Lp), mark = K.group(0.35, spot.y + 0.045, spot.z + 0.05), mm = K.lit(MINT, 0.9);
+    [-1, 1].forEach(function (s) { mark.add(K.mesh(rbox(PW + 0.14, 0.035, 0.035, 0.012, 1), mm, 0, 0, s * 0.33, true), K.mesh(rbox(0.035, 0.035, 0.7, 0.012, 1), mm, s * (PW / 2 + 0.055), 0, 0, true)); }); G.add(mark);
+    P.rate = function () { return P.d; };
+    P.eased = function (dt, k, to) {
+      var own = (seenT * 0.028) % 1, goal = P.m < 0 ? 0 : AT / Lt - (rowAt[P.m] + 0.5) / 8 - own, e = goal - shift;
+      e -= Math.round(e); shift = to(shift, shift + e);
+    };
+    return { add: G, still: 4.2, play: P, hit: [[D.children[needles[0].at], 0], [D.children[needles[1].at], 1]],
       len: 7, steps: [[0, 1.6], [2.9, 4.6]], pins: [[G, -0.42, 0.1, 1.55], [D, -1.62, -0.85, 0.12], [G, 1.2, 0.1, 2.75]],
       shots: [[0.3, 1.32, 0.6, 14.2, 0, 0.32], [0.35, 0.35, 1.9, 5.6, 0.12, 0.72], [-0.2, 0.95, 0.3, 6.4, 0.24, 0.3], [0.6, 0.25, 2.6, 4.4, 0.44, 0.62]],
       tick: function (t) {
         var who = sm(seg((t % 7), 2.9, 3.2)) * (1 - sm(seg((t % 7), 6.6, 7))), l = 0.8 - 0.1 * Math.sin(t * 0.12), r = 0.56 + 0.1 * Math.sin(t * 0.12);
         reels[0].pack.scale.set(l, l, 1); reels[1].pack.scale.set(r, r, 1);
         reels[0].sp.rotation.z = -t * 0.9 / l; reels[1].sp.rotation.z = -t * 0.9 / r;
-        needles.forEach(function (q) { var on = q.k ? who : 1 - who, a = 0.16 + on * (0.42 + 0.2 * Math.abs(Math.sin(t * 5.1 + q.k)) + 0.14 * Math.sin(t * 11.3)); q.n.rotation.z = lerp(0.72, -0.72, c01(a)); });
-        paper.offset.y = (t * 0.028) % 1;
+        needles.forEach(function (q) { var on = (q.k ? who : 1 - who) * P.a + P.w[q.k] + P.w[2] + 0.35 * P.w[3] + 0.75 * P.w[4], a = 0.16 + on * (0.42 + 0.2 * Math.abs(Math.sin(t * 5.1 + q.k)) + 0.14 * Math.sin(t * 11.3)); q.n.rotation.z = lerp(0.72, -0.72, c01(a)); });
+        seenT = t; paper.offset.y = (t * 0.028 + shift) % 1;
+        mark.visible = P.a < 0.98; mark.scale.set(1.3 - 0.3 * (1 - P.a), 1, 1.3 - 0.3 * (1 - P.a)); mm.emissiveIntensity = 0.9 * (1 - P.a);
       } };
   };
 
@@ -524,12 +585,14 @@
     var ring = K.mesh(new T.TorusGeometry(0.985, 0.022, 10, 80), K.lit(MINT, 1), 0, 0, 0.09, true); M.add(ring);
     var hd = new T.Group(); hd.rotation.z = 0.62; hd.add(K.mesh(new T.CylinderGeometry(0.075, 0.09, 0.3, 24), K.alu, 0, -1.12, 0), K.mesh(lathe([[0, -1], [0.1, -1], [0.17, -0.94], [0.18, -0.6], [0.14, -0.2], [0.13, 0], [0, 0]], 32), K.black, 0, -1.25, 0), K.mesh(new T.CylinderGeometry(0.135, 0.135, 0.06, 32), K.mint, 0, -1.27, 0)); M.add(hd);
     G.add(M);
-    var gc = new T.Color(MINT), rc = new T.Color(RED);
-    return { add: G, still: 1.2,
+    var gc = new T.Color(MINT), rc = new T.Color(RED), P = player(2, 0);
+    P.chose = function (m) { if (m >= 0) { P.turn(m); } };
+    P.turned = function (v) { P.m = v < 0.5 ? 0 : 1; };
+    return { add: G, still: 1.2, play: P, hit: [[M, -1, [[-1.62, 1.98, 1.28], [1.72, 1.98, 1.28], G]], [side[0].g, 0], [side[1].g, 1]],
       len: 9, steps: [[0, 1.4], [2.6, 5.4], [7.4, 8.9]], pins: [[side[0].g, -1.2, 1.0, 0.32], [side[1].g, 1.2, 1.0, 0.32], [side[1].lab, 0.3, -0.12, 0.1]], look: [1.4, 5.4, 5.4],
       shots: [[0, 1.62, 0.1, 13.2, 0, 0.17], [-1.85, 1.95, 0, 6.8, 0.1, 0.12], [1.85, 1.95, 0, 6.8, -0.1, 0.12], [0, 0.85, 0.7, 7.4, 0.12, 0.2]],
       tick: function (t) {
-        var c = t % 9, r = sm(seg(c, 2.6, 4)) * (1 - sm(seg(c, 7.4, 8.8))), x = lerp(-1.62, 1.72, r), mv = Math.sin(r * PI);
+        var c = t % 9, r = lerp(P.d, sm(seg(c, 2.6, 4)) * (1 - sm(seg(c, 7.4, 8.8))), P.a), x = lerp(-1.62, 1.72, r), mv = Math.sin(r * PI);
         M.position.set(x, 1.98 + 0.28 * mv + 0.04 * Math.sin(t * 1.3), 1.28 + 0.3 * mv); M.rotation.set(-0.04, lerp(0.22, -0.2, r), Math.sin(t * 0.9) * 0.02 - mv * 0.12);
         ring.material.color.copy(gc).lerp(rc, r); ring.material.emissive.copy(ring.material.color); glassM.color.copy(ring.material.color).lerp(new T.Color(0xffffff), 0.6);
         side.forEach(function (s, k) {
@@ -574,20 +637,33 @@
     /* guideline adherence, on a small round display */
     var A = K.group(2.35, 2.95, -1.35); A.rotation.y = -0.34; G.add(A);
     A.add(K.mesh(lathe([[0, 0.1], [0.92, 0.1], [1.0, 0.06], [1.02, 0], [1.0, -0.12], [0, -0.14]], 72).rotateX(PI / 2), K.graphite), K.mesh(new T.CylinderGeometry(0.06, 0.06, 1.6, 20), K.alu, 0, -1.75, -0.05));
-    var gd = K.decal(1.5, 1.5, tex(512, 512, function (x) { x.textAlign = "center"; x.fillStyle = "#f3f6f4"; x.font = K.font(132, 400, "serif"); x.fillText(W.score, 256, 282); x.fillStyle = "#aeb6b2"; x.font = K.font(35, 500); String(W.scoreOf || "").split("\n").forEach(function (l, k) { x.fillText(l, 256, 336 + k * 42); }); })); gd.position.z = 0.104; gd.material.map.userData.flip = "light"; A.add(gd);
+    function dial(big, small) { return function (x) { x.clearRect(0, 0, 512, 512); x.textAlign = "center"; x.fillStyle = "#f3f6f4"; x.font = K.font(132, 400, "serif"); x.fillText(big, 256, 282); x.fillStyle = "#aeb6b2"; x.font = K.font(35, 500); String(small || "").split("\n").forEach(function (l, k) { x.fillText(l, 256, 336 + k * 42); }); }; }
+    var face = tex(512, 512, dial(W.score, W.scoreOf)), gd = K.decal(1.5, 1.5, face); gd.position.z = 0.104; gd.material.map.userData.flip = "light"; A.add(gd);
     A.add(K.mesh(new T.TorusGeometry(0.84, 0.035, 10, 80), K.black, 0, 0, 0.1, true));
     var arc = new T.TorusGeometry(0.84, 0.042, 12, 160, PI * 2), arcM = K.mesh(arc, K.lit(MINT, 0.9), 0, 0, 0.105, true), full = arc.index.count; arcM.rotation.z = PI / 2; arcM.scale.x = -1; arcM.material.side = T.DoubleSide; A.add(arcM);
-    return { add: G, still: 5.2,
+    /* the faders in the visitor's hands: each keeps its own level, and the dial shows the mean of the four instead of the project's figure */
+    var ledC = new T.Color(MINT), P = player(4, 1), want = [1, 1, 1, 1], lv = [1, 1, 1, 1], shown = "";
+    P.chose = function (m) { if (m < 0) { want = [1, 1, 1, 1]; } else { P.v = want[m]; } };
+    P.turned = function (v) { if (P.m < 0) { P.set(0); } want[P.m] = v; };
+    P.mean = function () { return (want[0] + want[1] + want[2] + want[3]) / 4; };
+    P.eased = function (dt, k, to) { lv = lv.map(function (q, i) { return to(q, want[i]); }); };
+    function label() { /* redrawn only when its number changes */
+      var own = P.a > 0.5, s = own ? "" : Math.round((lv[0] + lv[1] + lv[2] + lv[3]) * 25) + "%";
+      if (s === shown) { return; }
+      shown = s; dial(own ? W.score : s, own ? W.scoreOf : W.yours)(face.image.getContext("2d")); face.needsUpdate = true;
+    }
+    return { add: G, still: 5.2, play: P, hit: ch.map(function (q, k) { var x = (k - 1.5) - 0.12; return [q.cap, k, [[x, 0.1, 0.62], [x, 0.1, -0.56], C]]; }),
       len: 10, steps: [[0, 1.5], [1.55, 2.25], [2.3, 3], [3.05, 4], [4.2, 5.6]], pins: [[C, -1.2, 0.05, 1.25], [C, -1.62, 0.2, -0.56], [A, 0.62, 0.62, 0.1]],
       shots: [[0.3, 1.62, 0, 14, 0, 0.26], [1.6, 1.1, 0.5, 6.8, -0.14, 0.46], [0.5, 1.0, 0.7, 4.7, 0.05, 0.55], [2.3, 2.75, -1.2, 5.4, -0.26, 0.1]],
       tick: function (t) {
         var c = t % 10, out = 1 - sm(seg(c, 9.2, 9.9));
         ch.forEach(function (q, k) {
-          var on = settle(seg(c, 0.5 + k * 0.75, 1.7 + k * 0.75)) * out, lv = on * (8.6 + 1.3 * Math.sin(t * (6 + k) + k * 2) * Math.abs(Math.sin(t * 1.7 + k)));
-          q.cap.position.z = lerp(0.62, -0.56, on);
-          q.leds.forEach(function (m, j) { m.emissiveIntensity = lerp(0.04, 1.1, c01(lv - j)); }); /* worked out from the time alone, so any moment can be sought */
+          var on = lerp(lv[k], settle(seg(c, 0.5 + k * 0.75, 1.7 + k * 0.75)) * out, P.a), lvl = on * (8.6 + 1.3 * Math.sin(t * (6 + k) + k * 2) * Math.abs(Math.sin(t * 1.7 + k)));
+          q.cap.position.z = lerp(0.62, -0.56, on); q.cap.position.y = 0.1 + 0.07 * P.w[k]; q.cap.scale.setScalar(1 + 0.12 * P.w[k]);
+          q.leds.forEach(function (m, j) { var l = c01(lvl - j); m.emissiveIntensity = lerp(0.02, 1.1, l); m.color.setHex(0x1b2a24).lerp(ledC, l); }); /* worked out from the time alone, so any moment can be sought */
         });
-        arc.setDrawRange(0, Math.floor(full * sm(seg(c, 0.6, 4.4)) * out / 3) * 3);
+        label();
+        arc.setDrawRange(0, Math.floor(full * lerp((lv[0] + lv[1] + lv[2] + lv[3]) / 4, sm(seg(c, 0.6, 4.4)) * out, P.a) / 3) * 3);
         led.material.emissiveIntensity = 1.2 + 0.8 * Math.sin(t * 6) * Math.sin(t * 2.3); lg.material.opacity = 0.25 + 0.12 * led.material.emissiveIntensity;
         mic.rotation.x = Math.sin(t * 0.8) * 0.012;
       } };
@@ -636,18 +712,31 @@
     for (i = 0; i < 2; i++) { var sh = K.group(0, 0, 0, K.mesh(sg, K.ivory)), cd = K.decal(1.4, 1.78, comp, true); cd.rotation.x = -PI / 2; cd.position.y = 0.03; sh.add(cd); st.add(sh); sheets.push(sh); }
     G.add(st);
     var lab = K.tag(W.weekly, K.mint, INK, 0.36); lab.position.set(3.05, 0.2, 1.78); lab.rotation.x = -0.3; G.add(lab);
-    return { add: G, still: 3.05,
+    /* the scan bar in the visitor's hands: it masks every face it has passed. A tile under the pointer rises */
+    var P = player(3, 1), lift = tiles.map(function () { return 0; }), at = -1;
+    P.chose = function (m) { if (m === 1) { P.d = 0; P.turn(1); } else if (m >= 0) { P.v = m ? 1 : 0; } };
+    P.turned = function () { P.m = 1; };
+    P.count = function (v) { var x = lerp(-3.05, 1.55, v); return tiles.filter(function (g) { return g.userData.mask && x > g.userData.p[0] + 0.02; }).length; };
+    P.eased = function (dt, k, to) { lift = lift.map(function (q, i) { return to(q, i === at ? 1 : 0); }); };
+    function over(ray) {
+      var h = ray.intersectObjects(tiles, true)[0], o = h && h.object, was = at;
+      while (o && tiles.indexOf(o) < 0) { o = o.parent; }
+      at = o ? tiles.indexOf(o) : -1;
+      return at >= 0 || was >= 0;
+    }
+    return { add: G, still: 3.05, play: P, over: over, hit: [[bar, 1, [[-3.05, 0.62, 0.1], [1.55, 0.62, 0.1], G]], [st, 2]],
       len: 9, steps: [[0, 3.4], [4, 5.9], [6.4, 7.6]], pins: [[G, -2.4, 0.5, -0.9], [tiles[5], 0, 0.2, 0], [st, 0.55, 1.46, -0.55]], look: [3.4, 5.9, 7.6],
       shots: [[0.5, 0.35, 0.4, 13.8, 0, 0.62], [-1.2, 0.5, 0.2, 7, -0.16, 0.72], [-0.7, 0.45, 0.3, 4.4, 0, 0.82], [2.7, 0.65, 1.5, 6, 0.2, 0.42]],
       tick: function (t) {
-        var c = t % 9;
-        tiles.forEach(function (g) {
-          var p = g.userData.p, a = g.userData.at, down = settle(seg(c, a * 5, a * 5 + 1.25)), up = Math.pow(seg(c, 7.7 + a * 0.6, 8.5 + a * 0.9), 2), h = g.userData.stay ? 0 : Math.max(1 - down, up), m = g.userData.mask; /* every other tile stays, so the tray is never empty */
-          g.position.set(p[0], p[1] + Math.max(-0.02, h) * 2.3, p[2]); g.rotation.set(h * 0.35, 0, h * 0.5 * (a > 0.28 ? 1 : -1)); g.scale.setScalar(1 - 0.75 * sm(seg(h, 0.45, 1)));
-          if (m) { var on = settle(seg(c, 4.1 + (p[0] + 3) * 0.34, 4.7 + (p[0] + 3) * 0.34)); if (t === 3.05) { on = 1; } m.scale.set(1, Math.max(0.001, on), 1); m.visible = on > 0.01; }
+        var c = t % 9, own = P.a, loop = P.s % 5.4, c0 = loop < 4 ? loop : 7.7 + loop - 4, w0 = P.w[0], b = seg(c, 4, 6.1), hand = lerp(-3.05, 1.55, P.d);
+        function fall(g, q) { var a = g.userData.at; return g.userData.stay ? 0 : Math.max(1 - settle(seg(q, a * 5, a * 5 + 1.25)), Math.pow(seg(q, 7.7 + a * 0.6, 8.5 + a * 0.9), 2)); } /* every other tile stays, so the tray is never empty */
+        tiles.forEach(function (g, i) {
+          var p = g.userData.p, a = g.userData.at, h = fall(g, c) * own + fall(g, c0) * w0, m = g.userData.mask;
+          g.position.set(p[0], p[1] + Math.max(-0.02, h) * 2.3 + 0.42 * lift[i], p[2]); g.rotation.set(h * 0.35 + 0.32 * lift[i], 0, h * 0.5 * (a > 0.28 ? 1 : -1)); g.scale.setScalar((1 - 0.75 * sm(seg(h, 0.45, 1))) * (1 + 0.16 * lift[i]));
+          if (m) { var on = settle(seg(c, 4.1 + (p[0] + 3) * 0.34, 4.7 + (p[0] + 3) * 0.34)); if (t === 3.05) { on = 1; } on = on * own + sm(seg(hand, p[0] - 0.2, p[0] + 0.25)) * P.w[1] + P.w[2]; m.scale.set(1, Math.max(0.001, on), 1); m.visible = on > 0.01; }
         });
-        var b = seg(c, 4, 6.1); bar.position.x = lerp(-3.05, 1.55, sm(b)); bar.children[1].visible = b > 0 && b < 1;
-        sheets.forEach(function (s, k) { var q = k ? settle(seg(c, 6.4, 7.5)) : 1; s.position.set(0, 1.31 + k * 0.058 + (1 - q) * 1.3, 0); s.rotation.y = k ? 0.05 + (1 - q) * 0.5 : -0.04; s.visible = q > 0.02; s.scale.setScalar(k ? sm(q * 3) || 0.001 : 1); });
+        bar.position.x = lerp(-3.05, 1.55, sm(b)) * own + hand * (1 - own); bar.children[1].visible = (b > 0 && b < 1 && own > 0.5) || P.w[1] > 0.5;
+        sheets.forEach(function (s, k) { var q = k ? settle(seg(c, 6.4, 7.5)) * own + settle(seg(P.s % 3.2, 0.25, 1.35)) * P.w[2] : 1; s.position.set(0, 1.31 + k * 0.058 + (1 - q) * 1.3, 0); s.rotation.y = k ? 0.05 + (1 - q) * 0.5 : -0.04; s.visible = q > 0.02; s.scale.setScalar(k ? sm(q * 3) || 0.001 : 1); });
       } };
   };
 
@@ -658,7 +747,8 @@
      its letters.
      ========================================================================================================================= */
   /* words as solid objects: the outline of the text is traced from a canvas, then given depth. h: the height of a capital */
-  function solid(text, font, h, depth, mat, K) {
+  /* inset: pulls the outline in by that much (a face lying inside a shell) */
+  function solid(text, font, h, depth, mat, K, inset) {
     var px = 200, c = doc.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), st = 2, m, w, H = 300, base = 215, d, nx, ny, next = {}, pt = {}, loops = [], outer = [], holes = [], g = new T.Group(), k = h / (px * 0.73);
     x.font = font.replace(/\d+px/, px + "px");
     m = x.measureText(text); w = Math.ceil(m.width / 2) * 2 + 48; c.width = w; c.height = H;
@@ -692,7 +782,7 @@
     outer.forEach(function (p) {
       var s = new T.Shape(p), b = h * 0.035;
       holes.forEach(function (o) { if (inside(o[0], p)) { s.holes.push(new T.Path(o)); } });
-      var geo = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: b, bevelSegments: 3, curveSegments: 1 });
+      var geo = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: inset ? b * 0.5 : b, bevelOffset: inset ? -inset : 0, bevelSegments: 3, curveSegments: 1 });
       geo.translate(0, 0, -depth / 2);
       g.add(K.mesh(soft(geo, 0.7), mat));
     });
@@ -728,16 +818,101 @@
     return out;
   }
 
-  /* the results as three tiers of solid numerals */
+  /* the results. One figure at a time stands on a machined plinth as lit channel letters, and around it stands what it counts, one piece
+     for every one of them: 100% is a ring of 100, "4,000+" is 4,000 bars. The pieces are the same ones every time: they fly from one
+     shape to the next while the old figure sinks into the plinth and the new one rises out of it. shape (impact.items in content.js):
+     ring (100 marks on a gauge), cards (upright sheets), wave (a recording bent into a disc), wall (small tiles, read by a scan line) */
   S.figures = function (K) {
-    var G = new T.Group(), V = K.words.sets.figures.slice(0, 3), mats = [K.phys(0xdfe4ea, 0.4, 0.75, { clearcoat: 0.6, clearcoatRoughness: 0.15 }), K.ivory, K.mint];
-    G.rotation.y = -0.3;
-    V.forEach(function (t, i) { /* the first stands on top, at the back */
-      var r = V.length - 1 - i, y = r * 1.5, o = solid(t, K.font(200, 800, "wide"), 1, 0.62, mats[i], K), k = Math.min(6.7 / o.userData.w, 1.62);
-      o.scale.set(k, k, 1); o.position.set(-3.45 + o.userData.w * k / 2, y + 0.02, 1.35 - r * 1.35); G.add(o);
-      if (r) { G.add(K.mesh(rbox(7.6, y, 1.35, 0.07, 3), K.graphite, 0, y / 2, 1.35 - r * 1.35)); }
+    var L = K.words.sets.figures, G = new T.Group(), TOP = 0.5, COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], P = player(L.length, 0), i;
+    function count(v) { var n = parseInt(String(v).replace(/[^0-9]/g, ""), 10) || 100; return Math.min(n, 6000); }
+    /* the plinth: a turned disc with a milled edge and a light ring in the colour of the figure on it */
+    var ringM = K.lit(COL[0], 1.1), gloss = K.phys(0x0c1013, 0.34, 0.6, { clearcoat: 1, clearcoatRoughness: 0.06 });
+    G.add(K.mesh(lathe([[0, 0], [2.42, 0], [2.5, 0.05], [2.5, 0.16], [2.4, 0.2], [2.4, 0.38], [2.34, 0.45], [2.22, TOP], [0, TOP]], 128), gloss),
+      K.mesh(lathe([[2.38, 0.215], [2.44, 0.215], [2.44, 0.235], [2.38, 0.235]], 128), K.alu), K.mesh(new T.TorusGeometry(2.27, 0.022, 10, 160).rotateX(PI / 2), ringM, 0, TOP - 0.012, 0, true));
+    var knurl = new T.InstancedMesh(rbox(0.05, 0.12, 0.05, 0.015, 1), K.steel, 150), dum = new T.Object3D(); knurl.castShadow = true; knurl.frustumCulled = false;
+    for (i = 0; i < 150; i++) { var ka = i / 150 * PI * 2; dum.position.set(Math.sin(ka) * 2.4, 0.3, Math.cos(ka) * 2.4); dum.rotation.y = ka; dum.updateMatrix(); knurl.setMatrixAt(i, dum.matrix); }
+    G.add(knurl);
+    /* the figures: a dark polished shell, a lit face inside its rim. They are cut off at the top of the plinth, so they rise out of it */
+    var floor = [new T.Plane(new T.Vector3(0, 1, 0), -TOP)], shell = K.phys(0x1a2025, 0.2, 0.85, { clearcoat: 1, clearcoatRoughness: 0.08, clippingPlanes: floor, clipShadows: true }), nums = {};
+    var faces = L.map(function (q, k) { var c = COL[k % COL.length]; return K.phys(0xfbf6ea, 0.3, 0, { clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: new T.Color(c).lerp(new T.Color(0xfff6e2), 0.62), emissiveIntensity: 0.62, clippingPlanes: floor }); });
+    var figs = L.map(function (q, k) {
+      var g = new T.Group(), font = K.font(200, 800, "wide"), a, b, s;
+      nums[q.v] = nums[q.v] || [solid(q.v, font, 1, 0.42, shell, K), solid(q.v, font, 1, 0.05, faces[k], K, 0.05)];
+      a = nums[q.v][0].clone(); b = nums[q.v][1].clone(); b.traverse(function (e) { if (e.isMesh) { e.material = faces[k]; e.castShadow = false; } });
+      b.position.z = 0.235; s = Math.min(4.7 / nums[q.v][0].userData.w, 1.42); g.add(a, b); g.scale.set(s, s * 1.28, 1); g.position.z = 0.3; g.userData.h = s * 1.5; G.add(g);
+      return g;
     });
-    return { add: G, still: 2, turn: 0, tilt: 0.2, tick: function (t) { G.rotation.y = -0.3 + Math.sin(t * 0.35) * 0.05; } };
+    /* the pieces. A shape writes piece n of N at time t into o: [x, y, z, turn, width, height, depth, brightness] */
+    var MAX = L.reduce(function (m, q) { return Math.max(m, count(q.v)); }, 100), bars = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.1, envMapIntensity: 0.9 }), MAX), col = new Float32Array(MAX * 3), M;
+    bars.instanceColor = new T.InstancedBufferAttribute(col, 3); bars.frustumCulled = false; bars.castShadow = false; bars.receiveShadow = false; M = bars.instanceMatrix.array; G.add(bars);
+    var ptr = { on: false, k: 0, x: 0, z: 0, a: 0, y: 0 };
+    function near(dx, dy, w) { return ptr.k * Math.exp(-(dx * dx + dy * dy) * w); }
+    function wrap(a) { return a - Math.round(a / (PI * 2)) * PI * 2; }
+    var SH = {
+      ring: function (n, N, t, o) {
+        var a = n / N * PI * 2, long = n % 10 === 0, x = Math.sin(a), z = Math.cos(a), p = sm((t * 0.32) % 1.6 * 1.25 - n / N * 1.0 + 0.02 > 0 ? 1 : 0), e = near(x * 3 - ptr.x, z * 3 - ptr.z, 2.5);
+        var h = (long ? 0.62 : 0.36) + 0.5 * e;
+        o[0] = x * 2.98; o[1] = h / 2; o[2] = z * 2.98; o[3] = a; o[4] = 0.085; o[5] = h; o[6] = long ? 0.34 : 0.22; o[7] = 0.34 + 0.5 * p + 0.5 * e;
+      },
+      cards: function (n, N, t, o) {
+        var a = n / N * PI * 2, x = Math.sin(a), z = Math.cos(a), w = Math.pow(0.5 + 0.5 * Math.cos(a - t * 0.7), 10), e = near(x * 3.05 - ptr.x, z * 3.05 - ptr.z, 2), up = Math.max(w, e);
+        o[0] = x * 3.08; o[1] = 0.33 + 0.3 * up; o[2] = z * 3.08; o[3] = a + 0.5; o[4] = 0.032; o[5] = 0.62; o[6] = 0.66; o[7] = 0.32 + 0.85 * up;
+      },
+      wave: function (n, N, t, o) {
+        var R = 20, C = Math.ceil(N / R), c = Math.floor(n / R), r = n % R, a = c / C * PI * 2, d = 2.68 + r * 0.068, x = Math.sin(a) * d, z = Math.cos(a) * d, e = near(x - ptr.x, z - ptr.z, 3.4);
+        var v = Math.abs(Math.sin(a * 9 + 0.6) * 0.6 + Math.sin(a * 23 + r * 0.16) * 0.4) * (0.35 + 0.65 * Math.abs(Math.sin(a * 2.5 + 0.9))), h = 0.06 + 0.72 * v * Math.sin((r + 1.5) / (R + 2) * PI) * (1 + 0.35 * Math.sin(t * 2.3 + a * 7 + r * 0.4)) + 0.55 * e;
+        o[0] = x; o[1] = h / 2; o[2] = z; o[3] = a; o[4] = 0.056; o[5] = h; o[6] = 0.042; o[7] = 0.28 + h * 1.05 + 0.4 * e;
+      },
+      wall: function (n, N, t, o) {
+        var R = 37, C = Math.ceil(N / R), c = Math.floor(n / R), r = n % R, a = PI + (c / (C - 1) - 0.5) * 4.3, y = 0.09 + r * 0.079, s = (t * 0.2) % 1.24, line = Math.exp(-Math.pow((c / C - s + 0.12) * 17, 2)), read = c / C < s - 0.12 ? 0.2 : 0, tw = rnd(n + 3) > 0.9 ? 0.5 + 0.5 * Math.sin(t * 1.7 + n) : 0, e = near(wrap(a - ptr.a) * 3.2, y - ptr.y, 3), d = 3.2 - 0.34 * e - 0.2 * line - 0.03 * rnd(n + 5);
+        o[0] = Math.sin(a) * d; o[1] = y; o[2] = Math.cos(a) * d; o[3] = a; o[4] = 0.112; o[5] = 0.052; o[6] = 0.03; o[7] = 0.16 + 0.24 * rnd(n) + read + 1.1 * line + 0.4 * tw + 0.7 * e;
+      }
+    }, names = ["ring", "cards", "wave", "wall"];
+    var S4 = L.map(function (q, k) { return [SH[q.shape] || SH[names[k % 4]], count(q.v)]; }), from = 0, to = 0, k = 1, A = [0, 0, 0, 0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0, 0, 0, 0], ca = new T.Color(), cb = new T.Color(), base = new T.Color(0x222a30);
+    P.m = 0;
+    P.chose = function (m) { m = Math.max(0, m); P.m = m; if (m === to) { return; } from = k > 0.5 ? to : from; to = m; k = 0; };
+    P.eased = function (dt, e, ease) { if (e === 1) { k = 1; } var was = k; k = Math.min(1, k + dt / 1.5); ptr.k = ease(ptr.k, ptr.on ? 1 : 0); return was < 1; };
+    /* the pointer: where it meets the ground, and where it meets the wall behind the figure */
+    var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.25), hp = new T.Vector3();
+    function over(ray) {
+      var r = ray.ray, o = r.origin, d = r.direction, was = ptr.on, a = d.x * d.x + d.z * d.z, b = o.x * d.x + o.z * d.z, c = o.x * o.x + o.z * o.z - 10.2, q = b * b - a * c, s;
+      ptr.on = !!r.intersectPlane(plane, hp) && Math.hypot(hp.x, hp.z) < 6;
+      if (ptr.on) { ptr.x = hp.x; ptr.z = hp.z; }
+      ptr.a = 0; ptr.y = 99;
+      if (q > 0) { s = (-b + Math.sqrt(q)) / a; ptr.a = Math.atan2(o.x + d.x * s, o.z + d.z * s); ptr.y = o.y + d.y * s; ptr.on = ptr.on || ptr.y < 3.6; }
+      return ptr.on || was;
+    }
+    return { add: G, still: 2.4, len: 1e9, turn: 0, tilt: 0.26, edge: 0.93, play: P, over: over, hit: [], tone: ringM.color,
+      /* the wall is tall, the other shapes are low: the camera comes closer for those */
+      mix: function () { return sm(k) * (S4[to][0] === SH.wall ? 1 : 0) + (1 - sm(k)) * (S4[from][0] === SH.wall ? 1 : 0); },
+      room: function (tall) { var o = [], n, r = tall ? 3.5 : 3.98, h = tall ? 3.02 : 0.6; for (n = 0; n < 24; n++) { o.push(new T.Vector3(Math.sin(n * PI / 12) * r, 0, Math.cos(n * PI / 12) * r), new T.Vector3(Math.sin(n * PI / 12) * r * 0.93, n > 5 && n < 19 ? h : 0.5, Math.cos(n * PI / 12) * r * 0.93)); } o.push(new T.Vector3(-2.2, TOP + 1.95, 0.3), new T.Vector3(2.2, TOP + 1.95, 0.3)); return o; },
+      tick: function (t) {
+        var a = S4[from], b = S4[to], N = Math.max(a[1], k < 1 ? b[1] : 0, b[1]), n, e, g, s, c, x, y, z, h, w, l, m, d = 0;
+        figs.forEach(function (q, j) {
+          var up = j === to ? settle(seg(k, 0.36, 0.95)) : j === from ? 1 - sm(seg(k, 0, 0.36)) : 0;
+          q.visible = up > 0.01; q.position.y = TOP + 0.015 - (1 - up) * q.userData.h; q.rotation.y = Math.sin(t * 0.4) * 0.07 + (1 - up) * (j === to ? -0.5 : 0.5);
+        });
+        ca.set(COL[from % COL.length]); cb.set(COL[to % COL.length]); ringM.color.copy(ca).lerp(cb, sm(k)); ringM.emissive.copy(ringM.color);
+        ringM.emissiveIntensity = 1 + 0.9 * Math.sin(Math.min(1, k) * PI);
+        for (n = 0; n < MAX; n++) {
+          /* a piece with no part in a shape waits, too small to see, inside the plinth */
+          if (n < b[1]) { b[0](n, b[1], t, B); } else { B[0] = Math.sin(n) * 1.5; B[1] = 0.2; B[2] = Math.cos(n) * 1.5; B[3] = n; B[4] = B[5] = B[6] = 0; B[7] = 0.3; }
+          e = 1;
+          if (k < 1) {
+            if (n < a[1]) { a[0](n, a[1], t, A); } else { A[0] = Math.sin(n) * 1.5; A[1] = 0.2; A[2] = Math.cos(n) * 1.5; A[3] = B[3]; A[4] = A[5] = A[6] = 0; A[7] = 0.3; }
+            e = sm(seg(k, rnd(n) * 0.42, 0.55 + rnd(n) * 0.42)); d = Math.sin(e * PI);
+            for (g = 0; g < 8; g++) { if (g !== 3) { B[g] = lerp(A[g], B[g], e); } }
+            B[3] = A[3] + wrap(B[3] - A[3]) * e + d * 1.6; x = 1 + d * 0.22; s = Math.sin(d * 0.5); c = Math.cos(d * 0.5);
+            g = B[0] * c + B[2] * s; B[2] = (B[2] * c - B[0] * s) * x; B[0] = g * x; B[1] += d * (0.35 + rnd(n + 9) * 1.1);
+          }
+          s = Math.sin(B[3]); c = Math.cos(B[3]); w = B[4]; h = B[5]; l = B[6]; m = n * 16;
+          M[m] = c * w; M[m + 1] = 0; M[m + 2] = -s * w; M[m + 3] = 0; M[m + 4] = 0; M[m + 5] = h; M[m + 6] = 0; M[m + 7] = 0; M[m + 8] = s * l; M[m + 9] = 0; M[m + 10] = c * l; M[m + 11] = 0; M[m + 12] = B[0]; M[m + 13] = B[1]; M[m + 14] = B[2]; M[m + 15] = 1;
+          y = c01(B[7]); z = Math.max(0, B[7] - 0.75) * 0.7; g = n * 3;
+          col[g] = lerp(base.r, lerp(ca.r, cb.r, e), y) + z; col[g + 1] = lerp(base.g, lerp(ca.g, cb.g, e), y) + z; col[g + 2] = lerp(base.b, lerp(ca.b, cb.b, e), y) + z;
+        }
+        bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; bars.count = MAX;
+        G.updateMatrixWorld(true);
+      } };
   };
 
   /* how I keep quality high: one labeled item, and the five steps lying over it as plates of glass. mode([0 to 1, ...]) opens the gap
@@ -1169,8 +1344,17 @@
       var a = fit(q, asp, 0), b = fit(q, asp, 1), k = q.d.mix();
       return a.map(function (v, i) { return i < 7 ? lerp(v, b[i], k) : v; });
     }
-    function aim(shot, asp, yaw, pitch, zoom, w, h) {
+    /* free: the part of the view the words leave open, as [x, y, width, height] in shares: the object is centred there and fits it */
+    function aim(shot, asp, yaw, pitch, zoom, w, h, free) {
       /* a card's framing (seventh number): the object is lifted by that share of the height, which leaves room for the words */
+      if (free) {
+        var fr = shot[3] * Math.max(1 / free[3], 1.66 / (asp * free[2])) * (zoom || 1), fa = shot[4] + yaw, fb = Math.max(0.04, Math.min(1.2, shot[5] + pitch));
+        look.set(shot[0], shot[1], shot[2]);
+        cam.position.set(look.x + Math.sin(fa) * Math.cos(fb) * fr, look.y + Math.sin(fb) * fr, look.z + Math.cos(fa) * Math.cos(fb) * fr); cam.lookAt(look);
+        cam.fov = 24; cam.aspect = asp;
+        cam.setViewOffset(w, h, (0.5 - free[0] - free[2] / 2) * w, (0.5 - free[1] - free[3] / 2) * h, w, h);
+        return;
+      }
       var up = shot[6] || 0, a = shot[4] + yaw, b = Math.max(0.04, Math.min(1.2, shot[5] + pitch)), r = shot[3] * (shot[7] ? 1 : up ? Math.max(0.86, 0.77 / asp) : Math.max(1, 1.7 / asp)) * (zoom || 1), fov = up ? 30 : 24;
       look.set(shot[0], shot[1], shot[2]);
       cam.position.set(look.x + Math.sin(a) * Math.cos(b) * r, look.y + Math.sin(b) * r, look.z + Math.cos(a) * Math.cos(b) * r);
@@ -1179,14 +1363,17 @@
       if (cam.aspect !== asp || cam.fov !== fov) { cam.aspect = asp; cam.fov = fov; cam.updateProjectionMatrix(); }
     }
     /* draws into the lower left of the shared canvas (which only ever grows) and copies that part out */
-    function draw(kind, shot, w, h, t, yaw, pitch, zoom, out, drawn) {
+    function draw(kind, shot, w, h, t, yaw, pitch, zoom, out, drawn, v) {
       var q = set(kind);
       dress(q);
       ink(q, !!(drawn && q.inkOK));
       if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); renderer.setSize(bufW, bufH, false); }
       if (q.open) { shot = stand(q, w / h); }
       q.d.tick(t);
-      aim(q.open || Array.isArray(shot) ? shot : shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0], w / h, yaw, pitch, zoom, w, h);
+      if (q.d.tone) { q.tint.color.copy(q.d.tone); q.pool.material.color.copy(q.d.tone); }
+      shot = q.open || Array.isArray(shot) ? shot : shot === "card" ? CARD[kind] : q.d.shots[shot] || q.d.shots[0];
+      var pose = [shot, w / h, yaw, pitch, zoom, w, h, v && v.opt.free ? v.opt.free() : null];
+      aim.apply(null, pose); if (v) { v.pose = pose; }
       if (q.s.fog) { q.s.fog.near = cam.position.length() + 1.5; q.s.fog.far = q.s.fog.near + 13; }
       if (q.open || (q.ink && q.ink.on)) { out.clearRect(0, 0, w, h); }
       if (q.ink && q.ink.on) { inkSync(q); inks.hull.uniforms.px.value = 1.5 * Math.min(1.6, Math.max(1, h / 520)) * 2 * Math.tan(cam.fov * PI / 360) / h; }
@@ -1203,6 +1390,31 @@
       return c;
     }
 
+    /* the pointer in the scene: the ray under it, the part it can take hold of ([object, what it chooses, the rail it slides on]), and how
+       far along a rail it is. The camera is shared, so it is first put back where this view had it */
+    var caster = new T.Raycaster(), ndc = new T.Vector2(), ra = new T.Vector3(), rb = new T.Vector3();
+    function rayAt(v, e) {
+      var r = v.c.getBoundingClientRect();
+      if (!v.pose || !r.width) { return null; }
+      aim.apply(null, v.pose); cam.updateMatrixWorld();
+      ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
+      caster.setFromCamera(ndc, cam);
+      return caster;
+    }
+    function partAt(v, e) {
+      var d = sets[v.kind] && sets[v.kind].d, ray = d && d.hit && d.hit.length && rayAt(v, e), h, o, i;
+      if (!ray) { return null; }
+      h = ray.intersectObjects(d.hit.map(function (q) { return q[0]; }), true).filter(function (q) { for (var p = q.object; p; p = p.parent) { if (!p.visible) { return false; } } return !q.object.isSprite; })[0];
+      for (o = h && h.object; o; o = o.parent) { for (i = 0; i < d.hit.length; i++) { if (d.hit[i][0] === o) { return d.hit[i]; } } }
+      return null;
+    }
+    function railAt(v, e, rail) {
+      var r = v.c.getBoundingClientRect(), dx, dy;
+      aim.apply(null, v.pose); cam.updateMatrixWorld(); rail[2].updateMatrixWorld(true);
+      rail[2].localToWorld(ra.fromArray(rail[0])).project(cam); rail[2].localToWorld(rb.fromArray(rail[1])).project(cam);
+      dx = (rb.x - ra.x) * r.width / 2; dy = (ra.y - rb.y) * r.height / 2;
+      return c01(((e.clientX - r.left - (ra.x + 1) / 2 * r.width) * dx + (e.clientY - r.top - (1 - ra.y) / 2 * r.height) * dy) / (dx * dx + dy * dy || 1));
+    }
     /* a living view. drag: turn it by hand (the case study); otherwise it leans towards the pointer */
     function attach(host, kind, opt) {
       if (dead || !S[kind]) { return null; }
@@ -1215,17 +1427,30 @@
       v.ro = new ResizeObserver(function () { v.w = 0; v.drawn = false; go(); }); v.ro.observe(host);
       var zone = (opt && opt.zone) || host;
       zone.addEventListener("pointermove", function (e) {
-        var r = host.getBoundingClientRect(), px, py;
+        var r = host.getBoundingClientRect(), px, py, d = v.opt.play && sets[kind] && sets[kind].ready ? sets[kind].d : null;
+        if (d && v.hold) { d.play.turn(railAt(v, e, v.hold[2])); v.glide = true; go(); if (v.opt.play) { v.opt.play(); } return; }
+        if (d && !v.grab && e.pointerType === "mouse" && !v.paused) {
+          c.classList.toggle("is-part", !!partAt(v, e));
+          if (d.over && d.over(rayAt(v, e))) { v.drawn = false; v.glide = true; go(); }
+        }
         if (v.grab) { v.ty = Math.max(-0.95, Math.min(0.95, v.grab.y - (e.clientX - v.grab.x) / r.width * 2.2)); if (e.pointerType === "mouse") { v.tp = Math.max(-0.2, Math.min(0.5, v.grab.p + (e.clientY - v.grab.yy) / r.height * 0.9)); } v.drawn = false; v.glide = true; go(); return; }
         if (e.pointerType !== "mouse" || v.still || v.fixed || v.marks || (opt && opt.drag && v.turned)) { return; }
         px = c01((e.clientX - r.left) / r.width) - 0.5; py = c01((e.clientY - r.top) / r.height) - 0.5;
         v.ty = -px * 0.42; v.tp = py * 0.16; v.hot = v.glide = true; go();
       });
-      zone.addEventListener("pointerleave", function () { v.hot = false; if (!v.grab && !v.turned) { v.ty = v.tp = 0; v.glide = true; go(); } });
+      zone.addEventListener("pointerleave", function () { v.hot = false; if (v.opt.play && sets[kind] && sets[kind].d.over && caster) { caster.ray.origin.set(0, 99, 0); caster.ray.direction.set(0, 1, 0); if (sets[kind].d.over(caster)) { v.drawn = false; v.glide = true; go(); } } if (!v.grab && !v.turned) { v.ty = v.tp = 0; v.glide = true; go(); } });
       if (opt && opt.drag) {
         c.classList.add("s3--drag");
-        c.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button) { return; } v.grab = { x: e.clientX, yy: e.clientY, y: v.ty, p: v.tp }; v.turned = true; v.hot = true; c.classList.add("is-grab"); try { c.setPointerCapture(e.pointerId); } catch (er) {} if (opt.onDrag) { opt.onDrag(); } });
-        ["pointerup", "pointercancel"].forEach(function (n) { c.addEventListener(n, function () { v.grab = null; c.classList.remove("is-grab"); }); });
+        c.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button) { return; }
+          var part = v.opt.play && !v.paused ? partAt(v, e) : null, pl;
+          if (part) { /* a part of the scene: chosen by a press, and slid along its rail if it has one */
+            pl = sets[kind].d.play; e.preventDefault();
+            if (part[1] >= 0 && pl.m !== part[1]) { pl.set(part[1]); }
+            if (part[2]) { v.hold = part; c.classList.add("is-grab"); try { c.setPointerCapture(e.pointerId); } catch (er) {} }
+            v.glide = true; go(); v.opt.play(); return;
+          }
+          v.grab = { x: e.clientX, yy: e.clientY, y: v.ty, p: v.tp }; v.turned = true; v.hot = true; c.classList.add("is-grab"); try { c.setPointerCapture(e.pointerId); } catch (er) {} if (opt.onDrag) { opt.onDrag(); } });
+        ["pointerup", "pointercancel"].forEach(function (n) { c.addEventListener(n, function () { v.grab = v.hold = null; c.classList.remove("is-grab"); }); });
       }
       views.push(v);
       ready(kind).then(function () { if (!dead && opt && opt.done) { opt.done(); } });
@@ -1263,6 +1488,9 @@
         },
         shot: function (k) { v.to = k; if (!v.sh) { v.sh = d.shots[0].slice(); } v.ty = v.tp = 0; v.turned = !!k; touch(); },
         ink: function (on) { return on ? inked(v.kind).then(function () { v.ink = true; touch(); }) : Promise.resolve().then(function () { v.ink = false; touch(); }); },
+        /* the play of a scene (player): choose a thing to show, turn its dial. watch(false) lets a view rest while another card is in front */
+        choose: function (m) { d.play.set(m); touch(); }, turn: function (x) { d.play.turn(x); touch(); }, chosen: function () { return d.play.m; }, value: function () { return d.play.value(); }, info: function () { return d.play; },
+        watch: function (on) { v.paused = !on; if (on) { touch(); } },
         set: function (m, a) { if (d) { d.set(m, a); v.drawn = false; go(); } } };
       ready(v.kind).then(function () { if (dead) { return; } d = sets[v.kind].d; L = H.len = d.len || 1; H.look = d.look || [d.still, d.still, d.still]; H.steps = d.steps || []; H.ready = true; if (!d.len) { v.paused = true; } if (v.opt.use) { v.opt.use(H); } });
       return H;
@@ -1289,20 +1517,22 @@
       views.forEach(function (v) { if (v.kind === kind) { v.hot = i >= 0; if (v.still) { v.drawn = false; } } }); go();
     }
     function paint(v, dt) {
-      var r = v.host, d = Math.min(window.devicePixelRatio || 1, dprMax, OPEN[v.kind] ? 1.5 : 2), k;
+      var r = v.host, d = Math.min(window.devicePixelRatio || 1, dprMax, OPEN[v.kind] ? 1.5 : 2), k, pl = v.opt.play && sets[v.kind].d.play;
+      d = Math.min(d, bufW / Math.max(1, r.clientWidth), bufH / Math.max(1, r.clientHeight)); /* never more than the shared canvas holds */
       if (!v.w) { v.w = Math.round(r.clientWidth * d); v.h = Math.round(r.clientHeight * d); if (v.w < 2 || v.h < 2) { v.w = 0; return; } v.c.width = v.w; v.c.height = v.h; }
       k = v.still || v.fixed ? 1 : 1 - Math.exp(-dt * 7);
       v.yaw += (v.ty - v.yaw) * k; v.pitch += (v.tp - v.pitch) * k;
       if (v.ctl && Math.abs(v.ty - v.yaw) + Math.abs(v.tp - v.pitch) < 0.002) { v.yaw = v.ty; v.pitch = v.tp; }
       if (v.t < 0) { v.t = sets[v.kind].d.still; } else if (v.tw) { v.tw.k = Math.min(1, v.tw.k + dt / v.tw.d); v.t = lerp(v.tw.a, v.tw.b, sm(v.tw.k)); if (v.tw.k >= 1) { v.tw = null; } }
-      else if (!v.still && !v.fixed && !v.paused) { v.t += dt; }
+      else if (!v.still && !v.fixed && !v.paused) { v.t += dt * (pl && pl.rate ? pl.rate() : 1); }
+      if (pl) { pl.ease(dt, v.still); }
       if (v.sh) { /* the camera glides to the chosen close-up */
         var goal = sets[v.kind].d.shots[v.to], far = 0, kk = v.still ? 1 : 1 - Math.exp(-dt * 5.5);
         v.sh = v.sh.map(function (n, i) { var e = goal[i] - n; far = Math.max(far, Math.abs(e)); return Math.abs(e) < 0.002 ? goal[i] : n + e * kk; });
         v.shot = v.sh; if (far < 0.002 && !v.to) { v.sh = null; v.shot = 0; }
       }
-      v.glide = !!(v.tw || (v.sh && far > 0.002) || Math.abs(v.ty - v.yaw) + Math.abs(v.tp - v.pitch) > 0.002);
-      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed || v.marks ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x, v.ink);
+      v.glide = !!(v.tw || (pl && pl.moving) || (v.sh && far > 0.002) || Math.abs(v.ty - v.yaw) + Math.abs(v.tp - v.pitch) > 0.002);
+      draw(v.kind, v.shot, v.w, v.h, v.t, v.yaw + (v.still || v.fixed || v.marks ? 0 : 0.05 * Math.sin(v.t * 0.35)), v.pitch, 1, v.x, v.ink, v);
       if (v.ctl && v.opt.frame) { v.opt.frame(anchors(v), v.t); }
       if (v.marks && v.mk !== v.w + "x" + v.h && sets[v.kind].d.marks) { /* where the parts are, in shares of the place; the view holds still, so once per size is enough */
         v.mk = v.w + "x" + v.h; vec = vec || new T.Vector3(); sets[v.kind].d.add.updateMatrixWorld(true);

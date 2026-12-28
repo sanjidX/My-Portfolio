@@ -115,49 +115,13 @@ window.PORTFOLIO = {
   /* "Worked with" logos (names as in orgs). Each logo leads to the work done there, worked out automatically: one project opens its
      case study, several open a small menu ("projects", "menu"), no project but a role in experience opens that role ("experience"). */
   clients: { heading: "Worked with", projects: "{n} projects", menu: "Projects with {org}", experience: "Work experience", items: ["Rooya Bangladesh", "Babel Audio", "Sigma AI", "Innodata", "DataKothon Research Lab", "Excelerate", "Aman Graphics & Designs Limited"] },
-  /* "Label one yourself" (home, after the projects; js/tryit.js): three small jobs a visitor can do, checked by the page. The drawings
-     and the reference answers are in js/tryit.js; every word is here. {n}, {edge} and {task} are filled in by the page.
-     video: cut and loose are the hints when an edge is inside the car or too far out. text: word is highlighted in each message, answer: true
-     marks the insult, why is shown after a choice. The messages are made-up examples. The figures under it are impact, below. */
-  tryit: {
-    heading: "Label one yourself",
-    intro: "Three small jobs like the ones I do. Draw, mark or judge, and the page checks your answer against a reference.",
-    label: "Labeling jobs",
-    overlap: "overlap with the reference",
-    reference: "reference",
-    next: "Next: {task}",
-    done: "All three labeled. My own numbers from real projects are below.",
-    keys: "Keyboard: arrow keys move the box, Shift with arrows resizes it.",
-    tasks: [
-      { kind: "video", tab: "Video", title: "Box the car ahead", text: "Draw a box around the white car, as tight as you can. Mirrors and wheels count. Shadows do not.",
-        alt: "Dashcam picture of a road at dusk with a white car ahead. Draw a box around the car.",
-        hint: "Drag on the picture. Draw again as often as you like.",
-        good: "A tight box. Nothing cut off and no spare road.",
-        cut: "The {edge} edge cuts off {n} px of the car.", loose: "The {edge} edge sits {n} px outside the car.",
-        edges: { left: "left", top: "top", right: "right", bottom: "bottom" } },
-      { kind: "audio", tab: "Audio", title: "Mark the noise", text: "One stretch of this recording is background noise, not speech. Drag across it from start to end.",
-        alt: "Waveform of a 12-second recording. Mark the stretch that is noise.",
-        hint: "Speech comes in bursts with gaps. Noise stays level.",
-        good: "A clean cut at both ends.",
-        startLate: "Your mark starts {n} s too late.", startEarly: "Your mark starts {n} s too early.",
-        endLate: "Your mark ends {n} s too late.", endEarly: "Your mark ends {n} s too early." },
-      { kind: "text", tab: "Text", title: "Judge the word", text: "The same Bengali word is in both messages. In which one is it an insult?",
-        right: "Yes, that one", wrong: "Not that one",
-        messages: [
-          { context: "Everyday talk", text: "গরুটা আবার মাঠে চলে গেছে।", word: "গরু", lang: "bn", gloss: "“The cow has gone off to the field again.”", why: "Here the word just means the animal. A word list would still have flagged it." },
-          { context: "Said in anger", text: "আবার ভুল করলি? গরু কোথাকার!", word: "গরু", lang: "bn", gloss: "“Wrong again? What a cow!”", answer: true, why: "The same word, now aimed at a person in anger. Only the context tells the two apart." }
-        ] }
-    ]
-  },
-  /* "How tight is a tight box?" (home, after "Label one yourself", and in the Dashcam case study; js/boxlab.js). A car in a 3D box; the
+  /* "How tight is a tight box?" (in the Dashcam case study; js/boxlab.js). A car in a 3D box; the
      visitor sets how much space the box leaves on every side. The scores are worked out in js/boxlab.js from that one value, never written
      here. pass: the overlap that counts as right (0.7 is what the KITTI benchmark asks of cars in 3D: cvlibs.net/datasets/kitti,
      eval_object.php). size: the car's length, width with mirrors and height in metres (an assumption, used only for the centimetres).
      chapters: at is the space on every side (0.25 = 25% of the car's size; below 0 the box cuts into the car). In the texts {three} and
-     {flat} are the two scores, {rest} the share that is wrong, {pass} the pass mark. In "in" (the Dashcam case study) only the words differ. */
+     {flat} are the two scores, {rest} the share that is wrong, {pass} the pass mark. */
   boxlab: {
-    heading: "How tight is a tight box?",
-    intro: "A box that looks almost right in a picture can be far off in 3D. Loosen or tighten this one and watch the score.",
     inside: { heading: "Try it: how tight is a tight box?", intro: "A demonstration of why box edges matter, not part of the client work." },
     pass: 0.7,
     size: [4.5, 2.1, 1.5],
@@ -186,14 +150,18 @@ window.PORTFOLIO = {
   /* the controls under a 3D scene (js/boxlab.js): the box lab and the case studies. drawing: the switch between the studio look and an
      ink drawing; the choice is remembered */
   viewer: { drawing: "Drawing", play: "Play", pause: "Pause", prev: "Previous step", next: "Next step", scrub: "Moment in the scene", at: "{step}, {n} of {total}", whole: "Whole scene", closeup: "Close-up {n}: {name}", steps: "Steps" },
-  /* shown under "Label one yourself", as one row of figures */
+  /* the results (home, after the projects): a list, and beside it a sculpture that shows the chosen one. shape is what stands around the
+     figure, one piece for every one it counts: ring (marks on a gauge), cards (upright sheets), wave (a recording bent into a disc) or
+     wall (small tiles read by a scan line). piece says what one piece is. every: seconds before it goes on by itself */
   impact: {
     heading: "Results in numbers",
+    intro: "Pick a result. Every piece around the figure stands for one of what it counts.",
+    every: 7,
     items: [
-      { value: "100%", label: "accuracy on Bengali audio transcription" },
-      { value: "100%", label: "guideline adherence across 100+ SoT evaluations" },
-      { value: "4,000+", label: "Bengali audio segments transcribed" },
-      { value: "3,700+", label: "content items reviewed for toxicity and risk" }
+      { value: "100%", label: "accuracy on Bengali audio transcription", shape: "ring", piece: "100 marks, one for each percent" },
+      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "cards", piece: "100 sheets, one for each percent" },
+      { value: "4,000+", label: "Bengali audio segments transcribed", shape: "wave", piece: "4,000 bars, one for each segment" },
+      { value: "3,700+", label: "content items reviewed for toxicity and risk", shape: "wall", piece: "3,700 tiles, one for each item" }
     ]
   },
   /* the bio in the home hero */
@@ -205,28 +173,89 @@ window.PORTFOLIO = {
   },
   work: {
     heading: "Selected projects",
-    intro: "Swipe through my projects, or open one to see the brief, how I worked and the results.",
-    note: "Visuals are illustrations; client data is never shown.",
+    intro: "Six projects you can play with. Turn each scene, press its parts and move its slider. The full details are on the same card.",
+    introFlat: "Six projects, each with its brief, how I worked and the results.", /* where 3D cannot run */
+    note: "The scenes and their controls are illustrations; client data is never shown.",
     /* data (per project): the kinds of data it works on, any of "video", "audio", "text" and "image" (more than one is fine).
        The first one gives the project its colour on its card and in the quality stack.
-       The home page shows every project as a card in a carousel, in the order written: its visual, logo, type, period, title,
-       summary, the first three tags and the first metric. The carousel moves on by itself until a visitor touches it (never with
-       reduced motion), and can be dragged, flicked or stepped with the arrows. Its words are in carousel.
+       The home page shows every project as a card in a carousel, in the order written. Each card is a 3D module: the scene, what a
+       visitor can do with it (play, below) and all of the project's details in tabs. Its words are in carousel.
        lab: true (optional) shows the box lab (boxlab, below in this file) in the case study.
        closeups (optional) names three close-ups of the visual, used by the work page, the quality stack and the story, each
        with a line taken from the project's "steps.N" (step N, counted from 0), "edges.N" (item N of edges) or "edges" (the whole list).
        label (optional) is the project's caption on the work page cards. */
     carousel: {
-      open: "View details",
+      open: "Open the case study",
       current: "Current",
-      counter: "{n} / {total}",
       slide: "{n} of {total}",
-      more: "+{n} more",
       prev: "Previous project",
       next: "Next project",
-      pause: "Pause",
-      play: "Play",
-      label: "Projects"
+      label: "Projects",
+      tabs: { brief: "Brief", steps: "How I worked", focus: "Focus", results: "Results" },
+      facts: { role: "Role", engagement: "Engagement" },
+      tools: "Skills and tools"
+    },
+    /* What a visitor can do with the scene on a project card (js/cards.js), by "visual". modes are the things to choose, in the order the
+       scene knows them (player in js/scenes.js); say is the line that shows then, all the line while the scene runs by itself. dial is
+       the one slider: read is what stands beside it ({p}, {v} and {n} are worked out in js/cards.js, never written here). A visual that
+       is not listed keeps its scene without controls. */
+    play: {
+      loop: "Play all", whole: "Whole scene", choose: "Show in the scene", hint: "Drag to turn",
+      video: {
+        all: "The car drives, brakes and moves on. The event lands on the timeline with its label.",
+        modes: [
+          { label: "Harsh braking", say: "The brake lights come on and the event is tagged where it happens on the timeline." },
+          { label: "Acceleration", say: "The car pulls away. A different event, so a different tag." },
+          { label: "Cornering", say: "The car swings across its lane and the box turns with it." }
+        ],
+        dial: { label: "Fit of the box", min: -0.1, max: 0.25, step: 0.01, read: "{v}% too loose: {p}% overlap", under: "{v}% too tight: {p}% overlap", zero: "Edge to edge: 100% overlap" }
+      },
+      noise: {
+        all: "Speech, noise, speech. Run the pointer over the bars.",
+        modes: [
+          { label: "Speech only", say: "Speech comes in bursts, with gaps between the words." },
+          { label: "Noise only", say: "Noise stays low and level. That is how the two are told apart." }
+        ],
+        dial: { label: "Background noise", min: 0, max: 1, step: 0.01 }
+      },
+      transcript: {
+        all: "The tape runs, each speaker has a meter, and the transcript prints.",
+        modes: [
+          { label: "Speaker 1", say: "The first voice, with its speaker label and timestamp." },
+          { label: "Speaker 2", say: "The second voice gets its own label." },
+          { label: "Overlap", say: "Both meters move at once, so the line is tagged as overlapping speech." },
+          { label: "Noise", say: "Nobody speaks here. The line carries a noise tag instead of words." },
+          { label: "DTMF", say: "A keypad tone. It is tagged, not transcribed." }
+        ],
+        dial: { label: "Tape speed", min: 0.25, max: 3, step: 0.25, read: "{v}×" }
+      },
+      context: {
+        all: "The same word, read twice. Drag the magnifier from one message to the other.",
+        modes: [
+          { label: "Everyday talk", say: "In everyday talk the word only names an animal: neutral." },
+          { label: "Said in anger", say: "Aimed at a person in anger, the same word is an insult." }
+        ],
+        dial: { label: "Magnifier", min: 0, max: 1, step: 0.01 }
+      },
+      voice: {
+        all: "Four criteria, four faders. Take hold of one and score the recording yourself.",
+        modes: [
+          { label: "Pronunciation", say: "Set your score for pronunciation. The dial shows the mean of all four." },
+          { label: "Clarity", say: "Set your score for clarity. The dial shows the mean of all four." },
+          { label: "Tone", say: "Set your score for tone. The dial shows the mean of all four." },
+          { label: "Audio quality", say: "Set your score for audio quality. The dial shows the mean of all four." }
+        ],
+        dial: { label: "Score", min: 0, max: 1, step: 0.01, read: "{p}%" }
+      },
+      dataset: {
+        all: "Pictures drop into a composite, faces are masked, and the sheet joins the stack.",
+        modes: [
+          { label: "Compose", say: "Single pictures fall into place and make one composite sample." },
+          { label: "Mask faces", say: "Drag the scan bar over the tray. Every face it passes is masked." },
+          { label: "Finished stack", say: "Composed and masked, the sheet goes onto the finished stack." }
+        ],
+        dial: { label: "Scan bar", min: 0, max: 1, step: 0.01, read: "{n} of {total} faces masked" }
+      }
     },
     /* The project visuals in 3D (js/scenes.js): one scene per kind of "visual". describe is what a screen reader says for each
        (a kind that is not listed keeps its flat drawing); the rest are the words on the objects. word is the Bengali word shown in
@@ -245,7 +274,7 @@ window.PORTFOLIO = {
       speech: "speech", noise: "noise",
       s1: "speaker 1", s2: "speaker 2", overlap: "overlap", noiseTag: "[noise]", dtmf: "DTMF tone",
       everyday: "Everyday talk", anger: "Said in anger", word: "গরু", neutral: "neutral", insult: "insult",
-      criteria: ["Pronunciation", "Clarity", "Tone", "Audio quality"], score: "100%", scoreOf: "guideline\nadherence",
+      criteria: ["Pronunciation", "Clarity", "Tone", "Audio quality"], score: "100%", scoreOf: "guideline\nadherence", yours: "your score",
       weekly: "1,000+ a week",
       /* the steps of each scene on the case study's time line, in order (when each one starts is in js/scenes.js, steps) */
       steps: {
@@ -620,8 +649,7 @@ window.PORTFOLIO = {
     pagesLabel: "Pages",
     explore: [
       { label: "Projects", href: "#projects" },
-      { label: "Label one yourself", href: "#impact" },
-      { label: "How tight is tight?", href: "#boxlab" },
+      { label: "Results in numbers", href: "#impact" },
       { label: "Quality process", href: "#process" },
       { label: "Technical stack", href: "#skills" },
       { label: "Experience", href: "#experience" },

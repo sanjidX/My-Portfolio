@@ -1,7 +1,8 @@
 /* The controls of the 3D scenes, and the lab "How tight is a tight box?".
 
-     SanjidLab.box(element, options)     the lab: a car in a 3D box, one value to set, the score it gives (home and the Dashcam case study)
+     SanjidLab.box(element, options)     the lab: a car in a 3D box, one value to set, the score it gives (the Dashcam case study)
      SanjidLab.strip(stage, options)     play, step, scrub, close-ups and the Drawing switch under a case study's scene
+     SanjidLab.labels(host, names, pick) the numbered labels, also used by the project cards of the home page (js/cards.js)
 
    Both follow two skills. From SIMULAB: one question, one value to turn, a model of pure functions that every number and part reads from,
    chapters by contrast (too tight, just right, too loose), and a visitor who may push it past its limit. From Inkworks: one driver value
@@ -267,5 +268,5 @@
     host.s3gone = function () { view = null; segs = null; if (el.parentNode) { el.parentNode.removeChild(el); } if (tags) { tags.el.parentNode && tags.el.parentNode.removeChild(tags.el); tags = null; } host.classList.remove("is-ink"); };
   }
 
-  window.SanjidLab = { box: box, strip: strip, overlap: overlap };
+  window.SanjidLab = { box: box, strip: strip, overlap: overlap, labels: labels };
 })();

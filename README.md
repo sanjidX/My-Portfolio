@@ -48,22 +48,20 @@ Each project's `data` field lists the kinds of data it works on, any of `"video"
 
 ## Home page order
 
-The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel), **Label one yourself** (three small labeling jobs, with **Results in numbers** under them), **How tight is a tight box?** (a car in a 3D box to loosen or tighten), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel of 3D modules), **Results in numbers** (a sculpture and the list that drives it), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
 - **Hero (`hero` block):** `badge` (the line with the green dot), the name, what I do (`about.lead`, large) and how (`about.paragraphs`), the buttons (`ctas`) and the social icons, then a line from the first degree (its `short` letters) and the location, and the `chips`, a row of links to sections (one with `tab` also opens that skills tab). Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
 - **Footer (`footer` block):** the brand, roles and a Get in touch button, an **Explore** column of home sections (`footer.explore`) and a **Pages** column made from `nav`, then the socials and Back to top.
 
-## Label one yourself (home page)
+## Results in numbers (home page)
 
-Visitors do three small jobs and the page checks each answer: draw a box around a car (video), mark the noise in a waveform (audio), and pick the message where a Bengali word is an insult (text). The code and drawings are in `js/tryit.js`; every word is in the `tryit` block of `js/content.js`.
+`impact.items` is a list, and the sculpture beside it (`figures` in `js/scenes.js`) shows the chosen one. The figure rises out of a plinth, and around it stands one piece for each thing it counts: the number is read from `value`, so "4,000+" gives 4,000 bars (6,000 at most). When another result is chosen, the same pieces fly into its shape.
 
-- **The score** is the overlap of the visitor's box with the reference (the shared area divided by the area both cover). The car's reference box is measured from the drawing itself, so if the car is redrawn the reference follows. From 90% the answer gets the `good` line; below that it names the edge that is farthest off. From 75% the job is ticked.
-- **The text job** uses `messages`: `word` is highlighted, `answer: true` marks the insult and `why` is shown after a choice. The messages are made-up examples, not client data.
-- It works with a mouse, touch and the keyboard (arrow keys move the box, Shift with arrows resizes it). Nothing is stored or sent.
-- **Results in numbers** under it is `impact.items`: a `value` and a `label` each.
+- **`shape`:** `ring` (marks on a gauge), `cards` (upright sheets), `wave` (a recording bent into a disc) or `wall` (small tiles read by a scan line). **`piece`** is the line that says what one piece is; keep it in step with `value`.
+- It goes on by itself every `impact.every` seconds, waits while the pointer is on it, and stops for good once a visitor chooses. Never with reduced motion.
 
-## How tight is a tight box? (home page and the Dashcam case study)
+## How tight is a tight box? (the Dashcam case study)
 
 A car in a 3D box. The visitor loosens or tightens the box and sees the score, in 3D and in a flat picture. The code is `js/boxlab.js`, the object is `boxlab` in `js/scenes.js`, and every word is in the `boxlab` block of `js/content.js`.
 
@@ -95,9 +93,9 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 | `voice` | A studio microphone, four faders (the criteria) and the guideline adherence dial |
 | `dataset` | Picture tiles forming a composite, faces masked, next to the finished stack |
 
-- **Where:** moving on the home page cards (they lean towards the pointer) and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
+- **Where:** playable on the home page cards (see the carousel below) and at the top of each project on `work.html` (drag to look around); as still pictures on the work page wall and in the quick look, which also show three close-ups per scene.
 - **Words on the objects:** `work.scenes` in `js/content.js`. The numbers there ("100%", "1,000+ a week") repeat facts from the projects, so change both.
-- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`). Each scene is lit in its own colour (`TINT`, next to it); the card's `--c` in `css/style.css` (`.pj[data-v=…]`) is the matching colour for words. `CARD` holds how each scene is framed in the tall cards.
+- **Light and dark:** the scenes change with the theme (`THEMES` at the top of `js/scenes.js`). Each scene is lit in its own colour (`TINT`, next to it); the card's `--c` in `css/style.css` (`.pj[data-v=…]`) is the matching colour for words. A card frames its scene in the part its words leave open (`free` in `aim`).
 - **Without 3D:** the flat drawings in `js/main.js` stay underneath and show when WebGL is missing, with data saver on, or if anything fails. A new `visual` without a scene also keeps its flat drawing. With reduced motion the scenes stand still.
 - **Speed:** all scenes share one WebGL canvas and the three.js inside `js/lanyard.js`. They load only when a project comes near the screen, draw only while visible, and lower their quality on slow devices.
 
@@ -107,7 +105,7 @@ Six more 3D objects stand beside the sections after the projects. They are also 
 
 | Object | Where | Made from |
 | --- | --- | --- |
-| `figures`: numerals on steps | Results in numbers | the first three different values in `impact.items` |
+| `figures`: a figure on a plinth among the pieces it counts | Results in numbers | `impact.items` |
 | `layers`: plates of glass over one labeled item | How I keep quality high | `process.steps` |
 | `skills`: a wall of blocks that turns over with the tabs | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
 | `career`: a staircase with one bar per year, the current one on top. Pointing at a bar lists that year's roles; clicking opens their details | Roles; the experience page | `experience.items` (a role stands on the year it started, or on its own `year`); words in `experience.chart` |
@@ -118,11 +116,14 @@ The camera steps back by itself until the whole object fits its place (`fit`). W
 
 ## Selected projects: the carousel (home page)
 
-Every project in `work.categories` becomes a card, in the order written. The card is one tall picture: the project's 3D scene fills it, lit in the project's own colour, and the words stand on the scene's floor: company logo, a Current badge when the period ends in "Present", type, period, title (a link to its case study), summary and the first `metrics` entry (one that only says "Current" is skipped, because the badge says it). Tags show on the case study. Add, remove or reorder projects and the cards follow. The row runs to both edges of the screen, so part of the next card always shows.
+Every project in `work.categories` becomes a card, in the order written. Each card is a whole 3D module: the scene, controls to play with it, and all of the project's details in tabs (Brief, How I worked, Focus for `edges` and `insight`, Results), with a link to the case study. Add, remove or reorder projects and the cards follow.
 
-- **Moving it:** drag or swipe it (it follows the finger and resists past the ends; a flick throws it to the card where the flick would come to rest), use the arrow buttons or the arrow keys, or swipe sideways on a trackpad. A moving track can be caught at any moment.
-- **By itself:** it moves on every 5.2 seconds until the visitor takes over, and holds while the pointer or focus is on it, off screen and in hidden tabs. The Play/Pause button starts and stops it. Never with reduced motion.
-- **Words:** `work.carousel`. "See all my work" is `work.wall.home`.
+- **Playing:** the buttons under the scene choose what it shows, and one slider changes one thing in it. The parts themselves work too: press an event on the timeline, drag a fader, the magnifier or the scan bar, run the pointer over the bars or tiles. Dragging anywhere else turns the scene.
+- **Close-ups:** the numbered labels, and the marked steps under "How I worked", fly the camera to the part they name (`closeups`).
+- **Words:** `work.play`, one entry per `visual`: `all` and each mode's `say` are the line under the scene, `dial` is the slider. The figures beside the slider are worked out in `READ` in `js/cards.js`. The box's overlap is real geometry (its box is measured from the car); the voiceover dial shows the visitor's own score, never the project's.
+- **A new scene** becomes playable with a `player` in `js/scenes.js`, a `hit` list (which parts can be held) and an entry in `work.play`. Without them the card still shows its scene and details.
+- **Moving between cards:** the names under them, the arrows, the arrow keys, a swipe on the words, a sideways trackpad swipe, or a press on the card at the edge. It does not move by itself. Only the card in front is drawn and can be used.
+- **Without 3D** the cards show the flat drawings and the same details, with no controls.
 
 ## Technical stack and skill logos (home page and skills page)
 
