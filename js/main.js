@@ -679,7 +679,7 @@
     if (!h) { return ""; }
     return h.replace(' aria-hidden="true"></div>', '><ul class="yr">' + careerYears().map(function (y) {
       return '<li hidden><a class="yr-b" href="experience.html#y-' + esc(y.year) + '" aria-label="' + esc(fill(W.label, { year: y.year })) + '"></a><div class="yr-p"><p class="k">' + esc(fill(W.label, { year: y.year })) + "</p>" + y.roles.map(function (i) {
-        return '<a class="dd-i" href="experience.html#r-' + esc(slug(i.role)) + '">' + (logoTile(i.org, "sm") || '<span class="lg lg--sm"></span>') + "<span><b>" + esc(i.role) + "</b><small>" + esc(orgShort(i.org)) + " · " + esc(i.period) + "</small></span></a>";
+        return '<a class="dd-i" href="experience.html#r-' + esc(slug(i.role)) + '">' + (logoTile(i.org, "sm") || '<span class="lg lg--sm"></span>') + "<span><b>" + esc(i.role) + "</b><small>" + esc(orgShort(i.org)) + " · " + esc(i.period) + "</small>" + (i.current ? '<span class="now">Current</span>' : "") + "</span></a>";
       }).join("") + '<a class="yr-m" href="experience.html#y-' + esc(y.year) + '">' + esc(W.more) + ARROW + "</a></div></li>";
     }).join("") + "</ul></div>");
   }
@@ -737,7 +737,7 @@
       groups: Sk.groups.map(function (g) { return g.list.map(function (t) { var m = mark(skillMark(t, g.icon)); if (!m.src || m.text === "·") { m.text = m.src ? String(t).charAt(0) : m.text; } return m; }); }),
       years: careerYears().map(function (y) {
         var o = []; y.roles.forEach(function (i) { if (o.indexOf(i.org) < 0) { o.push(i.org); } });
-        return { year: y.year, now: y.roles.some(function (i) { return i.current; }) ? "Current" : "", orgs: o.map(function (n) { return { src: ask(org(n).logo), text: short(n) }; }) };
+        return { year: y.year, now: y.roles.some(function (i) { return i.current; }) ? "Current" : "", orgs: o.map(function (n) { return { src: ask(org(n).logo), text: short(n), now: y.roles.some(function (i) { return i.org === n && i.current; }) }; }) };
       }),
       books: Ed.degrees.map(function (g) { return g.name; }),
       crests: Ed.degrees.filter(function (g) { return g.logo; }).map(function (g) { return { src: ask(g.logo), text: g.short }; }),

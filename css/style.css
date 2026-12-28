@@ -617,6 +617,7 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
 .yr-p::before{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px;z-index:-1}
 .yr>li.is-open .yr-p{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .3s var(--ease)}
 .yr-p>.k{padding:8px 10px 6px}
+.yr-p .now{margin-top:6px}
 .yr-m{display:flex;align-items:center;gap:8px;margin-top:6px;padding:12px 10px 8px;border-top:1px solid var(--ln);color:var(--ac);font-size:.86rem;font-weight:500}
 @media(prefers-reduced-motion:reduce){.yr-p,.yr>li.is-open .yr-p{transform:none;transition:none}}
 .duo:has(>.set3){display:grid;gap:22px 56px}

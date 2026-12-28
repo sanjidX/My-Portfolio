@@ -1043,13 +1043,13 @@
       } };
   };
 
-  /* the years as a staircase: one bar per year, the logos of that year's employers standing on it, the current one on top.
+  /* the years as a staircase: one bar per year, the logos of that year's employers standing on it. The "Current" sign stands on the current employer's logo only.
      hot(i) lifts the bar under the pointer; marks are the corners of each bar, for the links js/main.js lays over them */
   S.career = function (K) {
     var G = new T.Group(), R = K.words.sets.years, n = R.length, w = Math.min(2.5, 9 / n), sw = Math.min(1.12, w * 0.46), sh = sw * 0.76, step = 2.6 / Math.max(2, n), flags = [], bars = [], marks = [], at = -1, last = 0;
     G.rotation.y = -0.3;
     R.forEach(function (r, i) {
-      var h = 0.8 + i * step, x = (i - (n - 1) / 2) * w, B = K.group(x, 0, 0), m = (r.now ? K.mint : K.graphite).clone(), top = h, q = r.orgs, rows = Math.ceil(q.length / 2);
+      var h = 0.8 + i * step, x = (i - (n - 1) / 2) * w, B = K.group(x, 0, 0), m = (r.now ? K.mint : K.graphite).clone(), top = h, up = 0, q = r.orgs, rows = Math.ceil(q.length / 2);
       var yr = K.decal(w * 0.72, w * 0.27, tex(320, 120, function (c) { c.font = K.font(82, 700, "wide"); c.fillStyle = r.now ? INK : "#f4f2ea"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.year, 160, 64); }));
       B.add(K.mesh(rbox(w - 0.07, h, 2.5, 0.08, 3), m, 0, h / 2, 0)); yr.position.set(0, h - w * 0.17, 1.252); B.add(yr);
       q.forEach(function (o, k) { /* two to a row, the newest on top */
@@ -1058,8 +1058,9 @@
         var im = pic(K, o.src), g = K.group((col - (inRow - 1) / 2) * (sw + 0.06), h + sh / 2 + row * (sh + 0.03), 0.35), lg = K.decal(sw * 0.88, sh * 0.84, tex(420, 300, function (c) { if (im) { fit(c, im, 20, 20, 380, 260); } else { c.fillStyle = "#14181d"; c.font = K.font(110, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(o.text, 210, 156); } }), true);
         g.add(K.mesh(rbox(sw, sh, 0.22, 0.08, 4), K.ivory)); lg.position.z = 0.113; g.add(lg); B.add(g);
         top = Math.max(top, h + (row + 1) * (sh + 0.03));
+        if (r.now && o.now) { var f = K.tag(r.now, K.mint, INK, 0.4); f.position.set(0, sh / 2 + 0.3, 0); g.add(f); flags.push(f); up = Math.max(up, h + (row + 1) * (sh + 0.03) + 0.56); }
       });
-      if (r.now) { var f = K.tag(r.now, K.mint, INK, 0.44); f.position.set(0, top + 0.42, 0.35); B.add(f); flags.push(f); top += 0.68; }
+      top = Math.max(top, up);
       G.add(B); bars.push({ g: B, m: m, y: 0, base: m.emissive.getHex(), k: m.emissiveIntensity });
       marks.push([[x - w / 2, 0, 1.25], [x + w / 2, 0, 1.25], [x - w / 2, h, 1.25], [x + w / 2, h, 1.25], [x - w / 2 + 0.1, top, 0.4], [x + w / 2 - 0.1, top, 0.4]].map(function (p) { return new T.Vector3(p[0], p[1], p[2]); }));
     });
