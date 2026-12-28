@@ -1,7 +1,7 @@
 /* The project cards of the home page as 3D modules. js/main.js builds the cards and the carousel; this file makes one card playable.
 
      SanjidCards.play(card, options)     the stage of a project card: numbered labels, things to choose, one dial, close-ups
-     SanjidCards.results(element, options)   the results: a list that drives the sculpture beside it
+     SanjidCards.results(element, options)   the results: four tiles whose numbers roll
 
    The scene itself is in js/scenes.js. Every scene has a "player": things it can be told to show and one dial. A visitor chooses with the
    buttons under the stage or by pressing the part itself (a fader, the magnifier, an event on the timeline), and turns the dial with the
@@ -96,33 +96,36 @@
     return { active: function (on) { active = on; if (view) { view.watch(on); } } };
   }
 
-  /* the results: the figures roll on by themselves, one after the other and round again, for as long as the section is on screen. A visitor
-     can go straight to one in the list; it then stays twice as long, and the round goes on from there. It waits while the mouse or the
-     keyboard is on a line of the list (time to read it) and while the sculpture is being turned by hand */
+  /* the results: every number rolls into place as soon as the tiles are on screen, all four within a second and a half. After that they roll
+     again in turn, one every o.every milliseconds, for as long as they are on screen; pointing at a tile rolls it at once. o.roll(i) sends
+     the wave through the blocks above number i. A number is one strip of signs per place: the old sign leaves at the top while the new one
+     comes from below, digits by way of the ones before them */
   function results(el, o) {
-    var host = $("[data-s3]", el), list = $(".rs-l", el), rows = $$(".rs-b", el), view = null, at = 0, timer = 0, auto = !reduce, seen = false, held = false, turning = false;
-    function show(i) { at = i; rows.forEach(function (r, k) { r.setAttribute("aria-pressed", String(k === i)); }); if (view) { view.choose(i); } }
-    function plan(longer) {
-      var on = auto && seen && view && !held && !turning, ms = o.every * (longer ? 2 : 1);
-      clearTimeout(timer); el.classList.remove("is-auto");
-      if (!on) { return; }
-      el.style.setProperty("--every", ms + "ms"); void el.offsetWidth; el.classList.add("is-auto");
-      timer = setTimeout(function () { show((at + 1) % rows.length); plan(); }, ms);
+    var tiles = $$(".rz-t", el), seen = false, timer = 0, at = 0, first = true;
+    tiles.forEach(function (t) {
+      var out = $(".rz-r", t);
+      out.innerHTML = out.textContent.split("").map(function (ch) {
+        var d = parseInt(ch, 10), s = d >= 0 ? [d, (d + 7) % 10, (d + 8) % 10, (d + 9) % 10, d] : [ch, ch];
+        return '<span class="rz-c' + (ch === "%" || ch === "+" ? " rz-c--s" : "") + '"><span>' + s.map(function (q) { return "<i>" + esc(q) + "</i>"; }).join("") + "</span></span>";
+      }).join("");
+    });
+    function roll(i) {
+      if (reduce) { return; }
+      o.roll(i);
+      $$(".rz-c>span", tiles[i]).forEach(function (s, k) {
+        s.getAnimations().forEach(function (a) { a.cancel(); });
+        s.animate([{ transform: "none" }, { transform: "translateY(" + -100 * (s.children.length - 1) / s.children.length + "%)" }], { duration: 820 + k * 60, delay: k * 35, easing: "cubic-bezier(.3,.05,.12,1)" });
+      });
     }
-    rows.forEach(function (r, i) { r.addEventListener("click", function () { show(i); if (held) { return; } plan(true); }); });
-    show(0);
-    if (!host) { el.classList.add("is-flat"); return; }
-    host.s3use = function (v) { view = v; view.choose(at); plan(); };
-    host.s3play = function () {};
-    host.s3drag = function () { turning = true; plan(); };
-    ["pointerup", "pointercancel"].forEach(function (n) { doc.addEventListener(n, function () { if (turning) { turning = false; plan(); } }); });
-    host.s3gone = function () { view = null; plan(); el.classList.add("is-flat"); };
-    function hold(on) { if (held !== on) { held = on; plan(); } }
-    list.addEventListener("pointerover", function (e) { if (e.pointerType === "mouse") { hold(!!e.target.closest(".rs-b")); } });
-    list.addEventListener("pointerleave", function () { hold(false); });
-    list.addEventListener("focusin", function (e) { if (e.target.matches(":focus-visible")) { hold(true); } });
-    list.addEventListener("focusout", function () { hold(false); });
-    if ("IntersectionObserver" in window) { new IntersectionObserver(function (en) { var s = en[en.length - 1].isIntersecting; if (s !== seen) { seen = s; plan(); } }, { threshold: 0.3 }).observe(host); } else { seen = true; }
+    function plan() { clearTimeout(timer); if (seen && !reduce) { timer = setTimeout(function () { roll(at); at = (at + 1) % tiles.length; plan(); }, o.every); } }
+    tiles.forEach(function (t, i) { t.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { roll(i); at = (i + 1) % tiles.length; plan(); } }); });
+    if (!("IntersectionObserver" in window)) { return; }
+    new IntersectionObserver(function (en) {
+      var s = en[en.length - 1].isIntersecting;
+      if (s === seen) { return; }
+      seen = s; at = 0;
+      if (s) { tiles.forEach(function (t, i) { setTimeout(function () { roll(i); }, i * 110); }); timer = setTimeout(plan, 1300); } else { clearTimeout(timer); }
+    }, { threshold: 0.25 }).observe(el);
   }
 
   window.SanjidCards = { play: play, results: results, cap: cap };

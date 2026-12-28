@@ -150,11 +150,11 @@
     return '<ul class="sks' + (cls ? " " + cls : "") + '">' + list.map(function (t) {
       var apps = SUITES[t];
       if (apps) { /* the apps' names are read out with the suite's ("Microsoft Office Suite: Word, Excel, …") */
-        return '<li class="skt skt--suite">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + esc(t) + '<span class="sr">: </span><span class="skt-apps">' + apps.map(function (a, i) {
+        return '<li class="skt skt--suite" data-s="' + esc(t) + '">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + esc(t) + '<span class="sr">: </span><span class="skt-apps">' + apps.map(function (a, i) {
           return '<span class="skt-app" title="' + esc(a[1]) + '"><img src="' + iconSrc(a[0]) + '" alt="" width="18" height="18" loading="lazy" decoding="async"><span class="sr">' + esc(a[1]) + (i < apps.length - 1 ? ", " : "") + "</span></span>";
         }).join("") + "</span></span></li>";
       }
-      return '<li class="skt">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + fmtItem(t) + "</span></li>";
+      return '<li class="skt" data-s="' + esc(t) + '">' + markH(skillMark(t, fallback)) + '<span class="skt-n">' + fmtItem(t) + "</span></li>";
     }).join("") + "</ul>";
   }
 
@@ -636,6 +636,7 @@
      shot, so repeated cards share it. The flat drawing stays underneath and is what shows without WebGL, with data saver or on an error.
      The files load when the first such place comes near the screen. */
   var stackAt = -1; /* the group of skills shown on the home page */
+  var skillWall = null; /* the cubes a visitor can take off the wall (js/robot.js) */
   var S3W = C.work.scenes, s3 = { ok: null, ctl: null, started: false, css: null, pics: {}, queue: [], io: null };
   function s3OK() { if (s3.ok === null) { s3.ok = !!(S3W && page !== "story" && lanyardOK(true)); } return s3.ok; }
   function s3At(x, shot, live) { return S3W && S3W.describe[x.visual] ? ' data-s3="' + esc(x.visual) + '" data-shot="' + (shot || 0) + '"' + (live ? ' data-live="' + live + '"' : "") : ""; }
@@ -647,7 +648,7 @@
     if (s3.css) { s3.css.textContent = ""; }
     s3.pics = {}; s3.queue = [];
     $$(".cs-stage--3d").forEach(function (e) { e.classList.remove("cs-stage--3d"); });
-    $$(".set3").forEach(function (e) { e.parentNode.removeChild(e); });
+    $$(".set3,.rz-v,.rz-p").forEach(function (e) { e.parentNode.removeChild(e); });
     $$(".ax--3d").forEach(function (e) { e.classList.remove("ax--3d"); });
     if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); }
   }
@@ -784,11 +785,16 @@
           e.s3v = s3.ctl.attach(e, kind, { still: reduce, fixed: true, done: function () { e.closest(".ax").classList.add("ax--3d"); if (window.SanjidMotion && window.SanjidMotion.wake) { window.SanjidMotion.wake(); } } });
           return;
         }
+        if (live === "part") { /* a tile of the results: one field of the scene */
+          s3.ctl.attach(e, kind, { still: reduce, part: +e.getAttribute("data-part"), play: function () {} });
+          return;
+        }
         if (e.s3use) { /* a view with controls */
           s3.ctl.attach(e, kind, { still: reduce, ctl: true, drag: true, use: e.s3use, frame: e.s3frame, onDrag: e.s3drag, free: e.s3free, play: e.s3play });
           return;
         }
-        s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        var sv = s3.ctl.attach(e, kind, { still: reduce, marks: kind === "career" ? function (l) { careerChart(e, l); } : null, drag: live === "drag", card: live === "card", onDrag: function () { var h = $(".cs-hint"); if (h) { h.classList.add("is-off"); } } });
+        if (kind === "skills" && window.SanjidRobot) { s3.ctl.ready(kind).then(function () { if (s3.ctl && s3.ctl.scene(kind)) { skillCubes(sv); } }); }
         return;
       }
       k = kind + ":" + e.getAttribute("data-shot");
@@ -797,10 +803,23 @@
     });
     s3Next();
   }
+  /* the skill cubes and the list beside them light up together */
+  function skillCubes(view) {
+    var Sk = C.skills;
+    function names() { return (Sk.groups[s3.ctl.scene("skills").group()] || {}).list || []; }
+    skillWall = window.SanjidRobot.wall(s3.ctl, view, { hint: (Sk.home || {}).hint || "",
+      name: function (k) { return String(names()[k] || "").replace(/\s*[:(].*$/, ""); },
+      mark: function (k) { var n = names()[k]; $$(".skt").forEach(function (li) { li.classList.toggle("is-hot", k >= 0 && li.getAttribute("data-s") === n); }); },
+      list: function (hot) {
+        function over(e) { var li = e.target.closest && e.target.closest(".skt"), k = li ? names().indexOf(li.getAttribute("data-s")) : -1; if (e.pointerType === "mouse" && li) { hot(k); } }
+        doc.addEventListener("pointerover", over);
+        doc.addEventListener("pointerout", function (e) { if (e.pointerType === "mouse" && e.target.closest && e.target.closest(".skt") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".skt"))) { hot(-1); } });
+      } });
+  }
   function s3Load() {
     var F = siteFonts(), late = setTimeout(function () { root.classList.remove("s3-wait"); }, 6000);
     Promise.all([window.SanjidLanyard ? 0 : need("js/lanyard.js"), window.SanjidScenes ? 0 : need("js/scenes.js"),
-      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif, "800 expanded 200px " + F.wide]), $(".set3,.ax-3d,.cgrid") ? setData() : null]).then(function (all) {
+      fontsReady(["600 84px " + F.sans, "500 37px " + F.sans, "600 42px " + F.mono, "400 132px " + F.serif, "800 expanded 200px " + F.wide]), $(".set3,.rz-v,.ax-3d,.cgrid") ? setData() : null]).then(function (all) {
       s3.ctl = window.SanjidScenes.create({ theme: themeNow(), words: Object.assign({ sets: all[3] }, S3W), fonts: F, fail: s3Fail });
       if (stackAt >= 0) { s3.ctl.pick("skills", stackAt); }
       if (certAt >= 0) { s3.ctl.pick("certs", certAt); }
@@ -809,6 +828,7 @@
       clearTimeout(late);
       root.classList.add("s3-wait");
       s3Scan();
+      var cb = $("#contact .btn--pri"); if (cb && window.SanjidRobot) { window.SanjidRobot.door(s3.ctl, { button: cb }); }
       setTimeout(function () { if (!$(".s3.is-on") && !Object.keys(s3.pics).some(function (k) { return s3.pics[k].dark || s3.pics[k].light; })) { root.classList.remove("s3-wait"); } }, 15000);
     }).catch(s3Fail);
   }
@@ -1054,6 +1074,7 @@
       panel.innerHTML = tilesH(g.list, g.icon);
       fadeIn(panel);
       stackAt = i;
+      if (skillWall) { skillWall.change(); }
       if (s3.ctl) { s3.ctl.pick("skills", i); }
     });
     stackKit.show(first);
@@ -1438,12 +1459,13 @@
         projectCarousel(allP);
         s3Scan();
       }
-      /* the results: a list that drives the sculpture beside it (js/cards.js) */
+      /* the results: four square tiles, a field of blocks (js/scenes.js, figures) over a number that rolls (js/cards.js) */
       var IM = C.impact;
-      put("impact", wrap(secHead(IM.heading, s3OK() ? IM.intro : "") + '<div class="rs">' + setH("figures") + '<ul class="rs-l">' + IM.items.map(function (s) {
-        return '<li><button type="button" class="rs-b" aria-pressed="false"><b>' + esc(s.value) + "</b><span>" + esc(s.label) + "</span><small>" + esc(s.piece || "") + "</small></button></li>";
-      }).join("") + "</ul></div>"), "sec");
-      if (window.SanjidCards) { window.SanjidCards.results($(".rs"), { every: (IM.every || 7) * 1000 }); }
+      put("impact", wrap(secHead(IM.heading, s3OK() ? IM.intro : "") + '<ul class="rz">' + IM.items.map(function (s, i) {
+        return '<li class="rz-t">' + (s3OK() ? '<div class="rz-v" data-s3="figures" data-live="part" data-part="' + i + '" aria-hidden="true"></div>' : "") +
+          '<p class="rz-n"><span class="sr">' + esc(s.value) + '</span><span class="rz-r" aria-hidden="true">' + esc(s.value) + '</span></p><p class="rz-l">' + esc(s.label) + "</p>" + (s3OK() && s.piece ? '<p class="rz-p">' + esc(s.piece) + "</p>" : "") + "</li>";
+      }).join("") + "</ul>"), "sec");
+      if (window.SanjidCards) { window.SanjidCards.results($(".rz"), { every: (IM.every || 1.4) * 1000, roll: function (i) { var d = s3.ctl && s3.ctl.scene("figures"); if (d) { d.roll(i); } } }); }
       s3Scan();
     });
     var P = C.process, K = C.contact;

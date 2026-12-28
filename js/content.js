@@ -152,18 +152,18 @@ window.PORTFOLIO = {
   /* the controls under a 3D scene (js/boxlab.js): the box lab and the case studies. drawing: the switch between the studio look and an
      ink drawing; the choice is remembered */
   viewer: { drawing: "Drawing", play: "Play", pause: "Pause", prev: "Previous step", next: "Next step", scrub: "Moment in the scene", at: "{step}, {n} of {total}", whole: "Whole scene", closeup: "Close-up {n}: {name}", steps: "Steps" },
-  /* the results (home, after the projects): a list, and beside it a sculpture that shows the chosen one. shape is what stands around the
-     figure, one piece for every one it counts: ring (marks on a gauge), cards (upright sheets), wave (a recording bent into a disc) or
-     wall (small tiles read by a scan line). piece says what one piece is. every: seconds before it goes on by itself */
+  /* the results (home, after the projects): a square tile for each, a field of a hundred blocks over the number. shape is how the field
+     moves: ring (a dome), cards (stairs), wave (the bars of a recording) or wall (a skyline). piece says what one block stands for: a
+     hundredth of value. every: seconds from one number rolling to the next */
   impact: {
     heading: "Results in numbers",
-    intro: "The results roll by on their own, or pick one. Every piece around the figure stands for one of what it counts.",
-    every: 5, /* seconds each result stays */
+    intro: "A hundred blocks to each result. Together they stand for the whole number.",
+    every: 1.4, /* seconds from one number rolling to the next */
     items: [
-      { value: "100%", label: "accuracy on Bengali audio transcription", shape: "ring", piece: "100 marks, one for each percent" },
-      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "cards", piece: "100 sheets, one for each percent" },
-      { value: "4,000+", label: "Bengali audio segments transcribed", shape: "wave", piece: "4,000 bars, one for each segment" },
-      { value: "3,700+", label: "content items reviewed for toxicity and risk", shape: "wall", piece: "3,700 tiles, one for each item" }
+      { value: "100%", label: "accuracy on Bengali audio transcription", shape: "ring", piece: "One block is 1%" },
+      { value: "100%", label: "guideline adherence across 100+ SoT evaluations", shape: "cards", piece: "One block is 1%" },
+      { value: "4,000+", label: "Bengali audio segments transcribed", shape: "wave", piece: "One block is 40 segments" },
+      { value: "3,700+", label: "content items reviewed for toxicity and risk", shape: "wall", piece: "One block is 37 items" }
     ]
   },
   /* the bio in the home hero */
@@ -523,7 +523,7 @@ window.PORTFOLIO = {
   skills: {
     heading: "Skills",
     tagline: "Everything in one place, grouped by area.",
-    home: { heading: "Tools, platforms and skills", tab: "tools", more: "All skills", label: "Skill groups" },
+    home: { heading: "Tools, platforms and skills", tab: "tools", more: "All skills", label: "Skill groups", hint: "Pull a cube off and let it go" },
     icons: {
       "Data Annotation": "ic:bbox", "Video Annotation": "ic:video", "Dashcam Event Tagging": "ic:car", "Driver Behavior Analysis": "ic:wheel",
       "Audio Transcription": "ic:mic", "Speech & Noise Tagging": "ic:audio", "Voiceover / Audio Quality Evaluation": "ic:headphones",

@@ -382,33 +382,24 @@ a.cl:hover .cl-to i,a.cl:focus-visible .cl-to i{transform:translateX(3px)}
 .cl-pop span{grid-column:1;color:var(--mu);font-size:.78rem}
 .cl-pop i{grid-column:2;grid-row:1/3;font-style:normal;color:var(--ac)}
 @media(max-width:999px){.cl{width:158px}}
-/* results in numbers: the sculpture (js/scenes.js, figures) and the list that drives it (js/cards.js) */
-.rs{display:grid;gap:12px clamp(24px,4vw,56px)}
-.rs-l{display:grid;align-content:center;margin:0;padding:0;list-style:none}
-.rs-b{position:relative;display:grid;gap:4px;width:100%;padding:20px 0 20px 22px;border:0;border-top:1px solid var(--ln);background:none;color:var(--tx);text-align:left;transition:padding .45s var(--spring)}
-.rs-l li:first-child .rs-b{border-top-color:transparent}
-.rs-b b{font:400 clamp(2.1rem,3.4vw,2.9rem)/1 var(--serif);letter-spacing:-.025em;opacity:.62;transition:opacity .3s}
-.rs-b span{color:var(--mu);line-height:1.45}
-.rs-b small{display:grid;grid-template-rows:0fr;height:0;overflow:hidden;color:var(--c);font-size:.88rem;line-height:1.4;opacity:0;transition:opacity .3s}
-.rs-l li{--c:var(--ac)}.rs-l li:nth-child(2){--c:var(--ac2)}.rs-l li:nth-child(3){--c:var(--l2)}.rs-l li:nth-child(4){--c:var(--l4)}
-.rs-b::before,.rs-b::after{content:"";position:absolute;left:0;top:20px;bottom:20px;width:3px;border-radius:3px;background:var(--ln2)}
-.rs-b::after{background:var(--c);transform:scaleY(0);transform-origin:50% 0}
-.rs-b:hover b,.rs-b[aria-pressed=true] b{opacity:1}
-.rs-b[aria-pressed=true]{padding-left:30px}
-.rs-b[aria-pressed=true] small{height:auto;opacity:1}
-.rs-b[aria-pressed=true]::after{transform:none}
-.is-auto .rs-b[aria-pressed=true]::after{animation:rsgo var(--every,7s) linear}
-@keyframes rsgo{from{transform:scaleY(0)}}
-.rs>.set3{height:clamp(300px,78vw,420px)}
-.rs.is-flat small,.rs:not(:has(>.set3)) small{display:none}
-.rs:not(:has(>.set3)) .rs-b{padding-left:22px;pointer-events:none}
-.rs:not(:has(>.set3)) .rs-b b{opacity:1}
-.rs:not(:has(>.set3)) .rs-b::after{transform:none}
-@media(min-width:900px){
-  .rs:has(>.set3){grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);align-items:center}
-  .rs>.set3{height:clamp(440px,42vw,580px);margin-left:-24px}
-  .rs:not(:has(>.set3)) .rs-l{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
-}
+/* results in numbers: four square tiles, all in view at once. In each a field of blocks (js/scenes.js, figures) and the number, whose signs
+   roll like the wheels of a counter (js/cards.js) */
+.rz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.rz-t{--c:var(--ac);position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:392px;padding:24px;overflow:hidden;border-radius:26px;background:radial-gradient(90% 60% at 50% 8%,color-mix(in srgb,var(--c) 17%,transparent),transparent 72%),linear-gradient(180deg,color-mix(in srgb,var(--tx) 5%,transparent),transparent 50%),color-mix(in srgb,var(--cv) 84%,transparent);box-shadow:inset 0 0 0 1px var(--ln),inset 0 1px 0 var(--edge),var(--shadow);transition:transform .5s var(--spring),box-shadow .4s}
+.rz-t:nth-child(2){--c:var(--ac2)}.rz-t:nth-child(3){--c:var(--l2)}.rz-t:nth-child(4){--c:var(--l4)}
+@media(hover:hover){.rz-t:hover{transform:translateY(-6px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 44%,transparent),inset 0 1px 0 var(--edge),var(--shadow)}}
+.rz-v{flex:1;min-height:170px;margin:-16px -16px 6px}
+.rz-n{color:var(--tx);font:500 clamp(2.7rem,4.5vw,3.9rem)/1 var(--sans);letter-spacing:-.058em;font-variant-numeric:tabular-nums lining-nums}
+.rz-r{display:flex;height:1.16em;margin:-.08em 0 -.08em -.04em;line-height:1.16;-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.rz-c{display:block;height:1.16em;overflow:hidden;padding-right:.06em;margin-right:-.06em}
+.rz-c>span{display:block;will-change:transform}
+.rz-c i{display:block;height:1.16em;font-style:normal}
+.rz-c--s{color:var(--c)}
+.rz-l{margin-top:12px;color:var(--mu);font-size:.96rem;line-height:1.42}
+.rz-p{margin-top:10px;color:var(--c);font-size:.84rem;font-weight:500;line-height:1.35}
+@media(min-width:1000px){.rz-l{min-height:2.84em}}
+@media(max-width:999px){.rz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px){.rz{gap:10px}.rz-t{min-height:0;padding:16px 14px 18px;border-radius:20px}.rz-v{min-height:0;height:118px;flex:none;margin:-8px -8px 4px}.rz-n{font-size:clamp(2.1rem,11vw,2.9rem)}.rz-l{margin-top:8px;font-size:.86rem;line-height:1.36}.rz-p{margin-top:auto;padding-top:8px;font-size:.78rem}}
 /* selected projects: a carousel of 3D modules. js/main.js moves the track on a spring and builds the cards, js/cards.js makes them
    playable. The scene fills the card; the words stand over its right side (under it on narrow screens), and the scene is framed in the
    part they leave open (.pj-free). The next card shows at the edge of the screen */
@@ -553,7 +544,7 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
   .pj-tabs button{font-size:.86rem}
 }
 @media(prefers-reduced-transparency:reduce){.pj-b,.pj-dock,.pj-dots span{background:var(--cv);-webkit-backdrop-filter:none;backdrop-filter:none}.pj-dock{opacity:1}}
-@media(prefers-reduced-motion:reduce){.rs-b,.is-auto .rs-b[aria-pressed=true]::after{transition:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.rz-t{transition:none}}
 /* tabs (the technical stack): a pill slides behind the chosen tab, on a critically damped spring curve (--spring) */
 .tab-pill{position:absolute;left:0;top:0;z-index:0;width:0;height:0;pointer-events:none;transition:transform .6s var(--spring),width .6s var(--spring),height .6s var(--spring)}
 /* the technical stack: a segmented row of skill groups with their counts, then a grid of skill tiles */
@@ -573,6 +564,21 @@ div.nl{padding:0;border:0} /* the menu's links are .nl too, with a line under ea
 .skt{display:flex;align-items:center;gap:12px;min-height:60px;padding:9px 14px 9px 9px;border:1px solid var(--ln);border-radius:15px;background:var(--surf);box-shadow:inset 0 1px 0 var(--edge);font-size:.92rem;line-height:1.3;transition:border-color .25s,transform .35s var(--ease)}
 @media(hover:hover){.skt:hover{border-color:var(--ln2);transform:translateY(-2px)}}
 .skt-n{min-width:0}
+/* the skill whose cube is pointed at, or on its way (js/robot.js) */
+.skt.is-hot{border-color:color-mix(in srgb,var(--ac) 70%,transparent);background:color-mix(in srgb,var(--ac) 13%,var(--sf));box-shadow:inset 0 1px 0 var(--edge),0 0 0 3px var(--acs),0 14px 30px -18px var(--ac)}
+.is-wall{cursor:var(--cur,default);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.is-grabbing,.is-grabbing *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
+.blk-n{position:absolute;left:0;top:0;z-index:3;padding:8px 13px;border-radius:999px;background:var(--bg);color:var(--tx);box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 60%,transparent),0 10px 24px -8px rgba(0,0,0,.5);font:500 .84rem/1 var(--sans);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s}
+.blk-n.is-on{opacity:1}
+.blk-h{position:absolute;left:0;right:0;bottom:-6px;color:var(--mu);font-size:.86rem;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .4s}
+.page .blk-h{bottom:7px}
+.blk-h.is-off{opacity:0}
+/* the loose cube and the robot, over the page */
+.blk,.bot{position:fixed;left:0;top:0;pointer-events:none;will-change:transform}
+.blk[hidden],.bot[hidden]{display:none}
+.blk{z-index:71;filter:drop-shadow(0 18px 16px rgba(0,0,0,.35))}
+.bot{z-index:70;width:112px;height:120px;filter:drop-shadow(0 12px 12px rgba(0,0,0,.3))}
+@media(max-width:639px){.bot{width:74px;height:79px}}
 .skt-n small{display:block;margin-top:3px;color:var(--fa);font-size:.76rem;line-height:1.35}
 .skt .lvl{display:block;margin-top:4px;color:var(--fa);font:400 .78rem/1.2 var(--sans)}
 /* a suite (Microsoft Office, Google Workspace): its apps as a row of small white tiles under its name */

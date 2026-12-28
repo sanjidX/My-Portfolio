@@ -52,7 +52,7 @@ Each project's `data` field lists the kinds of data it works on, any of `"video"
 
 ## Home page order
 
-The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel of 3D modules), **Results in numbers** (a sculpture and the list that drives it), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
+The home page is one long column on one grid (the bar, the hero and every section share the same left edge): the hero, the logos of who I have worked with, **Selected projects** (a carousel of 3D modules), **Results in numbers** (four tiles whose numbers roll), **How I keep quality high** (the stack that comes apart), **Technical stack** (skill tabs), **Experience**, **Education** and **Certifications** (short previews, each with a link to its full page), then **Contact** and the footer. The section ids are in `index.html`; everything is built from `js/content.js`.
 
 - **Hero (`hero` block):** `badge` (the line with the green dot), the name, what I do (`about.lead`, large) and how (`about.paragraphs`), the buttons (`ctas`) and the social icons, then a line from the first degree (its `short` letters) and the location, and the `chips`, a row of links to sections (one with `tab` also opens that skills tab). Under it, **At a glance** counts projects, roles, certifications and languages from the content by itself, and **Open to** lists `openTo.items`.
 - **Bar:** See my work (the case studies), Work Experience, Education, Skills, **More** (Certifications and My story), the theme button and Contact me. The order is `nav`.
@@ -60,10 +60,19 @@ The home page is one long column on one grid (the bar, the hero and every sectio
 
 ## Results in numbers (home page)
 
-`impact.items` is a list, and the sculpture beside it (`figures` in `js/scenes.js`) shows them one after the other. The figure stands on a polished drum and rolls like a counter: every sign runs up over the drum while the next comes from below, digits by way of the ones before them. Around it stands one piece for each thing it counts: the number is read from `value`, so "4,000+" gives 4,000 bars (6,000 at most). When the result changes, the same pieces fly into its shape.
+Every entry of `impact.items` is a square tile: a field of a hundred 3D blocks (`figures` in `js/scenes.js`) over the number. All the results are in view at once.
 
-- **`shape`:** `ring` (marks on a gauge), `cards` (upright sheets), `wave` (a recording bent into a disc) or `wall` (small tiles read by a scan line). **`piece`** is the line that says what one piece is; keep it in step with `value`.
-- It goes on by itself every `impact.every` seconds, round and round. Choosing a result in the list goes straight to it and keeps it twice as long. It waits only while the pointer or the keyboard is on a line of the list, or while the sculpture is being turned. Never by itself with reduced motion.
+- When the tiles come on screen every number rolls into place, all of them within about a second and a half. After that they roll again in turn, one every `impact.every` seconds; pointing at a tile rolls it at once and sends a wave through its blocks (`results` in `js/cards.js`). Nothing rolls with reduced motion.
+- **`shape`:** how the field moves: `ring`, `cards`, `wave` or `wall`. **`piece`** says what one block stands for, a hundredth of `value`; keep the two in step.
+
+## The skill cubes and the robot
+
+The code is `js/robot.js`; the objects are `skills`, `block` and `bot` in `js/scenes.js`.
+
+- Pointing at a cube lights its skill in the list, and the other way round. A cube can be pulled off the wall and dragged anywhere on the page (on a phone: press for a moment, then drag). When it is let go, the robot comes from the lower left corner and puts it back.
+- When the contact button is on screen, the robot comes and knocks on it. It leaves when the button does.
+- New skills in `skills.groups` get their cube by themselves. The line under the cubes is `skills.home.hint`.
+- With reduced motion a cube goes straight back and the robot only stands beside the button. Without WebGL neither is shown and the lists work as before.
 
 ## How tight is a tight box? (the Dashcam case study)
 
@@ -109,9 +118,9 @@ Six more 3D objects stand beside the sections after the projects. They are also 
 
 | Object | Where | Made from |
 | --- | --- | --- |
-| `figures`: a counter whose figures roll, among the pieces it counts | Results in numbers | `impact.items` |
+| `figures`: a field of a hundred blocks for each result | Results in numbers | `impact.items` |
 | `layers`: plates of glass over one labeled item | How I keep quality high | `process.steps` |
-| `skills`: a wall of blocks that turns over with the tabs | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
+| `skills`: a wall of cubes that stick together, turns over with the tabs and can be taken apart | Tools, platforms and skills; the skills page | `skills.groups` and `skills.icons` |
 | `career`: a staircase with one bar per year, the current one on top. Pointing at a bar lists that year's roles; clicking opens their details | Roles; the experience page | `experience.items` (a role stands on the year it started, or on its own `year`); words in `experience.chart` |
 | `degrees`: books, a cap and the school crests | Degrees; the education page | `education.degrees` |
 | `certs`: the chosen certificate on a stand | Certifications; the certifications page (one at a time) | `certs.items` |

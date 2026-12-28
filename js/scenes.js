@@ -32,9 +32,9 @@
   };
   /* each scene is lit in its own colour; the same colours are --c on the cards (css/style.css, .pj[data-v]) */
   var TINT = { video: 0x8f7dff, noise: 0x3fdc95, transcript: 0xffa53d, context: 0xff4d68, voice: 0x2fc9bd, dataset: 0x4f9dff,
-    figures: 0x3fdc95, layers: 0x8f7dff, skills: 0x2fc9bd, career: 0x8f7dff, degrees: 0xffa53d, certs: 0x4f9dff, boxlab: 0x3fdc95 };
+    figures: 0x3fdc95, layers: 0x8f7dff, block: 0x2fc9bd, bot: 0x3fdc95, skills: 0x2fc9bd, career: 0x8f7dff, degrees: 0xffa53d, certs: 0x4f9dff, boxlab: 0x3fdc95 };
   /* these stand on the page itself: no background, only their shadow and a pool of light */
-  var OPEN = { figures: 1, layers: 1, skills: 1, career: 1, degrees: 1, certs: 1, boxlab: 1 };
+  var OPEN = { figures: 1, layers: 1, block: 1, bot: 1, skills: 1, career: 1, degrees: 1, certs: 1, boxlab: 1 };
 
   /* ---------- numbers ---------- */
   function c01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -746,93 +746,6 @@
      role, skill, degree or certificate appears here by itself. A logo that cannot be read (a page opened by double-click) leaves
      its letters.
      ========================================================================================================================= */
-  /* words as solid objects: the outline of the text is traced from a canvas, then given depth. h: the height of a capital */
-  /* inset: pulls the outline in by that much (a face lying inside a shell) */
-  /* bend: the radius of a drum the words are laid around (their middle, half a capital up, comes to its front) */
-  function solid(text, font, h, depth, mat, K, inset, bend) {
-    var px = 200, c = doc.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), st = 2, m, w, H = 300, base = 215, d, nx, ny, next = {}, pt = {}, loops = [], outer = [], holes = [], g = new T.Group(), k = h / (px * 0.73);
-    x.font = font.replace(/\d+px/, px + "px");
-    m = x.measureText(text); w = Math.ceil(m.width / 2) * 2 + 48; c.width = w; c.height = H;
-    x.font = font.replace(/\d+px/, px + "px"); x.fillStyle = "#fff"; x.fillText(text, 24, base);
-    d = x.getImageData(0, 0, w, H).data; nx = w / st; ny = H / st;
-    function v(i, j) { return i < 0 || j < 0 || i >= nx || j >= ny ? 0 : d[(j * st * w + i * st) * 4 + 3] / 255; }
-    function edge(i, j, down) { var id = i + "," + j + (down ? "v" : "h"), a, b, t; if (!pt[id]) { a = v(i, j); b = down ? v(i, j + 1) : v(i + 1, j); t = (0.5 - a) / (b - a || 1); pt[id] = down ? [i * st, (j + t) * st] : [(i + t) * st, j * st]; } return id; }
-    var TABLE = { 1: ["LT"], 2: ["TR"], 3: ["LR"], 4: ["RB"], 5: ["LT", "RB"], 6: ["TB"], 7: ["LB"], 8: ["BL"], 9: ["BT"], 10: ["TR", "BL"], 11: ["BR"], 12: ["RL"], 13: ["RT"], 14: ["TL"] }, i, j;
-    for (j = 0; j < ny - 1; j++) {
-      for (i = 0; i < nx - 1; i++) {
-        var q = (v(i, j) > 0.5 ? 1 : 0) + (v(i + 1, j) > 0.5 ? 2 : 0) + (v(i + 1, j + 1) > 0.5 ? 4 : 0) + (v(i, j + 1) > 0.5 ? 8 : 0);
-        (TABLE[q] || []).forEach(function (s) { var e = [0, 1].map(function (n) { var z = s.charAt(n); return z === "T" ? edge(i, j, 0) : z === "B" ? edge(i, j + 1, 0) : z === "L" ? edge(i, j, 1) : edge(i + 1, j, 1); }); next[e[0]] = e[1]; });
-      }
-    }
-    /* fewer points where the line is straight */
-    function thin(p, eps) {
-      if (p.length < 3) { return p; }
-      var a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, best = 0, at = 0, n, e;
-      for (n = 1; n < p.length - 1; n++) { e = l < 0.01 ? Math.hypot(p[n][0] - a[0], p[n][1] - a[1]) : Math.abs(dy * (p[n][0] - a[0]) - dx * (p[n][1] - a[1])) / l; if (e > best) { best = e; at = n; } }
-      return best > eps ? thin(p.slice(0, at + 1), eps).slice(0, -1).concat(thin(p.slice(at), eps)) : [a, b];
-    }
-    Object.keys(next).forEach(function (s) {
-      if (!next[s]) { return; }
-      var p = [], e = s, n; while (next[e]) { p.push(pt[e]); n = next[e]; next[e] = null; e = n; }
-      if (p.length < 6) { return; }
-      n = p.length >> 1; p = thin(p.slice(0, n + 1), 0.22).slice(0, -1).concat(thin(p.slice(n).concat([p[0]]), 0.22).slice(0, -1));
-      loops.push(p.map(function (o) { return new T.Vector2((o[0] - w / 2) * k, (base - o[1]) * k); }));
-    });
-    loops.forEach(function (p) { (T.ShapeUtils.area(p) > 0 ? outer : holes).push(p); });
-    function inside(o, p) { var r = false, a, b; for (a = 0, b = p.length - 1; a < p.length; b = a++) { if ((p[a].y > o.y) !== (p[b].y > o.y) && o.x < (p[b].x - p[a].x) * (o.y - p[a].y) / (p[b].y - p[a].y) + p[a].x) { r = !r; } } return r; }
-    outer.forEach(function (p) {
-      var s = new T.Shape(p), b = h * 0.035;
-      holes.forEach(function (o) { if (inside(o[0], p)) { s.holes.push(new T.Path(o)); } });
-      var geo = new T.ExtrudeGeometry(s, { depth: depth, bevelEnabled: true, bevelSize: b * 0.6, bevelThickness: inset ? b * 0.5 : b, bevelOffset: inset ? -inset : 0, bevelSegments: 3, curveSegments: 1 });
-      geo.translate(0, bend ? -h / 2 : 0, -depth / 2);
-      if (bend) { geo = around(geo, bend); }
-      g.add(K.mesh(soft(geo, 0.7), mat));
-    });
-    g.userData.w = w * k;
-    return g;
-  }
-  /* lays a shape around a drum of radius R that turns on the x axis. It is cut into narrow strips first, so long straight strokes follow the curve */
-  function around(geo, R) {
-    var p = geo.attributes.position, out = [], st = R * 0.09, i, j, b, t, q;
-    function cut(poly, y, keepUp) {
-      var o = [], n, a, c, da, dc, k;
-      for (n = 0; n < poly.length; n++) {
-        a = poly[n]; c = poly[(n + 1) % poly.length]; da = keepUp ? a[1] - y : y - a[1]; dc = keepUp ? c[1] - y : y - c[1];
-        if (da >= 0) { o.push(a); }
-        if ((da > 0 && dc < 0) || (da < 0 && dc > 0)) { k = da / (da - dc); o.push([lerp(a[0], c[0], k), y, lerp(a[2], c[2], k)]); }
-      }
-      return o;
-    }
-    for (i = 0; i < p.count; i += 3) {
-      t = [0, 1, 2].map(function (n) { return [p.getX(i + n), p.getY(i + n), p.getZ(i + n)]; });
-      var lo = Math.floor(Math.min(t[0][1], t[1][1], t[2][1]) / st), hi = Math.floor(Math.max(t[0][1], t[1][1], t[2][1]) / st);
-      for (b = lo; b <= hi; b++) {
-        q = lo === hi ? t : cut(cut(t, b * st, true), (b + 1) * st, false);
-        for (j = 1; j < q.length - 1; j++) { [q[0], q[j], q[j + 1]].forEach(function (v) { var a = v[1] / R, r = R + v[2]; out.push(v[0], r * Math.sin(a), r * Math.cos(a)); }); }
-      }
-    }
-    geo.dispose();
-    geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(out, 3));
-    return geo;
-  }
-  /* smooth shading across small angles, hard edges at large ones */
-  function soft(geo, crease) {
-    var p = geo.attributes.position, n = p.count, F = [], at = {}, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), out = new Float32Array(n * 3), lim = Math.cos(crease), i, id, s;
-    function key(q) { return Math.round(p.getX(q) * 2000) + "_" + Math.round(p.getY(q) * 2000) + "_" + Math.round(p.getZ(q) * 2000); }
-    for (i = 0; i < n; i += 3) {
-      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a);
-      s = new T.Vector3().crossVectors(b, c); s.l = s.length(); if (s.l) { s.divideScalar(s.l); } F.push(s);
-      for (id = i; id < i + 3; id++) { (at[key(id)] = at[key(id)] || []).push(s); }
-    }
-    for (i = 0; i < n; i++) {
-      s = F[(i / 3) | 0]; a.set(0, 0, 0);
-      at[key(i)].forEach(function (q) { if (q.dot(s) > lim) { a.addScaledVector(q, q.l); } });
-      if (a.lengthSq() < 1e-14) { a.copy(s); }
-      a.normalize(); out[i * 3] = a.x; out[i * 3 + 1] = a.y; out[i * 3 + 2] = a.z;
-    }
-    geo.setAttribute("normal", new T.BufferAttribute(out, 3));
-    return geo;
-  }
   function pic(K, src) { return src && K.words.sets.img[src] || null; }
   /* draws a picture into a box without stretching it */
   function fit(x, im, a, b, w, h) { var iw = im.naturalWidth || 100, ih = im.naturalHeight || 100, k = Math.min(w / iw, h / ih); x.drawImage(im, a + (w - iw * k) / 2, b + (h - ih * k) / 2, iw * k, ih * k); }
@@ -844,138 +757,57 @@
     return out;
   }
 
-  /* the results. A counter stands on a machined plinth: a polished drum with the figure raised on it in the serif of the site's headings.
-     To change, the figure rolls: every sign runs up over the drum and the next comes from below, digits by way of the ones before them, one
-     column after the other. Around it stands what it counts, one piece for every one of them: 100% is a ring of 100, "4,000+" is 4,000
-     bars. The pieces are the same ones every time: they fly from one shape to the next while the figure rolls. shape (impact.items in content.js):
-     ring (100 marks on a gauge), cards (upright sheets), wave (a recording bent into a disc), wall (small tiles, read by a scan line) */
+  /* the results: a square field of a hundred square blocks for each of them, a hundredth of the figure to a block. One scene serves all the
+     tiles: part(n) says which one is drawn next. Each field has a surface of its own that never quite rests, by shape (impact.items in
+     content.js): ring (a dome, ripples from the middle), cards (stairs, a sweep from corner to corner), wave (the bars of a recording),
+     wall (a skyline, read by a scan line). roll(n) sends its wave through field n, as its number rolls over */
   S.figures = function (K) {
-    var L = K.words.sets.figures, G = new T.Group(), TOP = 0.5, COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], P = player(L.length, 0), i;
-    function count(v) { var n = parseInt(String(v).replace(/[^0-9]/g, ""), 10) || 100; return Math.min(n, 6000); }
-    /* the plinth: a turned disc with a milled edge and a light ring in the colour of the figure on it */
-    var ringM = K.lit(COL[0], 1.1), gloss = K.phys(0x0c1013, 0.34, 0.6, { clearcoat: 1, clearcoatRoughness: 0.06 });
-    G.add(K.mesh(lathe([[0, 0], [2.42, 0], [2.5, 0.05], [2.5, 0.16], [2.4, 0.2], [2.4, 0.38], [2.34, 0.45], [2.22, TOP], [0, TOP]], 128), gloss),
-      K.mesh(lathe([[2.38, 0.215], [2.44, 0.215], [2.44, 0.235], [2.38, 0.235]], 128), K.alu), K.mesh(new T.TorusGeometry(2.27, 0.022, 10, 160).rotateX(PI / 2), ringM, 0, TOP - 0.012, 0, true));
-    var knurl = new T.InstancedMesh(rbox(0.05, 0.12, 0.05, 0.015, 1), K.steel, 150), dum = new T.Object3D(); knurl.castShadow = true; knurl.frustumCulled = false;
-    for (i = 0; i < 150; i++) { var ka = i / 150 * PI * 2; dum.position.set(Math.sin(ka) * 2.4, 0.3, Math.cos(ka) * 2.4); dum.rotation.y = ka; dum.updateMatrix(); knurl.setMatrixAt(i, dum.matrix); }
-    G.add(knurl);
-    /* the drum, on two brackets. Its rims are milled, so its turning shows */
-    var R = 0.98, REST = 0.2, CY = TOP + R + 0.13, font = K.font(200, 400, "serif"), px = doc.createElement("canvas").getContext("2d"), HB, LEN;
-    px.font = font;
-    function adv(s) { return px.measureText(s).width / (200 * 0.73); } /* how far a sign reaches, in capitals */
-    var wide = L.reduce(function (m, q) { return Math.max(m, adv(q.v)); }, 1);
-    HB = Math.min(1.12, 3.3 / wide); LEN = Math.max(2.6, Math.min(3.95, wide * HB + 0.68));
-    var ivory = K.phys(0xfff3df, 0.3, 0.42, { clearcoat: 1, clearcoatRoughness: 0.12, emissive: 0xfff0d8, emissiveIntensity: 0.4 }), lineM = K.lit(COL[0], 1.1), drum = new T.Group(), rims = new T.Group();
-    drum.position.set(0, CY, 0.12); G.add(drum);
-    drum.add(K.mesh(new T.CylinderGeometry(R, R, LEN, 128, 1, true).rotateZ(PI / 2), K.phys(0x070b0d, 0.46, 0.35, { clearcoat: 0.55, clearcoatRoughness: 0.34, envMapIntensity: 0.55 })), rims);
-    var teeth = new T.InstancedMesh(rbox(0.07, 0.045, 0.05, 0.012, 1), K.steel, 144); teeth.frustumCulled = false; rims.add(teeth);
-    [-1, 1].forEach(function (s, e) {
-      var x = s * LEN / 2;
-      drum.add(K.mesh(new T.TorusGeometry(R + 0.012, 0.016, 10, 128).rotateY(PI / 2), lineM, x - s * 0.035, 0, 0, true));
-      rims.add(K.mesh(lathe([[0, 0], [R * 0.9, 0], [R + 0.05, 0.05], [R + 0.05, 0.15], [R * 0.93, 0.19], [R * 0.86, 0.14], [0.34, 0.14], [0.3, 0.2], [0, 0.2]], 96).rotateZ(-s * PI / 2), K.graphite, x, 0, 0));
-      for (i = 0; i < 72; i++) { var ta = i / 72 * PI * 2; dum.position.set(x + s * 0.1, Math.sin(ta) * (R + 0.055), Math.cos(ta) * (R + 0.055)); dum.rotation.set(-ta, 0, 0); dum.updateMatrix(); teeth.setMatrixAt(e * 72 + i, dum.matrix); }
-      drum.add(K.mesh(rbox(0.1, R + 0.2, 0.36, 0.045, 3), K.alu, x + s * 0.27, -(R + 0.2) / 2 + 0.1, 0), K.mesh(new T.CylinderGeometry(0.17, 0.17, 0.2, 40).rotateZ(PI / 2), K.steel, x + s * 0.25, 0, 0));
-    });
-    dum.rotation.set(0, 0, 0);
-    /* every sign is made once and used wherever it appears. A column of a figure is its own sign and, for a digit, the three before it */
-    var signs = {}, END = 2.28, GAP = 1.34;
-    function sign(ch) { if (!signs[ch]) { signs[ch] = solid(ch, font, HB, 0.08, ivory, K, HB * 0.021, R); } return signs[ch].clone(); }
-    var figs = L.map(function (q) {
-      var x = -adv(q.v) * HB / 2;
-      return String(q.v).split("").map(function (ch, j) {
-        var c = { x: x + adv(ch) * HB / 2, n: j, reel: [] }, d = parseInt(ch, 10), m;
-        x += adv(ch) * HB;
-        /* [sign, how far ahead of the new sign it runs] */
-        c.reel.push([sign(ch), 0]);
-        if (d >= 0) { for (m = 1; m < 4; m++) { c.reel.push([sign(String((d + 10 - m) % 10)), END + (m - 1) * GAP]); } }
-        c.all = (d >= 0 ? END + 2 * GAP : 0) + END;
-        c.reel.forEach(function (r) { r[0].position.x = c.x; r[0].visible = false; drum.add(r[0]); });
-        return c;
-      });
-    });
-    /* how far a column has come at k: it sets off, runs, and drops into place with the smallest of kicks */
-    function run(k, n) { var t = seg(k, n * 0.045, 0.74 + n * 0.045); return t <= 0 ? 0 : t >= 1 ? 1 : c01(lerp(1.55 * t * t, 1 - Math.pow(1 - t, 3), sm(t * 1.5))) + Math.sin(seg(t, 0.8, 1) * PI) * 0.006; }
-    function put(m, a) { m.visible = a > -1.98 && a < 2.45; m.rotation.x = -a; }
-    /* the pieces. A shape writes piece n of N at time t into o: [x, y, z, turn, width, height, depth, brightness] */
-    var MAX = L.reduce(function (m, q) { return Math.max(m, count(q.v)); }, 100), bars = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ roughness: 0.38, metalness: 0.1, envMapIntensity: 0.9 }), MAX), col = new Float32Array(MAX * 3), M;
-    bars.instanceColor = new T.InstancedBufferAttribute(col, 3); bars.frustumCulled = false; bars.castShadow = false; bars.receiveShadow = false; M = bars.instanceMatrix.array; G.add(bars);
-    var ptr = { on: false, k: 0, x: 0, z: 0, a: 0, y: 0 };
-    function near(dx, dy, w) { return ptr.k * Math.exp(-(dx * dx + dy * dy) * w); }
-    function wrap(a) { return a - Math.round(a / (PI * 2)) * PI * 2; }
-    var SH = {
-      ring: function (n, N, t, o) {
-        var a = n / N * PI * 2, long = n % 10 === 0, x = Math.sin(a), z = Math.cos(a), p = sm((t * 0.32) % 1.6 * 1.25 - n / N * 1.0 + 0.02 > 0 ? 1 : 0), e = near(x * 3 - ptr.x, z * 3 - ptr.z, 2.5);
-        var h = (long ? 0.62 : 0.36) + 0.5 * e;
-        o[0] = x * 2.98; o[1] = h / 2; o[2] = z * 2.98; o[3] = a; o[4] = 0.085; o[5] = h; o[6] = long ? 0.34 : 0.22; o[7] = 0.34 + 0.5 * p + 0.5 * e;
-      },
-      cards: function (n, N, t, o) {
-        var a = n / N * PI * 2, x = Math.sin(a), z = Math.cos(a), w = Math.pow(0.5 + 0.5 * Math.cos(a - t * 0.7), 10), e = near(x * 3.05 - ptr.x, z * 3.05 - ptr.z, 2), up = Math.max(w, e);
-        o[0] = x * 3.08; o[1] = 0.33 + 0.3 * up; o[2] = z * 3.08; o[3] = a + 0.5; o[4] = 0.032; o[5] = 0.62; o[6] = 0.66; o[7] = 0.32 + 0.85 * up;
-      },
-      wave: function (n, N, t, o) {
-        var R = 20, C = Math.ceil(N / R), c = Math.floor(n / R), r = n % R, a = c / C * PI * 2, d = 2.68 + r * 0.068, x = Math.sin(a) * d, z = Math.cos(a) * d, e = near(x - ptr.x, z - ptr.z, 3.4);
-        var v = Math.abs(Math.sin(a * 9 + 0.6) * 0.6 + Math.sin(a * 23 + r * 0.16) * 0.4) * (0.35 + 0.65 * Math.abs(Math.sin(a * 2.5 + 0.9))), h = 0.06 + 0.72 * v * Math.sin((r + 1.5) / (R + 2) * PI) * (1 + 0.35 * Math.sin(t * 2.3 + a * 7 + r * 0.4)) + 0.55 * e;
-        o[0] = x; o[1] = h / 2; o[2] = z; o[3] = a; o[4] = 0.056; o[5] = h; o[6] = 0.042; o[7] = 0.28 + h * 1.05 + 0.4 * e;
-      },
-      wall: function (n, N, t, o) {
-        var R = 37, C = Math.ceil(N / R), c = Math.floor(n / R), r = n % R, a = PI + (c / (C - 1) - 0.5) * 4.3, y = 0.09 + r * 0.079, s = (t * 0.2) % 1.24, line = Math.exp(-Math.pow((c / C - s + 0.12) * 17, 2)), read = c / C < s - 0.12 ? 0.2 : 0, tw = rnd(n + 3) > 0.9 ? 0.5 + 0.5 * Math.sin(t * 1.7 + n) : 0, e = near(wrap(a - ptr.a) * 3.2, y - ptr.y, 3), d = 3.2 - 0.34 * e - 0.2 * line - 0.03 * rnd(n + 5);
-        o[0] = Math.sin(a) * d; o[1] = y; o[2] = Math.cos(a) * d; o[3] = a; o[4] = 0.112; o[5] = 0.052; o[6] = 0.03; o[7] = 0.16 + 0.24 * rnd(n) + read + 1.1 * line + 0.4 * tw + 0.7 * e;
-      }
-    }, names = ["ring", "cards", "wave", "wall"];
-    var next = -1, S4 = L.map(function (q, k) { return [SH[q.shape] || SH[names[k % 4]], count(q.v)]; }), from = 0, to = 0, k = 1, A = [0, 0, 0, 0, 0, 0, 0, 0], B = [0, 0, 0, 0, 0, 0, 0, 0], ca = new T.Color(), cb = new T.Color(), base = new T.Color(0x222a30);
-    P.m = 0;
-    /* a figure chosen while another is still rolling waits for it (and hurries it along), so nothing ever jumps */
-    P.chose = function (m) { m = Math.max(0, m); P.m = m; if (k < 1) { next = m; return; } if (m === to) { return; } from = to; to = m; k = 0; };
-    P.eased = function (dt, e, ease) {
-      if (e === 1) { k = 1; if (next >= 0) { from = to = next; next = -1; } }
-      var was = k; k = Math.min(1, k + dt / (next >= 0 && next !== to ? 0.9 : 1.9));
-      if (k >= 1 && next >= 0) { var m = next; next = -1; if (m !== to) { from = to; to = m; k = 0; } }
-      ptr.k = ease(ptr.k, ptr.on ? 1 : 0); return was < 1 || k < 1;
+    var L = K.words.sets.figures, G = new T.Group(), COL = [0x3fdc95, 0x2fc9bd, 0xffa53d, 0xff5a72], N = 10, GAP = 0.46, i, j, at = 0;
+    var ringM = K.lit(COL[0], 0.9), tone = new T.Color(COL[0]), dum = new T.Object3D(), ca = new T.Color(), base = new T.Color(0x20282d);
+    var blockM = new T.MeshPhysicalMaterial({ roughness: 0.3, metalness: 0.05, clearcoat: 0.8, clearcoatRoughness: 0.18 }), blocks = new T.InstancedMesh(rbox(0.415, 2.4, 0.415, 0.075, 3), blockM, N * N);
+    /* a block is a long rod that slides up out of the plate: what is still inside the plate is not drawn */
+    blockM.onBeforeCompile = function (s) {
+      s.vertexShader = s.vertexShader.replace("void main() {", "varying float vUp;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\nvUp = (instanceMatrix * vec4(transformed, 1.0)).y;");
+      s.fragmentShader = s.fragmentShader.replace("void main() {", "varying float vUp;\nvoid main() {\nif (vUp < 0.3) discard;");
     };
-    /* the pointer: where it meets the ground, and where it meets the wall behind the figure */
-    var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.25), hp = new T.Vector3();
-    function over(ray) {
-      var r = ray.ray, o = r.origin, d = r.direction, was = ptr.on, a = d.x * d.x + d.z * d.z, b = o.x * d.x + o.z * d.z, c = o.x * o.x + o.z * o.z - 10.2, q = b * b - a * c, s;
-      ptr.on = !!r.intersectPlane(plane, hp) && Math.hypot(hp.x, hp.z) < 6;
-      if (ptr.on) { ptr.x = hp.x; ptr.z = hp.z; }
-      ptr.a = 0; ptr.y = 99;
-      if (q > 0) { s = (-b + Math.sqrt(q)) / a; ptr.a = Math.atan2(o.x + d.x * s, o.z + d.z * s); ptr.y = o.y + d.y * s; ptr.on = ptr.on || ptr.y < 3.6; }
-      return ptr.on || was;
-    }
-    return { add: G, still: 2.4, len: 1e9, turn: 0, tilt: 0.26, edge: 0.93, play: P, over: over, hit: [], tone: ringM.color,
-      /* the wall is tall, the other shapes are low: the camera comes closer for those */
-      mix: function () { return sm(k) * (S4[to][0] === SH.wall ? 1 : 0) + (1 - sm(k)) * (S4[from][0] === SH.wall ? 1 : 0); },
-      room: function (tall) { var o = [], n, r = tall ? 3.5 : 3.98, h = tall ? 3.02 : 0.6, y = CY + R + 0.1; for (n = 0; n < 24; n++) { o.push(new T.Vector3(Math.sin(n * PI / 12) * r, 0, Math.cos(n * PI / 12) * r), new T.Vector3(Math.sin(n * PI / 12) * r * 0.93, n > 5 && n < 19 ? h : 0.5, Math.cos(n * PI / 12) * r * 0.93)); } o.push(new T.Vector3(-LEN / 2 - 0.3, y, 0.3), new T.Vector3(LEN / 2 + 0.3, y, 0.3), new T.Vector3(0, y, -0.4)); return o; },
+    blocks.instanceColor = new T.InstancedBufferAttribute(new Float32Array(N * N * 3), 3); blocks.castShadow = blocks.receiveShadow = true; blocks.frustumCulled = false;
+    G.add(K.mesh(rbox(5.0, 0.36, 5.0, 0.17, 4), K.phys(0x12171b, 0.3, 0.5, { clearcoat: 1, clearcoatRoughness: 0.12 }), 0, 0.18, 0), K.mesh(rbox(5.03, 0.035, 5.03, 0.016, 2), ringM, 0, 0.2, 0, true), blocks);
+    G.rotation.y = PI / 4;
+    var st = L.map(function (q, n) { return { go: false, t0: -9, last: 0, p: { on: false, k: 0, x: 0, z: 0 }, f: ["ring", "cards", "wave", "wall"].indexOf(q.shape) >= 0 ? q.shape : ["ring", "cards", "wave", "wall"][n % 4] }; });
+    /* the rest height of block (x, z), both from -1 to 1, and when the wave of a roll reaches it (0 to 1) */
+    var F = {
+      ring: function (x, z, t) { var d = Math.hypot(x, z); return [0.62 * Math.exp(-d * d * 1.5) + 0.07 * Math.sin(d * 6 - t * 1.6), d / 1.42]; },
+      cards: function (x, z, t) { var d = (x + z + 2) / 4; return [0.08 + 0.5 * d + 0.05 * Math.sin(d * 9 - t * 1.5), d]; },
+      wave: function (x, z, t) { var e = Math.cos(z * 1.45); return [0.05 + 0.6 * e * Math.abs(Math.sin(x * 5.1 + 0.5) * 0.6 + Math.sin(x * 11 + t * 1.3) * 0.4), (x + 1) / 2]; },
+      wall: function (x, z, t, n) { var s = (t * 0.22) % 1.5 * 2 - 1.3; return [0.04 + 0.52 * Math.pow(rnd(n + 3), 1.6) + 0.22 * Math.exp(-Math.pow((z - s) * 5, 2)), (z + 1) / 2]; }
+    };
+    var plane = new T.Plane(new T.Vector3(0, 1, 0), -0.8), hp = new T.Vector3();
+    return { add: G, still: 3, turn: 0, tilt: 0.6, edge: 0.97, tone: tone, hit: [],
+      part: function (n) { at = Math.min(n, L.length - 1); tone.set(COL[at % COL.length]); },
+      roll: function (n) { if (st[n]) { st[n].go = true; } },
+      over: function (ray, n) {
+        var p = st[n || 0].p, was = p.on;
+        p.on = !!ray.ray.intersectPlane(plane, hp);
+        if (p.on) { G.worldToLocal(hp); p.on = Math.abs(hp.x) < 3 && Math.abs(hp.z) < 3; p.x = hp.x; p.z = hp.z; }
+        return p.on || was;
+      },
+      room: function () { var o = []; [-1, 1].forEach(function (x) { [-1, 1].forEach(function (z) { o.push(new T.Vector3(x * 2.5, 0, z * 2.5), new T.Vector3(x * 2.1, 1.25, z * 2.1)); }); }); return o; },
       tick: function (t) {
-        var a = S4[from], b = S4[to], N = Math.max(a[1], k < 1 ? b[1] : 0, b[1]), n, e, g, s, c, x, y, z, h, w, l, m, d = 0;
-        figs.forEach(function (f, j) {
-          f.forEach(function (c) {
-            var gone = k < 1 && j === from && from !== to, came = j === to, a = run(k, c.n);
-            c.reel.forEach(function (r, i) { if (came) { put(r[0], REST + r[1] - (k < 1 ? c.all * (1 - a) : 0)); if (i && k >= 1) { r[0].visible = false; } } else if (gone && !i) { put(r[0], REST + a * (END + 2 * GAP + END)); } else { r[0].visible = false; } });
-          });
-        });
-        rims.rotation.x = -(to + run(k, 2)) * 1.9 - t * 0.02;
-        lineM.color.copy(ringM.color); lineM.emissive.copy(ringM.color); lineM.emissiveIntensity = ringM.emissiveIntensity;
-        ca.set(COL[from % COL.length]); cb.set(COL[to % COL.length]); ringM.color.copy(ca).lerp(cb, sm(k)); ringM.emissive.copy(ringM.color);
-        ringM.emissiveIntensity = 1 + 0.9 * Math.sin(Math.min(1, k) * PI);
-        for (n = 0; n < MAX; n++) {
-          /* a piece with no part in a shape waits, too small to see, inside the plinth */
-          if (n < b[1]) { b[0](n, b[1], t, B); } else { B[0] = Math.sin(n) * 1.5; B[1] = 0.2; B[2] = Math.cos(n) * 1.5; B[3] = n; B[4] = B[5] = B[6] = 0; B[7] = 0.3; }
-          e = 1;
-          if (k < 1) {
-            if (n < a[1]) { a[0](n, a[1], t, A); } else { A[0] = Math.sin(n) * 1.5; A[1] = 0.2; A[2] = Math.cos(n) * 1.5; A[3] = B[3]; A[4] = A[5] = A[6] = 0; A[7] = 0.3; }
-            e = sm(seg(k, rnd(n) * 0.42, 0.55 + rnd(n) * 0.42)); d = Math.sin(e * PI);
-            for (g = 0; g < 8; g++) { if (g !== 3) { B[g] = lerp(A[g], B[g], e); } }
-            B[3] = A[3] + wrap(B[3] - A[3]) * e + d * 1.6; x = 1 + d * 0.22; s = Math.sin(d * 0.5); c = Math.cos(d * 0.5);
-            g = B[0] * c + B[2] * s; B[2] = (B[2] * c - B[0] * s) * x; B[0] = g * x; B[1] += d * (0.35 + rnd(n + 9) * 1.1);
+        var s = st[at], f = F[s.f], n = 0, x, z, q, h, w, a, e, y, dt = Math.min(0.1, Math.max(0, t - s.last)), c = COL[at % COL.length];
+        s.last = t; if (s.go) { s.go = false; s.t0 = t; } a = t - s.t0;
+        s.p.k += ((s.p.on ? 1 : 0) - s.p.k) * (1 - Math.exp(-dt * 8));
+        ringM.color.set(c); ringM.emissive.set(c); ringM.emissiveIntensity = 0.75 + 0.9 * Math.exp(-a * 2.4);
+        for (i = 0; i < N; i++) {
+          for (j = 0; j < N; j++) {
+            x = (i - 4.5) / 4.5; z = (j - 4.5) / 4.5; q = f(x, z, t, n);
+            w = a < 3 ? Math.exp(-Math.pow((a - 0.08 - q[1] * 0.62) * 5.2, 2)) : 0;
+            e = s.p.k * Math.exp(-(Math.pow(x * 2.07 - s.p.x, 2) + Math.pow(z * 2.07 - s.p.z, 2)) * 1.5);
+            h = 0.13 + Math.max(0, q[0]) + 0.62 * w + 0.5 * e; y = c01(0.12 + h * 0.95 + 0.4 * w);
+            dum.position.set((i - 4.5) * GAP, 0.36 + h - 1.2, (j - 4.5) * GAP); dum.updateMatrix(); blocks.setMatrixAt(n, dum.matrix);
+            ca.set(c); ca.lerp(base, 1 - y); if (w > 0.4) { ca.addScalar((w - 0.4) * 0.35); } blocks.setColorAt(n, ca); n++;
           }
-          s = Math.sin(B[3]); c = Math.cos(B[3]); w = B[4]; h = B[5]; l = B[6]; m = n * 16;
-          M[m] = c * w; M[m + 1] = 0; M[m + 2] = -s * w; M[m + 3] = 0; M[m + 4] = 0; M[m + 5] = h; M[m + 6] = 0; M[m + 7] = 0; M[m + 8] = s * l; M[m + 9] = 0; M[m + 10] = c * l; M[m + 11] = 0; M[m + 12] = B[0]; M[m + 13] = B[1]; M[m + 14] = B[2]; M[m + 15] = 1;
-          y = c01(B[7]); z = Math.max(0, B[7] - 0.75) * 0.7; g = n * 3;
-          col[g] = lerp(base.r, lerp(ca.r, cb.r, e), y) + z; col[g + 1] = lerp(base.g, lerp(ca.g, cb.g, e), y) + z; col[g + 2] = lerp(base.b, lerp(ca.b, cb.b, e), y) + z;
         }
-        bars.instanceMatrix.needsUpdate = true; bars.instanceColor.needsUpdate = true; bars.count = MAX;
-        G.updateMatrixWorld(true);
+        blocks.instanceMatrix.needsUpdate = blocks.instanceColor.needsUpdate = true;
       } };
   };
 
@@ -1015,9 +847,11 @@
       pin: function (l, right, v) { return (l ? P[P.length - l] : base).localToWorld(v.set(right ? w / 2 : -w / 2, 0, right ? -d / 2 + 0.2 : d / 2 - 0.2)); }, tick: lay };
   };
 
-  /* the tools and skills as a wall of blocks. pick(i) turns the blocks over to another group of skills */
+  /* the tools and skills as a wall of cubes that stick together. pick(i) turns the cubes over to another group of skills. js/robot.js plays
+     with it: hot(k) brings cube k forward with a rim of light, pull(k, x, y) drags at it while it still sticks (its neighbours give way a
+     little), lift(k) takes it out and leaves its socket, put(k) presses it back in and the wall feels it */
   S.skills = function (K) {
-    var D = K.words.sets, G = new T.Group(), N = 0, tiles = [], cur = D.groupAt || 0, flip = 1, last = 0, cache = {}, i, tg = rbox(1.32, 1.32, 0.62, 0.24, 4);
+    var D = K.words.sets, G = new T.Group(), N = 0, tiles = [], cur = D.groupAt || 0, flip = 1, last = 0, cache = {}, i, tg = rbox(1.32, 1.32, 0.86, 0.2, 5), socket = rbox(1.27, 1.27, 0.1, 0.05, 3), hotAt = -1, held = -1, sx = 0, sy = 0;
     D.groups.forEach(function (g) { N = Math.max(N, g.length); });
     function face(gi, k) {
       var s = (D.groups[gi] || [])[k], id = gi + ":" + k;
@@ -1028,30 +862,91 @@
       }));
     }
     function place(n, k) { /* where block k of n stands: [x, y, scale] */
-      var c = n > 9 ? 5 : n > 4 ? 3 : 2, rows = Math.ceil(n / c), r = Math.floor(k / c), inRow = r === rows - 1 ? n - r * c : c, s = n > 9 ? 1 : n > 4 ? 1.14 : 1.62, gap = 1.56 * s;
+      var c = n > 9 ? 5 : n > 4 ? 3 : 2, rows = Math.ceil(n / c), r = Math.floor(k / c), inRow = r === rows - 1 ? n - r * c : c, s = n > 9 ? 1.12 : n > 4 ? 1.32 : 1.9, gap = 1.325 * s;
       return [((k % c) - (inRow - 1) / 2) * gap, 0.86 * s + (rows - 1 - r) * gap, s];
     }
     for (i = 0; i < N; i++) {
       var g = new T.Group(), a = K.decal(0.96, 0.96, face(cur, 0) || face(0, 0), true), b = K.decal(0.96, 0.96, face(cur, 0) || face(0, 0), true);
-      a.position.z = 0.314; b.position.z = -0.314; b.rotation.x = PI; g.add(K.mesh(tg, K.ivory), a, b);
-      g.userData = { a: a, b: b, p: null }; G.add(g); tiles.push(g);
+      a.position.z = 0.434; b.position.z = -0.434; b.rotation.x = PI; g.add(K.mesh(tg, K.ivory), a, b);
+      var rimM = new T.MeshBasicMaterial({ color: MINT, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }), rim = new T.Mesh(rbox(1.42, 1.42, 0.5, 0.2, 4), rimM), hole = K.mesh(socket, K.phys(0x11181c, 0.4, 0.4, { clearcoat: 0.8, emissive: 0x2fc9bd, emissiveIntensity: 0.1 }));
+      G.add(rim, hole); hole.visible = false;
+      g.userData = { a: a, b: b, rim: rim, hole: hole, up: 0, out: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, home: new T.Vector3(), s: 1 }; G.add(g); tiles.push(g);
     }
     function show(gi, side) { tiles.forEach(function (q, k) { var t = face(gi, k), m = q.userData[side].material; if (t) { m.map = t; m.needsUpdate = true; } }); }
     show(cur, "a");
     var from = cur, turn = 0;
+    /* a push that runs outwards from cube k */
+    function shake(k, f) { var c = tiles[k].userData.home; tiles.forEach(function (q, j) { var u = q.userData, d = u.home.distanceTo(c); if (j !== k && d < 3.4) { u.vx += (u.home.x - c.x) / d * f / d; u.vy += (u.home.y - c.y) / d * f / d; u.vz -= Math.abs(f) * 0.9 / d; } }); }
     G.rotation.y = -0.34;
     return { add: G, still: 2, turn: 0, tilt: 0.1,
-      room: function () { var o = []; D.groups.forEach(function (g) { g.forEach(function (s, k) { var p = place(g.length, k), e = 0.72 * p[2]; o.push(new T.Vector3(p[0] - e, p[1] - e, 0.3), new T.Vector3(p[0] + e, p[1] + e, 0.3)); }); }); return o; },
-      pick: function (n, now) { if (n === cur || !D.groups[n]) { return; } from = cur; cur = n; turn++; show(cur, turn % 2 ? "b" : "a"); flip = now ? 1 : 0; },
+      room: function () { var o = []; D.groups.forEach(function (g) { g.forEach(function (s, k) { var p = place(g.length, k), e = 0.7 * p[2]; o.push(new T.Vector3(p[0] - e, p[1] - e, 0.3), new T.Vector3(p[0] + e, p[1] + e, 0.3)); }); }); return o; },
+      hit: tiles.map(function (g, k) { return [g, k]; }), tiles: tiles,
+      group: function () { return cur; }, count: function () { return D.groups[cur].length; }, busy: function () { return flip < 1; },
+      face: function (k) { return face(cur, k); },
+      hot: function (k) { hotAt = k; },
+      pull: function (k, x, y) { held = k; sx = x; sy = y; },
+      lift: function (k) { var q = tiles[k].userData; if (held === k) { held = -1; } q.out = true; q.x = q.y = q.z = 0; hotAt = -1; shake(k, -1.5); },
+      put: function (k, now) { var q = tiles[k].userData; held = -1; q.out = false; q.x = q.y = 0; if (now) { return; } q.z = 0.9; q.vz = -9; shake(k, 2.4); },
+      pick: function (n, now) { if (n === cur || !D.groups[n]) { return; } held = hotAt = -1; tiles.forEach(function (q) { q.userData.out = false; }); from = cur; cur = n; turn++; show(cur, turn % 2 ? "b" : "a"); flip = now ? 1 : 0; },
       tick: function (t) {
         var dt = Math.min(0.06, Math.max(0, t - last)), A = D.groups[from].length, B = D.groups[cur].length; last = t;
         if (flip < 1) { flip = Math.min(1, flip + dt / 1.15); }
         tiles.forEach(function (q, k) {
           var e = sm(seg(flip, k * 0.024, 0.6 + k * 0.024)), p = place(A, Math.min(k, A - 1)), r = place(B, Math.min(k, B - 1)), sa = k < A ? p[2] : 0, sb = k < B ? r[2] : 0, x = lerp(p[0], r[0], e), s = lerp(sa, sb, e);
           q.visible = s > 0.01; q.scale.setScalar(Math.max(0.001, s));
-          q.position.set(x, lerp(p[1], r[1], e) + Math.sin(t * 0.8 + k * 0.7) * 0.035, -x * x * 0.035 + Math.sin(e * PI) * 1.1);
-          q.rotation.set((turn - 1 + e) * PI * (turn ? 1 : 0), 0, 0); q.rotation.order = "YXZ"; q.rotation.y = -x * 0.06;
+          var u = q.userData, near, gx = 0, gy = 0, n;
+          u.home.set(x, lerp(p[1], r[1], e), 0); u.s = s;
+          /* glue: the cube that is dragged at goes along, the ones beside it a little less */
+          if (held >= 0) { near = held === k ? 1 : Math.max(0, 1 - tiles[held].userData.home.distanceTo(u.home) / (s * 2.3)) * 0.75; gx = sx * near; gy = sy * near; }
+          for (n = 0; n < 2; n++) { u.vx += ((gx - u.x) * 260 - u.vx * 17) * dt / 2; u.vy += ((gy - u.y) * 260 - u.vy * 17) * dt / 2; u.vz += (-u.z * 260 - u.vz * 17) * dt / 2; u.x += u.vx * dt / 2; u.y += u.vy * dt / 2; u.z += u.vz * dt / 2; }
+          u.up += ((k === hotAt || k === held ? 1 : 0) - u.up) * (1 - Math.exp(-dt * 14));
+          if (u.out) { q.visible = false; }
+          q.position.set(x + u.x, u.home.y + u.y, Math.sin(e * PI) * 1.1 + u.z + u.up * 0.42 * s);
+          q.rotation.set((turn - 1 + e) * PI * (turn ? 1 : 0), 0, 0);
+          u.rim.visible = u.up > 0.02 && !u.out && s > 0.01; u.rim.position.copy(q.position); u.rim.position.z -= 0.1; u.rim.scale.setScalar(Math.max(0.001, s)); u.rim.material.opacity = u.up;
+          u.hole.visible = u.out; u.hole.position.set(x, u.home.y, -0.3 * s); u.hole.scale.setScalar(Math.max(0.001, s));
         });
+        G.position.y = Math.sin(t * 0.7) * 0.04;
+      } };
+  };
+
+  /* one cube on its own, on its way over the page (js/robot.js). show(map): its face; lean(x, y): how far it tips */
+  S.block = function (K) {
+    var G = new T.Group(), C = new T.Group(), d = K.decal(0.96, 0.96, K.poolT, true), lx = 0, ly = 0, x = 0, y = 0, last = 0;
+    d.position.z = 0.434; C.add(K.mesh(rbox(1.32, 1.32, 0.86, 0.2, 5), K.ivory), d); C.position.y = 1; G.add(C);
+    return { add: G, still: 0, turn: -0.34, tilt: 0.1, bare: true, edge: 0.99, tile: C,
+      room: function () { return [new T.Vector3(-1, 0, 0), new T.Vector3(1, 2, 0)]; },
+      show: function (map) { if (map) { d.material.map = map; d.material.needsUpdate = true; } }, lean: function (a, b) { lx = a; ly = b; },
+      tick: function (t) { var k = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - last)) * 12); last = t; x += (lx - x) * k; y += (ly - y) * k; C.rotation.set(y, x, -x * 0.35); } };
+  };
+
+  /* the little robot that keeps the page in order (js/robot.js): a round-cornered head with a dark face and two bright eyes, a small body,
+     two arms. It hovers. pose: what js/robot.js wants of it: armL and armR (0 hanging, 1.57 straight out, 3.1 up), lean (forward to the
+     side it flies to), yaw, lookX and lookY, joy (0 to 1: the eyes smile) */
+  S.bot = function (K) {
+    var G = new T.Group(), B = new T.Group(), H = new T.Group(), shell = K.phys(0xf6f3ea, 0.26, 0, { clearcoat: 1, clearcoatRoughness: 0.12 }), dark = K.phys(0x0c1114, 0.16, 0.3, { clearcoat: 1, clearcoatRoughness: 0.04 }), eyeM = K.lit(0x8dffc9, 1.5), tipM = K.lit(MINT, 1.3);
+    var pose = { armL: 0.35, armR: 0.35, lean: 0, yaw: 0, lookX: 0, lookY: 0, joy: 0 }, now = {}, last = 0, k; for (k in pose) { now[k] = pose[k]; }
+    H.position.y = 2.42; B.add(H); G.add(B);
+    H.add(K.mesh(rbox(2.0, 1.56, 1.5, 0.62, 7), shell), K.mesh(rbox(1.6, 1.08, 0.3, 0.42, 6), dark, 0, -0.02, 0.66));
+    [-1, 1].forEach(function (s) { H.add(K.mesh(new T.CylinderGeometry(0.3, 0.3, 0.2, 40).rotateZ(PI / 2), K.mint, s * 1.03, 0, 0), K.mesh(new T.CylinderGeometry(0.18, 0.18, 0.26, 32).rotateZ(PI / 2), shell, s * 1.05, 0, 0)); });
+    H.add(K.mesh(new T.CylinderGeometry(0.035, 0.05, 0.42, 16), K.steel, 0, 0.94, 0), K.mesh(new T.SphereGeometry(0.13, 28, 20), tipM, 0, 1.2, 0));
+    var eyes = [-1, 1].map(function (s) { var g = K.group(s * 0.36, 0.02, 0.82), open = K.mesh(new T.CapsuleGeometry(0.125, 0.17, 8, 24), eyeM, 0, 0, 0, true), glad = K.mesh(new T.TorusGeometry(0.17, 0.05, 12, 28, PI), eyeM, 0, -0.06, 0, true); open.scale.z = 0.35; g.add(open, glad); H.add(g); return [g, open, glad]; });
+    var smile = K.mesh(new T.TorusGeometry(0.13, 0.026, 10, 24, PI), eyeM, 0, -0.25, 0.815, true); smile.rotation.z = PI; H.add(smile);
+    [-1, 1].forEach(function (s) { var c = K.mesh(new T.CircleGeometry(0.1, 24), new T.MeshBasicMaterial({ color: 0xff8f9c, transparent: true, opacity: 0.5 }), s * 0.6, -0.24, 0.815, true); H.add(c); });
+    B.add(K.mesh(new T.CylinderGeometry(0.24, 0.28, 0.2, 32), dark, 0, 1.58, 0), K.mesh(rbox(1.22, 1.02, 1.0, 0.42, 6), shell, 0, 1.06, 0), K.mesh(rbox(0.5, 0.34, 0.1, 0.1, 4), dark, 0, 1.12, 0.48), K.mesh(rbox(0.3, 0.06, 0.05, 0.02, 2), tipM, 0, 1.12, 0.535, true));
+    B.add(K.mesh(new T.CylinderGeometry(0.34, 0.2, 0.16, 36), K.graphite, 0, 0.52, 0), K.mesh(new T.CylinderGeometry(0.17, 0.1, 0.08, 28), tipM, 0, 0.42, 0, true));
+    var jet = K.glow(MINT, 1.1, 0.7); jet.position.set(0, 0.26, 0); B.add(jet);
+    var arms = [-1, 1].map(function (s) { var a = K.group(s * 0.66, 1.36, 0.06, K.mesh(new T.SphereGeometry(0.17, 28, 20), K.mint), K.mesh(new T.CapsuleGeometry(0.115, 0.42, 8, 20), shell, 0, -0.34, 0), K.mesh(new T.SphereGeometry(0.19, 28, 20), dark, 0, -0.7, 0)); B.add(a); return a; });
+    return { add: G, still: 0, turn: 0, tilt: 0.08, bare: true, edge: 0.98, pose: pose,
+      room: function () { return [new T.Vector3(-1.75, 0.1, 0), new T.Vector3(1.75, 3.78, 0), new T.Vector3(0, 3.78, 0.9)]; },
+      tick: function (t) {
+        var dt = Math.min(0.1, Math.max(0, t - last)), e = 1 - Math.exp(-dt * 13), arm = 1 - Math.exp(-dt * 26), n, bl = (t % 3.4) < 0.14 ? 0.12 : 1; last = t;
+        for (n in pose) { now[n] += (pose[n] - now[n]) * (n.indexOf("arm") ? e : arm); }
+        B.position.y = Math.sin(t * 2.6) * 0.05; B.rotation.set(0, now.yaw, -now.lean * 0.34);
+        H.rotation.set(-now.lookY * 0.3, now.lookX * 0.45, Math.sin(t * 1.3) * 0.03 + now.lean * 0.12);
+        arms[0].rotation.z = -now.armL; arms[1].rotation.z = now.armR;
+        eyes.forEach(function (q) { q[1].visible = now.joy < 0.5; q[2].visible = now.joy >= 0.5; q[1].scale.y = bl; q[0].position.x = (q === eyes[0] ? -0.36 : 0.36) + now.lookX * 0.09; q[0].position.y = 0.02 + now.lookY * 0.08; });
+        jet.material.opacity = 0.6 + 0.2 * Math.sin(t * 17); tipM.emissiveIntensity = 1.1 + 0.5 * Math.sin(t * 5);
       } };
   };
 
@@ -1313,6 +1208,7 @@
       if (!open) { s.background = new T.Color(); s.fog = new T.Fog(0, 14, 27); }
       var bg = s.background;
       if (picks[kind] !== undefined && d.pick) { d.pick(picks[kind], true); }
+      if (d.bare) { floor.visible = pool.visible = false; } /* it moves over the page: no ground of its own */
       sets[kind] = { s: s, d: d, open: open, fits: {}, key: key, rim: rim, tint: tint, pool: pool, hemi: hemi, floor: floor, bg: bg, ink: null, th: "" };
       return sets[kind];
     }
@@ -1443,6 +1339,7 @@
       dress(q);
       ink(q, !!(drawn && q.inkOK));
       if (w > bufW || h > bufH) { bufW = Math.max(w, bufW); bufH = Math.max(h, bufH); renderer.setSize(bufW, bufH, false); }
+      if (q.d.part) { q.d.part(v ? v.opt.part || 0 : 0); }
       if (q.open) { shot = stand(q, w / h); }
       q.d.tick(t);
       if (q.d.tone) { q.tint.color.copy(q.d.tone); q.pool.material.color.copy(q.d.tone); }
@@ -1506,14 +1403,14 @@
         if (d && v.hold) { d.play.turn(railAt(v, e, v.hold[2])); v.glide = true; go(); if (v.opt.play) { v.opt.play(); } return; }
         if (d && !v.grab && e.pointerType === "mouse" && !v.paused) {
           c.classList.toggle("is-part", !!partAt(v, e));
-          if (d.over && d.over(rayAt(v, e))) { v.drawn = false; v.glide = true; go(); }
+          if (d.over && d.over(rayAt(v, e), v.opt.part)) { v.drawn = false; v.glide = true; go(); }
         }
         if (v.grab) { v.ty = Math.max(-0.95, Math.min(0.95, v.grab.y - (e.clientX - v.grab.x) / r.width * 2.2)); if (e.pointerType === "mouse") { v.tp = Math.max(-0.2, Math.min(0.5, v.grab.p + (e.clientY - v.grab.yy) / r.height * 0.9)); } v.drawn = false; v.glide = true; go(); return; }
         if (e.pointerType !== "mouse" || v.still || v.fixed || v.marks || (opt && opt.drag && v.turned)) { return; }
         px = c01((e.clientX - r.left) / r.width) - 0.5; py = c01((e.clientY - r.top) / r.height) - 0.5;
         v.ty = -px * 0.42; v.tp = py * 0.16; v.hot = v.glide = true; go();
       });
-      zone.addEventListener("pointerleave", function () { v.hot = false; if (v.opt.play && sets[kind] && sets[kind].d.over && caster) { caster.ray.origin.set(0, 99, 0); caster.ray.direction.set(0, 1, 0); if (sets[kind].d.over(caster)) { v.drawn = false; v.glide = true; go(); } } if (!v.grab && !v.turned) { v.ty = v.tp = 0; v.glide = true; go(); } });
+      zone.addEventListener("pointerleave", function () { v.hot = false; if (v.opt.play && sets[kind] && sets[kind].d.over && caster) { caster.ray.origin.set(0, 99, 0); caster.ray.direction.set(0, 1, 0); if (sets[kind].d.over(caster, v.opt.part)) { v.drawn = false; v.glide = true; go(); } } if (!v.grab && !v.turned) { v.ty = v.tp = 0; v.glide = true; go(); } });
       if (opt && opt.drag) {
         c.classList.add("s3--drag");
         c.addEventListener("pointerdown", function (e) { if (e.pointerType === "mouse" && e.button) { return; }
@@ -1576,6 +1473,20 @@
       q.add.updateMatrixWorld(true);
       return q.pins.map(function (p) { if (typeof p === "function") { p(vec); } else { p[0].localToWorld(vec.set(p[1], p[2], p[3])); } vec.project(cam); return [(vec.x + 1) / 2, (1 - vec.y) / 2]; });
     }
+    /* for js/robot.js. scene: what a scene lets itself be told; cubeAt: the cube of the wall under a pointer; spot: where cube k stands on the
+       screen, as its middle and its width, in pixels of the window */
+    function scene(kind) { return !dead && sets[kind] && sets[kind].ready ? sets[kind].d : null; }
+    function cubeAt(v, e) { var p = scene(v.kind) && partAt(v, e); return p ? p[1] : -1; }
+    function spot(v, k) {
+      var d = scene(v.kind), r = v.c.getBoundingClientRect(), a = new T.Vector3(), b = new T.Vector3(), g, u;
+      if (!d || !v.pose || !r.width) { return null; }
+      aim.apply(null, v.pose); cam.updateMatrixWorld(); d.add.updateMatrixWorld(true);
+      if (d.tiles) { u = d.tiles[k].userData; g = 0.66 * u.s; a.set(u.home.x, u.home.y, 0.43 * u.s); b.copy(a); a.y -= g; b.y += g; d.add.localToWorld(a); d.add.localToWorld(b); }
+      else { d.tile.localToWorld(a.set(0, -0.66, 0.43)); d.tile.localToWorld(b.set(0, 0.66, 0.43)); }
+      a.project(cam); b.project(cam);
+      return { x: r.left + (a.x + b.x + 2) / 4 * r.width, y: r.top + (2 - a.y - b.y) / 4 * r.height, size: Math.abs(b.y - a.y) / 2 * r.height };
+    }
+    function wake(v) { v.drawn = false; v.glide = true; go(); }
     /* shows group n of the skills on the blocks, or certificate n on the stand */
     function pick(kind, n) {
       picks[kind] = n;
@@ -1658,7 +1569,7 @@
       made.forEach(function (t) { t.dispose(); }); made = [];
       env.dispose(); renderer.dispose();
     }
-    return { attach: attach, ready: ready, inked: inked, dead: function () { return dead; }, pick: pick, hot: hot, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
+    return { attach: attach, scene: scene, cubeAt: cubeAt, spot: spot, wake: wake, ready: ready, inked: inked, dead: function () { return dead; }, pick: pick, hot: hot, snap: snap, theme: theme, sweep: sweep, destroy: destroy };
   }
   window.SanjidScenes = { create: create, has: function (k) { return !!S[k]; }, kinds: Object.keys(S) };
 })();
