@@ -211,7 +211,7 @@ window.PORTFOLIO = {
           { label: "Harsh braking", say: "The brake lights come on and the event is tagged where it happens on the timeline." },
           { label: "Acceleration", say: "The car pulls away. A different event, so a different tag." },
           { label: "Cornering", say: "The car swings across its lane and the box turns with it." },
-          { label: "Speed limit", say: "The sign says 40 km/h. The car's speed is held against it: over the limit or within it." }
+          { label: "Speed limit", say: "The limit changes along the road: 40, 70, then 100 km/h. The car's speed is checked against each sign it passes." }
         ],
         dial: { label: "Fit of the box", min: -0.1, max: 0.25, step: 0.01, read: "{v}% too loose: {p}% overlap", under: "{v}% too tight: {p}% overlap", zero: "Edge to edge: 100% overlap" }
       },
@@ -268,7 +268,7 @@ window.PORTFOLIO = {
     scenes: {
       hint: "Drag to look around",
       describe: {
-        video: "3D illustration: a car brakes on a road inside a labeled box, filmed by a dashcam, with the event marked on a timeline. It passes a 40 km/h speed limit sign and its speed is checked against it",
+        video: "3D illustration: a car brakes on a road inside a labeled box, filmed by a dashcam, with the event marked on a timeline. It passes speed limit signs of 40, 70 and 100 km/h and its speed is checked against each",
         noise: "3D illustration: headphones around a recording drawn as bars, with speech and noise tagged",
         transcript: "3D illustration: a tape recorder with a meter for each speaker prints a transcript with speaker labels and timestamps",
         context: "3D illustration: the same Bengali word in two speech bubbles, neutral in everyday talk and an insult when said in anger",
@@ -276,8 +276,9 @@ window.PORTFOLIO = {
         dataset: "3D illustration: picture tiles assembled into a composite, with faces masked, next to a stack of finished samples"
       },
       brake: "harsh braking", accel: "acceleration", corner: "cornering", driver: "driver cam",
-      /* the speed limit sign and the label it leads to (the sign's number is an example) */
-      limit: "40", unit: "km/h", within: "within limit", over: "over limit", speeding: "speeding",
+      /* the speed limit signs in the order the car passes them, and the car's speed after each: over or within follows from the two
+         (the numbers are examples) */
+      limits: ["40", "70", "100"], speeds: ["55", "65", "110"], unit: "km/h", within: "within limit", over: "over limit", speeding: "speeding",
       speech: "speech", noise: "noise",
       s1: "speaker 1", s2: "speaker 2", overlap: "overlap", noiseTag: "[noise]", dtmf: "DTMF tone",
       everyday: "Everyday talk", anger: "Said in anger", word: "গরু", neutral: "neutral", insult: "insult",
@@ -330,7 +331,7 @@ window.PORTFOLIO = {
               "Compare what is visible on the road and in the cabin with the AI-captured output.",
               "Tag safety-critical driving events such as harsh braking, acceleration and cornering.",
               "Assign the correct driver to each captured event, so every record stays accurate and attributable.",
-              "Read the speed limit sign (km/h) as the car moves and label whether the driver keeps to the limit or breaks it.",
+              "Read each speed limit sign (km/h) as the car moves and label whether the driver keeps to the limit or breaks it.",
               "Apply the same annotation rules consistently across every clip."
             ],
             edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?", "Is the driver within the speed limit on the sign?"] },
@@ -567,7 +568,7 @@ window.PORTFOLIO = {
      url: the credential's own page ("View credential"); the button stays hidden while it is empty. */
   certs: {
     heading: "Certifications",
-    tagline: "Credentials from Microsoft and LinkedIn Learning, UNICEF, BCG and DisasterReady.",
+    tagline: "Credentials from Microsoft and LinkedIn Learning, DisasterReady and BCG.",
     home: { heading: "Certifications", intro: "Select a certification to see its details and its card.", more: "Full details", count: 4, showAll: "Show all certifications ({n})", showLess: "Show fewer", close: "Close", show: "Show the card", hide: "Hide the card", open: "View credential", issued: "Issued {date}", skills: "Skills covered" },
     issuers: { "Microsoft & LinkedIn Learning": ["microsoft", "linkedin"], "UNICEF": ["unicef"], "BCG via Forage": ["bcg", "forage"], "DisasterReady": ["disasterready.png"] },
     items: [
@@ -579,37 +580,27 @@ window.PORTFOLIO = {
         about: "Three-course learning path covering core data analysis concepts, hands-on practice with analytics and visualization tools, and how to produce quality data sets and accurate visualizations.",
         skills: ["Data Analysis", "Data Analytics", "Data Visualization", "Data Quality"],
         url: "https://www.linkedin.com/learning/certificates/1c7415fcbbf25324304f9c2cd792c7a4227f5dd0a3a0530536968922b96f4019/" },
-      { title: "Career Essentials in Administrative Assistance", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 41 min",
-        about: "Learning path on what it takes to succeed as an administrative professional: communication, writing, time management and collaboration with Microsoft 365.",
-        skills: ["Business Communications", "Writing Skills", "Time Management", "Microsoft 365"],
-        url: "https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/" },
-      { title: "Community Engagement for Behaviour and Social Change in Humanitarian Action", issuer: "UNICEF", issued: "May 2025",
-        about: "UNICEF course, taken on its Agora learning platform, on community engagement for behaviour and social change under UNICEF's Core Commitments for Children (CCCs) in humanitarian action.",
-        skills: ["Community Engagement", "Social and Behaviour Change", "Humanitarian Action"], url: "" },
-      { title: "Career Essentials in Business Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 53 min",
-        about: "Learning path on the work of a business analyst: gathering requirements from stakeholders, analysing business needs and supporting projects from start to finish.",
-        skills: ["Requirements Gathering", "Project Management", "Business Analysis"],
-        url: "https://www.linkedin.com/learning/certificates/5dea50458bc11d6b78e0a05140ca609216a33be7953128a6c8c54de470809390/" },
       { title: "Build Your Generative AI Productivity Skills", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "4 h 51 min",
         about: "Learning path on using generative AI tools in everyday work to get more done, and on applying AI to business tasks.",
         skills: ["Artificial Intelligence for Business", "AI Productivity", "Generative AI"],
         url: "https://www.linkedin.com/learning/certificates/dfa4b5267a6013444ab0ca4e20168f4a3383961249c129fb09da30f4a61ffd0b/" },
-      { title: "Career Essentials in System Administration", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "5 h 5 min",
-        about: "Course on the foundations of system administration: managing systems and networks and keeping them secure.",
-        skills: ["System Administration", "Network Administration", "Network Security"],
-        url: "https://www.linkedin.com/learning/certificates/78fa72fdf12d1476c40c97d42b2065394f9168876dbc6856bec0639befec22bd/" },
-      { title: "Climate & Sustainability Job Simulation", issuer: "BCG via Forage", issued: "May 2025",
-        about: "Boston Consulting Group job simulation on Forage: practical tasks taking a client's sustainability work from a baseline to a lasting plan.",
-        skillsLabel: "Tasks completed", skills: ["Setting the Baseline", "Context and Benchmarking", "Costs and Benefits", "Adding Value", "Risks and Opportunities", "Making it Stick"], url: "" },
-      { title: "Core Humanitarian Essentials", issuer: "DisasterReady", issued: "May 2025", length: "6 h 30 min",
-        about: "Course from the Cornerstone OnDemand Foundation's DisasterReady program on the essentials of working in humanitarian response.",
-        skills: ["Humanitarian Action"], url: "" },
+      { title: "Career Essentials in Business Analysis", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 53 min",
+        about: "Learning path on the work of a business analyst: gathering requirements from stakeholders, analysing business needs and supporting projects from start to finish.",
+        skills: ["Requirements Gathering", "Project Management", "Business Analysis"],
+        url: "https://www.linkedin.com/learning/certificates/5dea50458bc11d6b78e0a05140ca609216a33be7953128a6c8c54de470809390/" },
+      { title: "MEAL Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
+        about: "DisasterReady certificate on monitoring, evaluation, accountability and learning (MEAL) for humanitarian and development programs.",
+        skills: ["Monitoring", "Evaluation", "Accountability", "Learning"], url: "" },
       { title: "Project Management Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
         about: "Free, assessment-based program aligned to the Project DPro Guide and built for humanitarian and development professionals, covering how to design, plan, implement and close projects.",
         skills: ["Data Management", "Project Management", "Project Design", "Project Planning", "Project Implementation", "Project Closure"], url: "" },
-      { title: "MEAL Essentials Certificate", issuer: "DisasterReady", issued: "Feb 2025",
-        about: "DisasterReady certificate on monitoring, evaluation, accountability and learning (MEAL) for humanitarian and development programs.",
-        skills: ["Monitoring", "Evaluation", "Accountability", "Learning"], url: "" }
+      { title: "Climate & Sustainability Job Simulation", issuer: "BCG via Forage", issued: "May 2025",
+        about: "Boston Consulting Group job simulation on Forage: practical tasks taking a client's sustainability work from a baseline to a lasting plan.",
+        skillsLabel: "Tasks completed", skills: ["Setting the Baseline", "Context and Benchmarking", "Costs and Benefits", "Adding Value", "Risks and Opportunities", "Making it Stick"], url: "" },
+      { title: "Career Essentials in Administrative Assistance", issuer: "Microsoft & LinkedIn Learning", issued: "May 2025", length: "11 h 41 min",
+        about: "Learning path on what it takes to succeed as an administrative professional: communication, writing, time management and collaboration with Microsoft 365.",
+        skills: ["Business Communications", "Writing Skills", "Time Management", "Microsoft 365"],
+        url: "https://www.linkedin.com/learning/certificates/f6f768ec963cf4c48068324d9a0cc680c1e7b7226896491caa52c49d1c972ae1/" }
     ]
   },
   contact: {

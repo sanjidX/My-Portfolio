@@ -307,13 +307,14 @@
       var g = d[2] ? tree(k % 2) : lamp(d[0]); g.position.set(d[0] * 1.9, 0.54, 0); R.add(g); passing.push([g, d[1]]);
     });
 
-    /* the speed limit sign on the car's side of the road: a red ring around the number. It passes like the lamps do */
-    var limit = tex(400, 400, function (x) {
+    /* the speed limit signs on the car's side of the road: a red ring around the number. They pass like the lamps do, one after the other */
+    var SIGN = 0.3, over = 0;
+    var limits = W.limits.map(function (n) { return tex(400, 400, function (x) {
       x.beginPath(); x.arc(200, 200, 198, 0, 7); x.fillStyle = "#d3202f"; x.fill(); x.beginPath(); x.arc(200, 200, 150, 0, 7); x.fillStyle = "#fbfaf4"; x.fill();
-      x.fillStyle = "#101214"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = K.font(158, 700); x.fillText(W.limit, 200, 188); x.font = K.font(54, 600); x.fillText(W.unit, 200, 288);
-    });
-    var face = K.group(0, 1.84, 0.05, K.mesh(new T.CylinderGeometry(0.43, 0.43, 0.05, 48).rotateX(PI / 2), K.steel)), fd = K.decal(0.86, 0.86, limit, true); fd.position.z = 0.03; face.add(fd); face.rotation.y = 0.45;
-    var sign = K.group(0, 0, 0, K.mesh(new T.CylinderGeometry(0.03, 0.036, 1.84, 12), K.steel, 0, 0.92, 0), face); sign.position.set(1.9, 0.54, 0); R.add(sign); passing.push([sign, 0.3]);
+      x.fillStyle = "#101214"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = K.font(n.length > 2 ? 124 : 158, 700); x.fillText(n, 200, 188); x.font = K.font(54, 600); x.fillText(W.unit, 200, 288);
+    }); });
+    var face = K.group(0, 1.84, 0.05, K.mesh(new T.CylinderGeometry(0.43, 0.43, 0.05, 48).rotateX(PI / 2), K.steel)), nums = limits.map(function (m) { var d = K.decal(0.86, 0.86, m, true); d.position.z = 0.03; face.add(d); return d; }); face.rotation.y = 0.45;
+    var sign = K.group(0, 0, 0, K.mesh(new T.CylinderGeometry(0.03, 0.036, 1.84, 12), K.steel, 0, 0.92, 0), face); sign.position.set(1.9, 0.54, 0); R.add(sign); passing.push([sign, SIGN]);
 
     /* the car, rear towards us */
     var cr = carH(K), car = cr.g, brake = cr.brake;
@@ -336,11 +337,10 @@
     var boxM = K.lit(MINT, 0.9), box = K.bbox(CS.x, CS.y, CS.z, boxM, 0.05); R.add(box);
     var exact = K.bbox(CS.x, CS.y, CS.z, K.lit(AMBER, 0.8), 0.024); R.add(exact);
     var labs = [W.brake, W.accel, W.corner].map(function (q, k) { var l = K.tag(q, k ? K.amber : K.mint, INK, 0.36); R.add(l); return l; });
-    /* the speed held against the sign: within the limit or over it */
+    /* the speed held against the sign the car passed last: within the limit or over it. calm is the plain label of the scene's own loop */
     var redM = K.phys(RED, 0.35, 0, { clearcoat: 0.7, emissive: RED, emissiveIntensity: 0.18 });
-    var spd = [K.tag(W.within, K.mint, INK, 0.36), K.tag(W.over, redM, "#ffffff", 0.36)]; spd.forEach(function (l) { R.add(l); });
-    /* with "speed limit" chosen the car is over the limit for three seconds, then within it for three */
-    function overAt(s) { var c = s % 6; return s < 3 ? 1 - sm(seg(c, 2.7, 3)) : sm(seg(c, 0, 0.3)) * (1 - sm(seg(c, 2.7, 3))); }
+    var calm = K.tag(W.within, K.mint, INK, 0.36); R.add(calm);
+    var spd = W.limits.map(function (n, k) { var bad = +W.speeds[k] > +n, l = K.tag(W.speeds[k] + " " + W.unit + ": " + (bad ? W.over : W.within), bad ? redM : K.mint, bad ? "#ffffff" : INK, 0.34); l.userData.bad = bad; R.add(l); return l; });
     var box2 = K.bbox(1.02, 1.24, 1.55, K.lit(AMBER, 0.55), 0.03); R.add(box2);
 
     /* the dashcam: lens to the road, its screen (the driver camera) to us */
@@ -371,7 +371,7 @@
     });
     tk.userData.flip = "light"; var td = K.decal(4.1, 0.8, tk); td.rotation.x = -PI / 2; td.position.y = 0.203; tl.add(td);
     var evs = [[-1.55, 0.55, K.amber], [-0.45, 0.9, K.mint], [1.55, 0.55, K.amber], [0.61, 0.6, redM]].map(function (e) { var m = K.mesh(new T.CapsuleGeometry(0.075, e[1] - 0.15, 8, 16).rotateZ(PI / 2), e[2], e[0], 0.28, 0); tl.add(m); return m; });
-    var run = 0; P.eased = function (dt) { run += dt * (P.w[1] * 0.75 - P.w[0] * 0.12 + P.w[3] * 0.4 * overAt(P.s)); };
+    var run = 0; P.eased = function (dt) { run += dt * (P.w[1] * 0.75 - P.w[0] * 0.12 + P.w[3] * 0.1 * over); };
     var ph = K.group(0, 0.42, 0, K.mesh(rbox(0.035, 0.5, 0.035, 0.015, 1), K.ivory), K.mesh(new T.SphereGeometry(0.085, 24, 16), K.ivory, 0, 0.3, 0)); tl.add(ph);
 
     return { add: G, still: 3.6, play: P, hit: [[evs[1], 0], [evs[0], 1], [evs[2], 2], [evs[3], 3], [sign, 3]],
@@ -396,11 +396,16 @@
         exact.visible = P.k > 0.02 && Math.abs(P.d) > 0.012;
         labs.forEach(function (l, k) { var s = k ? P.w[k] : Math.max(own, P.w[0]); l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.set(car.position.x, 0.43 + CS.y * g + 0.3, car.position.z + CM.z + CS.z * g / 2 + 0.04); });
         /* while the car just drives, its speed is within the limit */
-        var ov = overAt(P.s), calm = sm(seg(c, 0.15, 0.5)) * (1 - sm(seg(c, 1.6, 1.95))) * q;
-        spd.forEach(function (l, k) { var s = k ? P.w[3] * ov : Math.max(calm, P.w[3] * (1 - ov)); l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.copy(labs[0].position); });
+        var cs = sm(seg(c, 0.15, 0.5)) * (1 - sm(seg(c, 1.6, 1.95))) * q, nth = function (v) { var m = nums.length; return ((Math.floor(v) - 1) % m + m) % m; };
+        calm.visible = cs > 0.02; calm.scale.setScalar(Math.max(0.001, cs)); calm.position.copy(labs[0].position);
+        /* which sign is on the road, and which one counts: a limit holds from the moment the car has passed its sign */
+        var seen = nth(SIGN + dist), past = SIGN + dist - 0.45, held = nth(past), part = past - Math.floor(past), show = P.w[3] * sm(seg(part, 0, 0.07)) * (1 - sm(seg(part, 0.93, 1)));
+        nums.forEach(function (d, k) { d.visible = k === seen; });
+        spd.forEach(function (l, k) { var s = k === held ? show : 0; l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.copy(labs[0].position); });
+        over = spd[held].userData.bad ? show : 0;
         var here = P.w[3] * evs[3].position.x + P.w[0] * evs[1].position.x + P.w[1] * evs[0].position.x + P.w[2] * evs[2].position.x;
         ph.position.x = lerp(-1.95, 1.95, u) * q + here;
-        evs.forEach(function (e, k) { var s = 1 + 0.6 * Math.max(k === 1 ? own : 0, P.w[[1, 0, 2, 3][k]]); e.scale.set(1, s, s); });
+        evs.forEach(function (e, k) { var s = 1 + 0.6 * (k === 3 ? over : Math.max(k === 1 ? own : 0, P.w[[1, 0, 2][k]])); e.scale.set(1, s, s); });
         rec.material.emissiveIntensity = Math.sin(t * 4) > 0 ? 1.8 : 0.3;
       } };
   };
