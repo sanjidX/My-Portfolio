@@ -106,7 +106,7 @@ Every project is shown as a small 3D studio scene, built in code in `js/scenes.j
 
 | `visual` | Scene |
 | --- | --- |
-| `video` | A road: a car brakes inside its 3D box, filmed by a dashcam, with the event on a timeline |
+| `video` | A road: a car brakes inside its 3D box, filmed by a dashcam, with the event on a timeline. It passes a speed limit sign (`limit` in `work.scenes`) and is tagged within or over the limit |
 | `noise` | Headphones around the recording as bars: speech, noise, speech |
 | `transcript` | A tape recorder with a meter per speaker, printing the transcript |
 | `context` | The same Bengali word in two speech bubbles, under a magnifier |

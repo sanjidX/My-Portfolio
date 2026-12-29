@@ -210,7 +210,8 @@ window.PORTFOLIO = {
         modes: [
           { label: "Harsh braking", say: "The brake lights come on and the event is tagged where it happens on the timeline." },
           { label: "Acceleration", say: "The car pulls away. A different event, so a different tag." },
-          { label: "Cornering", say: "The car swings across its lane and the box turns with it." }
+          { label: "Cornering", say: "The car swings across its lane and the box turns with it." },
+          { label: "Speed limit", say: "The sign says 40 km/h. The car's speed is held against it: over the limit or within it." }
         ],
         dial: { label: "Fit of the box", min: -0.1, max: 0.25, step: 0.01, read: "{v}% too loose: {p}% overlap", under: "{v}% too tight: {p}% overlap", zero: "Edge to edge: 100% overlap" }
       },
@@ -267,7 +268,7 @@ window.PORTFOLIO = {
     scenes: {
       hint: "Drag to look around",
       describe: {
-        video: "3D illustration: a car brakes on a road inside a labeled box, filmed by a dashcam, with the event marked on a timeline",
+        video: "3D illustration: a car brakes on a road inside a labeled box, filmed by a dashcam, with the event marked on a timeline. It passes a 40 km/h speed limit sign and its speed is checked against it",
         noise: "3D illustration: headphones around a recording drawn as bars, with speech and noise tagged",
         transcript: "3D illustration: a tape recorder with a meter for each speaker prints a transcript with speaker labels and timestamps",
         context: "3D illustration: the same Bengali word in two speech bubbles, neutral in everyday talk and an insult when said in anger",
@@ -275,6 +276,8 @@ window.PORTFOLIO = {
         dataset: "3D illustration: picture tiles assembled into a composite, with faces masked, next to a stack of finished samples"
       },
       brake: "harsh braking", accel: "acceleration", corner: "cornering", driver: "driver cam",
+      /* the speed limit sign and the label it leads to (the sign's number is an example) */
+      limit: "40", unit: "km/h", within: "within limit", over: "over limit", speeding: "speeding",
       speech: "speech", noise: "noise",
       s1: "speaker 1", s2: "speaker 2", overlap: "overlap", noiseTag: "[noise]", dtmf: "DTMF tone",
       everyday: "Everyday talk", anger: "Said in anger", word: "গরু", neutral: "neutral", insult: "insult",
@@ -327,9 +330,10 @@ window.PORTFOLIO = {
               "Compare what is visible on the road and in the cabin with the AI-captured output.",
               "Tag safety-critical driving events such as harsh braking, acceleration and cornering.",
               "Assign the correct driver to each captured event, so every record stays accurate and attributable.",
+              "Read the speed limit sign (km/h) as the car moves and label whether the driver keeps to the limit or breaks it.",
               "Apply the same annotation rules consistently across every clip."
             ],
-            edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?"] },
+            edges: { title: "What I check on every event", list: ["Does the captured event match the footage?", "Is the event type labeled correctly?", "Is it linked to the right driver?", "Is the driver within the speed limit on the sign?"] },
             lab: true,
             metrics: [{ v: "Current", l: "full-time role" }, { v: "2", l: "camera views per clip" }],
             data: ["video"],
@@ -494,7 +498,7 @@ window.PORTFOLIO = {
     filters: [{ id: "all", label: "All roles" }, { id: "ai", label: "AI & Annotation" }, { id: "data", label: "Data & QA" }, { id: "ops", label: "Operations" }],
     items: [
       { group: "ai", current: true, role: "Data Annotation Analyst", org: "Rooya Bangladesh", place: "Full-time · Bangladesh", period: "Sep 2026 – Present",
-        points: ["Annotate dashcam footage of moving vehicles, tagging safety-critical events (harsh braking, acceleration, cornering) within an AI Operations team.", "Review road-view and driver-facing footage and analyze how each AI-captured event relates to what is visible.", "Assign the correct driver to captured events to keep records accurate and attributable."],
+        points: ["Annotate dashcam footage of moving vehicles, tagging safety-critical events (harsh braking, acceleration, cornering) within an AI Operations team.", "Review road-view and driver-facing footage and analyze how each AI-captured event relates to what is visible.", "Check the vehicle's speed against the speed limit sign (km/h) and label whether the driver is violating it.", "Assign the correct driver to captured events to keep records accurate and attributable."],
         tags: ["Video annotation", "Driver behavior analysis", "Event tagging"] },
       { group: "data", role: "Junior Executive", org: "Aman Graphics & Designs Limited", place: "Dhaka, Bangladesh", period: "Sep 2025 – Aug 2026", years: ["2025", "2026"], /* shown on both bars of the chart of years */
         points: ["Performed daily QA and data validation on export-related records for accuracy, legitimacy and compliance in cash incentive claims (Commercial, RMG section).", "Resolved audit observations through targeted data verification, improving submission approval rates.", "Cross-verified multi-source datasets (bank records, internal documents, submissions) across 20+ weekly assignments under strict SOP compliance.", "Worked with 3–5 internal stakeholders to resolve data inconsistencies and reduce rework."],

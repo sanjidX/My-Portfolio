@@ -307,6 +307,14 @@
       var g = d[2] ? tree(k % 2) : lamp(d[0]); g.position.set(d[0] * 1.9, 0.54, 0); R.add(g); passing.push([g, d[1]]);
     });
 
+    /* the speed limit sign on the car's side of the road: a red ring around the number. It passes like the lamps do */
+    var limit = tex(400, 400, function (x) {
+      x.beginPath(); x.arc(200, 200, 198, 0, 7); x.fillStyle = "#d3202f"; x.fill(); x.beginPath(); x.arc(200, 200, 150, 0, 7); x.fillStyle = "#fbfaf4"; x.fill();
+      x.fillStyle = "#101214"; x.textAlign = "center"; x.textBaseline = "middle"; x.font = K.font(158, 700); x.fillText(W.limit, 200, 188); x.font = K.font(54, 600); x.fillText(W.unit, 200, 288);
+    });
+    var face = K.group(0, 1.84, 0.05, K.mesh(new T.CylinderGeometry(0.43, 0.43, 0.05, 48).rotateX(PI / 2), K.steel)), fd = K.decal(0.86, 0.86, limit, true); fd.position.z = 0.03; face.add(fd); face.rotation.y = 0.45;
+    var sign = K.group(0, 0, 0, K.mesh(new T.CylinderGeometry(0.03, 0.036, 1.84, 12), K.steel, 0, 0.92, 0), face); sign.position.set(1.9, 0.54, 0); R.add(sign); passing.push([sign, 0.3]);
+
     /* the car, rear towards us */
     var cr = carH(K), car = cr.g, brake = cr.brake;
     car.scale.setScalar(0.79); car.position.set(0.8, 0.43, -0.35);
@@ -321,13 +329,18 @@
     cng.scale.setScalar(0.72); R.add(cng);
 
     /* the 3D box and its label. The box is measured from the car itself, so "edge to edge" is exact */
-    var CB = new T.Box3(), cb = new T.Box3(), CS, CM, P = player(3, 0);
+    var CB = new T.Box3(), cb = new T.Box3(), CS, CM, P = player(4, 0);
     car.updateMatrixWorld(true); inv.copy(car.matrixWorld).invert();
     car.traverse(function (e) { if (e.isMesh) { e.geometry.computeBoundingBox(); CB.union(cb.copy(e.geometry.boundingBox).applyMatrix4(e.matrixWorld).applyMatrix4(inv)); } });
     CS = CB.getSize(new T.Vector3()).multiplyScalar(0.79); CM = CB.getCenter(new T.Vector3()).multiplyScalar(0.79);
     var boxM = K.lit(MINT, 0.9), box = K.bbox(CS.x, CS.y, CS.z, boxM, 0.05); R.add(box);
     var exact = K.bbox(CS.x, CS.y, CS.z, K.lit(AMBER, 0.8), 0.024); R.add(exact);
     var labs = [W.brake, W.accel, W.corner].map(function (q, k) { var l = K.tag(q, k ? K.amber : K.mint, INK, 0.36); R.add(l); return l; });
+    /* the speed held against the sign: within the limit or over it */
+    var redM = K.phys(RED, 0.35, 0, { clearcoat: 0.7, emissive: RED, emissiveIntensity: 0.18 });
+    var spd = [K.tag(W.within, K.mint, INK, 0.36), K.tag(W.over, redM, "#ffffff", 0.36)]; spd.forEach(function (l) { R.add(l); });
+    /* with "speed limit" chosen the car is over the limit for three seconds, then within it for three */
+    function overAt(s) { var c = s % 6; return s < 3 ? 1 - sm(seg(c, 2.7, 3)) : sm(seg(c, 0, 0.3)) * (1 - sm(seg(c, 2.7, 3))); }
     var box2 = K.bbox(1.02, 1.24, 1.55, K.lit(AMBER, 0.55), 0.03); R.add(box2);
 
     /* the dashcam: lens to the road, its screen (the driver camera) to us */
@@ -354,14 +367,14 @@
     tl.add(K.mesh(rbox(4.3, 0.2, 0.86, 0.09), K.matte, 0, 0.1, 0));
     var tk = tex(1024, 200, function (x, w, h) {
       x.fillStyle = "rgba(255,255,255,.34)"; for (i = 0; i <= 40; i++) { x.fillRect(32 + i * 24 - 1, 24, 2, i % 5 ? 12 : 24); }
-      x.fillStyle = "#dfe4e1"; x.font = K.font(34, 500); x.textAlign = "center"; x.fillText(W.accel, 190, 178); x.fillText(W.corner, 850, 178); x.fillStyle = "#6fe3a9"; x.font = K.font(34, 600); x.fillText(W.brake, 520, 178);
+      x.fillStyle = "#dfe4e1"; x.font = K.font(34, 500); x.textAlign = "center"; x.font = K.font(32, 500); x.fillText(W.accel, 125, 178); x.fillText(W.speeding, 665, 178); x.fillText(W.corner, 900, 178); x.fillStyle = "#6fe3a9"; x.font = K.font(32, 600); x.fillText(W.brake, 400, 178);
     });
     tk.userData.flip = "light"; var td = K.decal(4.1, 0.8, tk); td.rotation.x = -PI / 2; td.position.y = 0.203; tl.add(td);
-    var evs = [[-1.3, 0.62, K.amber], [0.02, 0.95, K.mint], [1.35, 0.62, K.amber]].map(function (e) { var m = K.mesh(new T.CapsuleGeometry(0.075, e[1] - 0.15, 8, 16).rotateZ(PI / 2), e[2], e[0], 0.28, 0); tl.add(m); return m; });
-    var run = 0; P.eased = function (dt) { run += dt * (P.w[1] * 0.75 - P.w[0] * 0.12); };
+    var evs = [[-1.55, 0.55, K.amber], [-0.45, 0.9, K.mint], [1.55, 0.55, K.amber], [0.61, 0.6, redM]].map(function (e) { var m = K.mesh(new T.CapsuleGeometry(0.075, e[1] - 0.15, 8, 16).rotateZ(PI / 2), e[2], e[0], 0.28, 0); tl.add(m); return m; });
+    var run = 0; P.eased = function (dt) { run += dt * (P.w[1] * 0.75 - P.w[0] * 0.12 + P.w[3] * 0.4 * overAt(P.s)); };
     var ph = K.group(0, 0.42, 0, K.mesh(rbox(0.035, 0.5, 0.035, 0.015, 1), K.ivory), K.mesh(new T.SphereGeometry(0.085, 24, 16), K.ivory, 0, 0.3, 0)); tl.add(ph);
 
-    return { add: G, still: 3.6, play: P, hit: [[evs[1], 0], [evs[0], 1], [evs[2], 2]],
+    return { add: G, still: 3.6, play: P, hit: [[evs[1], 0], [evs[0], 1], [evs[2], 2], [evs[3], 3], [sign, 3]],
       len: 9, steps: [[0, 1.4], [2.1, 3.7], [6.3, 7.6]], pins: [[car, 0.3, 1.45, 0.3], [cam, 0.5, 0.42, 0.18], [tl, 0.02, 0.55, 0]],
       shots: [[0.45, 0.7, 0.1, 13.8, 0, 0.4], [0.75, 0.95, -1, 6.9, -0.36, 0.3], [-3, 1.75, 1.7, 4.2, -0.3, 0.1], [2.75, 0.3, 2.2, 5.6, 0.3, 0.62]],
       tick: function (t) {
@@ -382,9 +395,12 @@
         exact.position.set(car.position.x + CM.x, 0.43 + CM.y, car.position.z + CM.z); box.position.copy(exact.position); box.position.y += CS.y * (g - 1) / 2;
         exact.visible = P.k > 0.02 && Math.abs(P.d) > 0.012;
         labs.forEach(function (l, k) { var s = k ? P.w[k] : Math.max(own, P.w[0]); l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.set(car.position.x, 0.43 + CS.y * g + 0.3, car.position.z + CM.z + CS.z * g / 2 + 0.04); });
-        var here = P.w[0] * evs[1].position.x + P.w[1] * evs[0].position.x + P.w[2] * evs[2].position.x;
+        /* while the car just drives, its speed is within the limit */
+        var ov = overAt(P.s), calm = sm(seg(c, 0.15, 0.5)) * (1 - sm(seg(c, 1.6, 1.95))) * q;
+        spd.forEach(function (l, k) { var s = k ? P.w[3] * ov : Math.max(calm, P.w[3] * (1 - ov)); l.visible = s > 0.02; l.scale.setScalar(Math.max(0.001, s)); l.position.copy(labs[0].position); });
+        var here = P.w[3] * evs[3].position.x + P.w[0] * evs[1].position.x + P.w[1] * evs[0].position.x + P.w[2] * evs[2].position.x;
         ph.position.x = lerp(-1.95, 1.95, u) * q + here;
-        evs.forEach(function (e, k) { var s = 1 + 0.6 * Math.max(k === 1 ? own : 0, P.w[[1, 0, 2][k]]); e.scale.set(1, s, s); });
+        evs.forEach(function (e, k) { var s = 1 + 0.6 * Math.max(k === 1 ? own : 0, P.w[[1, 0, 2, 3][k]]); e.scale.set(1, s, s); });
         rec.material.emissiveIntensity = Math.sin(t * 4) > 0 ? 1.8 : 0.3;
       } };
   };
@@ -1052,8 +1068,8 @@
       var h = 0.8 + i * step, x = (i - (n - 1) / 2) * w, B = K.group(x, 0, 0), m = (r.now ? K.mint : K.graphite).clone(), top = h, up = 0, q = r.orgs, rows = Math.ceil(q.length / 2);
       var yr = K.decal(w * 0.72, w * 0.27, tex(320, 120, function (c) { c.font = K.font(82, 700, "wide"); c.fillStyle = r.now ? INK : "#f4f2ea"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(r.year, 160, 64); }));
       B.add(K.mesh(rbox(w - 0.07, h, 2.5, 0.08, 3), m, 0, h / 2, 0)); yr.position.set(0, h - w * 0.17, 1.252); B.add(yr);
-      q.forEach(function (o, k) { /* two to a row, the newest on top */
-        var row = rows - 1 - Math.floor(k / 2), inRow = row === rows - 1 && q.length > 1 && q.length % 2 ? 1 : q.length === 1 ? 1 : 2, col = q.length % 2 ? (k === 0 ? 0 : (k - 1) % 2) : k % 2;
+      q.forEach(function (o, k) { /* two to a row, the newest on top; a pair reads like time: the earlier one on the left, the newest on the right */
+        var row = rows - 1 - Math.floor(k / 2), inRow = row === rows - 1 && q.length > 1 && q.length % 2 ? 1 : q.length === 1 ? 1 : 2, col = q.length % 2 ? (k === 0 ? 0 : (k - 1) % 2) : 1 - k % 2;
         if (q.length % 2) { row = k === 0 ? rows - 1 : rows - 2 - Math.floor((k - 1) / 2); inRow = k === 0 ? 1 : 2; }
         var im = pic(K, o.src), g = K.group((col - (inRow - 1) / 2) * (sw + 0.06), h + sh / 2 + row * (sh + 0.03), 0.35), lg = K.decal(sw * 0.88, sh * 0.84, tex(420, 300, function (c) { if (im) { fit(c, im, 20, 20, 380, 260); } else { c.fillStyle = "#14181d"; c.font = K.font(110, 700); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(o.text, 210, 156); } }), true);
         g.add(K.mesh(rbox(sw, sh, 0.22, 0.08, 4), K.ivory)); lg.position.z = 0.113; g.add(lg); B.add(g);
