@@ -229,7 +229,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hero{--ac:var(--dq);--ac2:var(--dq2);--glow:color-mix(in srgb,var(--ac) 24%,transparent);--acs:color-mix(in srgb,var(--ac) 11%,transparent);--ac-ink:#0b0d10;position:relative}
 :root[data-theme=light] #hero{--glow:rgba(47,206,138,.42);--acs:rgba(47,206,138,.15);--ac-ink:#fff}
 .hx{position:relative;isolation:isolate;padding:14px 0 26px;overflow-x:clip}
-/* the ground (js/backdrop.js): a lit surface of soft folds, fixed behind everything. The gradients are what shows before it is drawn and
+/* the ground (js/backdrop.js): a slowly turning galaxy, fixed behind everything. The gradients are what shows before it is drawn and
    where it cannot run */
 .depth{position:fixed;left:0;top:0;z-index:-2;width:100%;height:100%;overflow:hidden;pointer-events:none;background:radial-gradient(60% 46% at 18% 12%,color-mix(in srgb,var(--st3) 9%,transparent),transparent),radial-gradient(70% 60% at 86% 34%,color-mix(in srgb,var(--st1) 8%,transparent),transparent),radial-gradient(90% 60% at 40% 104%,color-mix(in srgb,var(--st2) 8%,transparent),transparent)}
 .depth canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s var(--ease)}

@@ -650,8 +650,8 @@
     raf = requestAnimationFrame(frame);
     /* the trail eases to the strength of where the visitor is (about a third of a second) */
     if (TRAIL && Math.abs(kT - k) > 0.001) { setK(k + (kT - k) * (1 - Math.exp(-dt / 0.3))); }
-    /* at the floor with the pointer at rest, the physics runs at 30 fps; never while the trail scrolls with the page */
-    if (low() && now - ptr.at > 1500 && !(TRAIL && now - scrollAt < 400)) {
+    /* on a slow device, at the floor with the pointer at rest, the physics runs at 30 fps; never while the trail scrolls with the page */
+    if (lite && low() && now - ptr.at > 1500 && !(TRAIL && now - scrollAt < 400)) {
       acc += dt;
       if (acc < 1 / 30 - 0.004) { return; }
       dt = Math.min(acc, 0.05);
@@ -691,7 +691,7 @@
     if (!W || !H) { return; }
     if (TRAIL) { setScroll(); } /* its strength depends on where the sections are */
     if (!strands.length || was !== wide) { makeStrands(); }
-    dpr = Math.min(window.devicePixelRatio || 1, wide ? 1.5 : 1.25);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     var w = Math.round(W * dpr), h = Math.round(H * dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;

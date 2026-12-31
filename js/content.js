@@ -104,7 +104,7 @@ window.PORTFOLIO = {
      trail (home only): instead of fanning out at the top, the strands start behind the ID card, run down the whole page behind the
      sections and gather into the email button in Contact. floor is how faint they get while a section fills the screen (between
      sections they come up a little); at the top and at Contact they are at full strength. enabled: false gives home the top fan. */
-  /* the ground of every page: a lit surface of soft folds (js/backdrop.js). pages: where it shows (the story page has its own 3D room) */
+  /* the ground of every page: a slowly turning galaxy with dotted orbits and streams of light (js/backdrop.js). pages: where it shows (the story page has its own 3D room) */
   backdrop: { enabled: true, pages: ["home", "work", "education", "experience", "skills", "certs"] },
   strands: {
     enabled: true,

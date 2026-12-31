@@ -14,7 +14,7 @@ Plain HTML, CSS and JavaScript. No build step.
 
 ## The background
 
-Behind everything lie large, slowly moving sheets with lit edges and soft shadows (`js/backdrop.js`, plain WebGL). They scroll slower than the page and a soft light follows the mouse. The colours come from `--bg` and `--st1` to `--st3` in `css/style.css`; `backdrop.pages` in `js/content.js` says where it shows, and `enabled: false` turns it off. With reduced motion it stands still; without WebGL a soft gradient takes its place.
+Behind everything turns a quiet galaxy with technology in it (`js/backdrop.js`, plain WebGL): a nebula in the page's own colours, a tilted spiral of small stars, dotted orbits with a light running round each, streams of light that flow along the arms into the middle, and now and then a star that gets a label frame. Scrolling flies slowly through it and the mouse shifts it a little. The colours come from `--bg` and `--st1` to `--st3` in `css/style.css`; `backdrop.pages` in `js/content.js` says where it shows, and `enabled: false` turns it off. It is drawn at the screen's own refresh rate; a machine that cannot keep up gets fewer pixels, then fewer stars, then a still picture. With reduced motion it stands still; without WebGL a soft gradient takes its place.
 
 ## Data strands (every page)
 
